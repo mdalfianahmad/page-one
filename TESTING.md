@@ -26,18 +26,22 @@ Latest Chromium and Node being green is not evidence for the shipped webviews. A
 - A test that cannot run is untested. Say so; do not call it fine.
 
 ## Commands
-S0 replaces this block with the real scripts.
+Real scripts (S0). Node 22.
 
 ```
-npm test            # Vitest, dot reporter
-npm run e2e         # Playwright WebKit + Chromium on the production build
-npm run typecheck
-npm run lint
-npm run build
+npm test            # Vitest, dot reporter (unit and jsdom component tests under tests/, excluding tests/e2e)
+npm run e2e         # builds, then Playwright WebKit + Chromium on the production build (vite preview, fake drivers)
+npm run typecheck   # tsc --noEmit over src, tests, configs
+npm run lint        # ESLint: Tauri import ban, clock ban, engine-compat rule on src
+npm run build       # vite build, then npm run compat (scan of dist/ for syntax and APIs newer than Safari 15.4 / Chromium 110)
+npm run compat      # the scan alone, on an existing dist/
+npm run fixtures    # regenerate fixtures/feature-120.fountain and fixtures/messy-ai.fountain (seeded, deterministic)
 npm run test:all    # added by S3: everything above, serially
 cargo test -p fileio
 python3 scripts/coverage_check.py PRD.md tests src src-tauri
 ```
+
+Targeted runs: `npx vitest run tests/<folder> --reporter=dot`; `npx playwright test --project=chromium`. In a sandbox whose preinstalled Chromium does not match the Playwright version, set `PW_CHROMIUM_PATH` to that browser's executable. WebKit needs system libraries the sandbox may lack; then it runs in CI only.
 
 ## Coverage checksum
 `scripts/coverage_check.py` joins criterion IDs in `PRD.md` to the tests that name them. "Uncovered" is the list of what is not built. It proves a test names a criterion; it does not prove the test asserts the right thing. The gate asks for both.
