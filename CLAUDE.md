@@ -8,10 +8,11 @@ Tauri 2 (Rust shell) · React + TypeScript + Vite · ProseMirror editor · pdf-l
 - Exact signatures: `CONTRACTS.md`. Appearance: `DESIGN.md` and `design/`. Testing rules: `TESTING.md`.
 - Handoff: `NOTES.md` (serial sessions), `notes/<session>.md` (parallel sessions).
 - Never read `CONTEXT.md`, `SESSIONS.md`, `SETUP.md`, or `MANUAL.md` unless your brief says to. They are for the owner.
+- Session briefs are in `briefs/`. Read only the one you were given. `AUTOPILOT.md` is for the orchestrator only.
 
 ## Session rules
-- One session per brief. Fresh context each time. If context trends past about 60%, stop, report, and let the owner start a fresh session.
-- Work on a new branch from current `origin/main`. Never commit to `main`. Open a pull request; never merge it.
+- One agent per brief, fresh context each time. Nobody is available to answer questions: decide from the PRD and record the decision, or return BLOCKED as your brief says. If context trends past about 60%, stop and report NOT DONE with what remains.
+- Work on a new branch from current `origin/main`. Never commit to `main`. Open a pull request; never merge it. Only the orchestrator merges (`AUTOPILOT.md`), after an independent review and green checks.
 - Test first: write the test named with its criterion ID, run it and record the failure, then write the code.
 - Test names start with the criterion ID: `test('US-020-AC1: ...')`. In Rust: `// @covers US-071-AC2` above the test.
 - Run targeted tests while iterating. Full suite and production build once, before the gate.

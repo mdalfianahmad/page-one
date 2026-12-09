@@ -2,12 +2,12 @@
 
 **For the owner.** No coding session reads this. Follow it top to bottom. Nothing here needs a terminal until part C.
 
-Rough time: part A, 5 minutes. Part B is the routine you repeat for each session. Part C, about 30 minutes, once.
+Rough time: part A, 5 minutes. Part B, one paste. Part C, about 30 minutes, once, after the build.
 
 ## What you do and what sessions do
 
-- **Sessions** write code, tests, and documents, and open pull requests. They cannot see the app, publish a release, or add secrets.
-- **You** start sessions, approve plans, merge pull requests, hold the update key, publish releases, and do the manual checks.
+- **The build** runs by itself from one prompt: agents write code and tests, review each other's pull requests, and merge what passes. They cannot see the app, publish a release, or add secrets.
+- **You** start it once, then hold the update key, publish releases, and do the manual checks.
 
 ## Part A · Before the first session (S0)
 
@@ -35,31 +35,29 @@ Rough time: part A, 5 minutes. Part B is the routine you repeat for each session
 **Verify:** a `LICENSE` file appears in the file list.
 
 ### A4 · Nothing else
-There are no accounts to create, no keys yet, no paid services. Go to part B and run S0.
+There are no accounts to create, no keys yet, no paid services. Go to part B.
 
-## Part B · The routine for every session
+## Part B · Start the build
 
-Do this once per row of the table in `SESSIONS.md`, in the order shown there.
+One prompt runs everything.
 
-1. Open `SESSIONS.md` on GitHub and find the session's section.
-2. Start a new Claude Code session on `mdalfianahmad/page-one`.
-3. Set the model that section names. Do this before pasting.
-4. Copy the whole grey block for that session and paste it.
-5. The session replies with a plan and waits. Read the plan. Reply `OK` if it matches the scope in the prompt, or tell it what to change.
-6. Leave it to work. It may stop to ask a question listed under "STOP AND ASK". Answer it.
-7. When it finishes, read the line that starts `VERDICT`.
-8. If the verdict is "Session complete", start another **new** session, set it to Opus, and paste the "Review prompt" from the end of `SESSIONS.md`, with the pull request number in place of `<NUMBER>`. The number is in the link the first session gave you, after `/pull/`.
-9. If the review ends `VERDICT: merge`:
-   1. Open the pull request link in your browser.
-   2. Scroll to the bottom. Wait until the checks show green ticks.
-   3. Press **Merge pull request**, then **Confirm merge**.
-10. If a verdict is "NOT DONE" or "do not merge": answer once in the same session only if it is a one-line decision. Otherwise close it, start a fresh session, and use the "Follow-up template" from `SESSIONS.md`.
+1. Start a new Claude Code session on `mdalfianahmad/page-one`.
+2. Set the model to Opus.
+3. Paste this and send it:
 
-**What "green ticks" means:** GitHub runs the project's tests automatically on every pull request. A green tick means they passed. A red cross means something failed; do not merge. Paste the pull request link into a fresh session and ask what failed.
+```text
+Read AUTOPILOT.md and CLAUDE.md, then run the build as AUTOPILOT.md says. Start from wherever the merged pull requests show the build has reached. Do not ask me anything and do not stop until AUTOPILOT.md says to stop.
+```
 
-**The five parallel sessions (S2, W-A, W-B, W-C, W-D):** after S1 is merged, start all five, each in its own session, and run steps 3 to 9 for each. Order of merging does not matter.
+4. Leave it running. It builds session by session, each in a fresh agent, reviews each one with another fresh agent, and merges what passes.
 
-## Part C · After S2 is merged: the update key and the first test releases
+**To see progress:** open the repository on GitHub, choose **Issues**, open "Build log".
+
+**If it stops with a question:** its last message says which session, and the one thing it needs. Bring that message back to planning.
+
+**If the session ends on its own:** start a new session and paste the same prompt. It continues from where the merged pull requests show it got to.
+
+## Part C · After the build: the update key and the first test releases
 
 S2 writes `docs/RELEASING.md` with the exact commands, checked against the current Tauri documentation. Follow that file. This is what it will have you do, so nothing is a surprise:
 
@@ -82,9 +80,7 @@ Do the QA pass described at the end of the plan section in `SESSIONS.md`: instal
 
 ## Troubleshooting
 
-- **A session says a file named in its prompt is missing.** An earlier session was not merged. Check the pull requests page for one still open.
-- **A session wants to add a dependency or change `PRD.md`.** It should have stopped to ask. Say no unless you understand why, and bring the question back to planning.
-- **Checks stay yellow for a long time.** Mac and Windows app builds take a while. Under 30 minutes is normal.
-- **A pull request shows "This branch has conflicts".** Do not press anything. Start a fresh session, paste the link, and ask it to explain the conflict without changing anything.
-- **A session goes on for many turns fixing its own work.** Stop it. Use the follow-up template in a fresh session. Long repair conversations are the most expensive way to work.
-- **You are unsure whether a session is done.** It is done only if its last message lists every gate item with evidence and a verdict. Anything else is not done.
+- **The run stopped and says a session is blocked.** Do not try to fix it in that session. Bring its last message back to planning.
+- **The run stopped and says the owner must press Merge.** Open the pull request it names on GitHub, check the ticks at the bottom are green, press **Merge pull request**, then **Confirm merge**. Then paste the kickoff prompt again.
+- **Nothing has been added to "Build log" for over an hour.** Mac and Windows app builds are slow, but not that slow. Start a new session and paste the kickoff prompt; it resumes.
+- **A pull request shows "This branch has conflicts".** Do not press anything. The run will have stopped. Bring the message back to planning.
