@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page One — Outline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/*theme*/:root{--bg:#EEF0F3;--chrome:#FFFFFF;--panel:#F7F8FA;--line:#DDE1E7;--text:#1B1F26;--muted:#5B6472;--page:#FFFFFF;--ink:#111318;--accent:#B83A0A;--soft:#FCE9DC;--slug:#ECEEF2;--on:#FFFFFF;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.08)}/*end*/
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--muted);text-decoration:none}a:hover{color:var(--text)}
+button{font:inherit;cursor:pointer}
+.tl-a{--c:#0F766E;--ct:#FFFFFF}.tl-b{--c:#F2A93B;--ct:#1B1F26}.tl-n{--c:#64748B;--ct:#FFFFFF}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 760px; display: flex; flex-direction: column; background: var(--bg)">
+
+  <header style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 16px; background: var(--chrome); border-bottom: 1px solid var(--line)">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: var(--on); font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">1.</div>
+      <span style="font-weight: 600; font-size: 14px">Page One</span>
+    </div>
+    <div style="width: 1px; height: 20px; background: var(--line)"></div>
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <span style="font-size: 14px; font-weight: 500">The Late Shift</span>
+      <span style="font-size: 12px; color: var(--muted)">Saved</span>
+    </div>
+    <nav aria-label="Views" style="margin-left: auto; margin-right: auto; display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px">
+      <a href="Main.dc.html" style="padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500">Script</a>
+      <a href="Cards.dc.html" aria-current="page" style="padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; background: var(--chrome); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08)">Outline</a>
+      <a href="Title.dc.html" style="padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500">Title Page</a>
+    </nav>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button aria-label="Switch theme" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--chrome); color: var(--muted); display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+      </button>
+      <button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: var(--accent); color: var(--on); font-size: 13px; font-weight: 600">Export</button>
+    </div>
+  </header>
+
+  <main style="flex: 1; min-height: 0; overflow: auto; padding: 28px 32px 40px">
+    <div style="max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap">
+        <div>
+          <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em">Outline</h1>
+          <p style="margin: 6px 0 0; font-size: 14px; line-height: 22px; color: var(--muted)">Beats are the plan. Scenes are what's written. <span style="color: var(--text); font-weight: 600">2 of 7 beats have no scenes yet.</span></p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+          <button style="height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--chrome); color: var(--text); font-size: 13px; font-weight: 500">Beats: Story Spine</button>
+          <button style="height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--chrome); color: var(--text); font-size: 13px; font-weight: 500">+ Beat</button>
+          <button style="height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--chrome); color: var(--text); font-size: 13px; font-weight: 500; color: var(--muted)">Act breaks: Off</button>
+        </div>
+      </div>
+      <section aria-label="Story shape" style="padding: 16px 18px; background: var(--chrome); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted)">
+          <span style="font-weight: 600; letter-spacing: .04em; text-transform: uppercase">Story shape</span>
+          <span>Each block is a scene, grouped by beat. Wider means longer. Dashed means a beat with nothing written.</span>
+        </div>
+        <div style="display: flex; gap: 14px">
+<div style="flex: 8 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 3px"><a href="#c1" class="tl-a" aria-label="Scene 1, 1 pages" style="flex: 8 1 0; height: 28px; border-radius: 4px; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</a></div><span style="font-size: 12px; color: var(--muted)">Beat 1</span></div>
+<div style="flex: 0 0 56px; display: flex; flex-direction: column; gap: 6px"><div aria-label="Beat 2, no scenes" role="img" style="height: 26px; border-radius: 4px; border: 1px dashed var(--muted)"></div><span style="font-size: 12px; color: var(--muted)">Beat 2</span></div>
+<div style="flex: 12 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 3px"><a href="#c2" class="tl-a" aria-label="Scene 2, 4/8 pages" style="flex: 4 1 0; height: 28px; border-radius: 4px; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</a><a href="#c3" class="tl-n" aria-label="Scene 3, 1 pages" style="flex: 8 1 0; height: 28px; border-radius: 4px; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</a></div><span style="font-size: 12px; color: var(--muted)">Beat 3</span></div>
+<div style="flex: 12 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 3px"><a href="#c4" class="tl-b" aria-label="Scene 4, 1 4/8 pages" style="flex: 12 1 0; height: 28px; border-radius: 4px; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">4</a></div><span style="font-size: 12px; color: var(--muted)">Beat 4</span></div>
+<div style="flex: 6 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 3px"><a href="#c5" class="tl-n" aria-label="Scene 5, 6/8 pages" style="flex: 6 1 0; height: 28px; border-radius: 4px; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">5</a></div><span style="font-size: 12px; color: var(--muted)">Beat 5</span></div>
+<div style="flex: 8 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 3px"><a href="#c6" class="tl-a" aria-label="Scene 6, 1 pages" style="flex: 8 1 0; height: 28px; border-radius: 4px; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">6</a></div><span style="font-size: 12px; color: var(--muted)">Beat 6</span></div>
+<div style="flex: 0 0 56px; display: flex; flex-direction: column; gap: 6px"><div aria-label="Beat 7, no scenes" role="img" style="height: 26px; border-radius: 4px; border: 1px dashed var(--muted)"></div><span style="font-size: 12px; color: var(--muted)">Beat 7</span></div>
+        </div>
+      </section>
+      <div>
+        <section aria-label="Beat 1" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">1 · Once upon a time</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text)">Maya has rewritten page one of her script forty times.</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; background: var(--soft); color: var(--accent); font-size: 12px; font-weight: 600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Done</span><span style="font-size: 12px; color: var(--muted)">1 scene · 1 pages</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <article id="c1" class="tl-a" style="display: flex; flex-direction: column; gap: 10px; min-height: 132px; box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.06)">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span><span style="font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: var(--muted)">INT. LAUNDROMAT - NIGHT</span></div>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--ink)">Maya waits with the pages. Dev turns up late and soaked, carrying a bag that clinks.</p>
+              <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>The bag</span><span>1 pages</span></div>
+            </article>
+            <button style="min-height: 132px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; padding: 0 12px">+ Add scene</button>
+          </div>
+        </section>
+        <section aria-label="Beat 2" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">2 · Every day</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text)">She works the night shift and rewrites instead of finishing.</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px dashed var(--muted); color: var(--muted); font-size: 12px; font-weight: 600">No scenes</span><span style="font-size: 12px; color: var(--muted)">0 scenes</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <div style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 84px; box-sizing: border-box; padding: 14px 18px; border-radius: 10px; border: 1px dashed var(--muted)">
+              <span style="font-size: 14px; color: var(--muted)">Nothing written for this beat yet.</span>
+              <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--accent); color: var(--on); font-size: 13px; font-weight: 600">Write this beat</button>
+            </div>
+          </div>
+        </section>
+        <section aria-label="Beat 3" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">3 · Until one day</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text)">Dev arrives with a bag he should not have, and their ride disappears.</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 600">In progress</span><span style="font-size: 12px; color: var(--muted)">2 scenes · 1 4/8 pages</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <article id="c2" class="tl-a" style="display: flex; flex-direction: column; gap: 10px; min-height: 132px; box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.06)">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</span><span style="font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: var(--muted)">EXT. LAUNDROMAT - CONTINUOUS</span></div>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--ink)">The van is gone. They have forty minutes and no ride.</p>
+              <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>The bag</span><span>4/8 pages</span></div>
+            </article>
+            <article id="c3" class="tl-n" style="display: flex; flex-direction: column; gap: 10px; min-height: 132px; box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.06)">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">3</span><span style="font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: var(--muted)">INT. NIGHT BUS - LATER</span></div>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--muted)">What happens in this scene?</p>
+              <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>No storyline</span><span>1 pages</span></div>
+            </article>
+            <button style="min-height: 132px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; padding: 0 12px">+ Add scene</button>
+          </div>
+        </section>
+        <section aria-label="Beat 4" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">4 · Because of that</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text)">She has to pitch the unfinished script to buy them time.</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 600">In progress</span><span style="font-size: 12px; color: var(--muted)">1 scene · 1 4/8 pages</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <article id="c4" class="tl-b" style="display: flex; flex-direction: column; gap: 10px; min-height: 132px; box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.06)">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">4</span><span style="font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: var(--muted)">INT. PRODUCTION OFFICE - DAY</span></div>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--ink)">The producer reads page one and stops at the line Maya keeps rewriting.</p>
+              <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>The rewrite</span><span>1 4/8 pages</span></div>
+            </article>
+            <button style="min-height: 132px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; padding: 0 12px">+ Add scene</button>
+          </div>
+        </section>
+        <section aria-label="Beat 5" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">5 · Because of that</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text)">The producer wants the ending by morning.</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 600">In progress</span><span style="font-size: 12px; color: var(--muted)">1 scene · 6/8 pages</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <article id="c5" class="tl-n" style="display: flex; flex-direction: column; gap: 10px; min-height: 132px; box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.06)">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">5</span><span style="font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: var(--muted)">EXT. ROOFTOP CARPARK - DUSK</span></div>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--muted)">What happens in this scene?</p>
+              <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>No storyline</span><span>6/8 pages</span></div>
+            </article>
+            <button style="min-height: 132px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; padding: 0 12px">+ Add scene</button>
+          </div>
+        </section>
+        <section aria-label="Beat 6" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">6 · Until finally</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text)">Maya stops rewriting and opens the bag.</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid var(--line); color: var(--text); font-size: 12px; font-weight: 600">In progress</span><span style="font-size: 12px; color: var(--muted)">1 scene · 1 pages</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <article id="c6" class="tl-a" style="display: flex; flex-direction: column; gap: 10px; min-height: 132px; box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(16,24,40,.06)">
+              <div style="display: flex; align-items: center; gap: 8px"><span style="width: 24px; height: 24px; border-radius: 50%; background: var(--c); color: var(--ct); font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">6</span><span style="font-family: 'Courier Prime', 'Courier New', monospace; font-size: 13px; color: var(--muted)">INT. LAUNDROMAT - NIGHT</span></div>
+              <p style="margin: 0; font-size: 14px; line-height: 21px; color: var(--ink)">Back where it started. The bag finally gets opened.</p>
+              <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted)"><span>The bag</span><span>1 pages</span></div>
+            </article>
+            <button style="min-height: 132px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; padding: 0 12px">+ Add scene</button>
+          </div>
+        </section>
+        <section aria-label="Beat 7" style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px 0; border-top: 1px solid var(--line)">
+          <div style="flex: 1 1 260px; max-width: 300px">
+            <div style="font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted)">7 · And ever since then</div>
+            <p style="margin: 6px 0 0; font-size: 15px; line-height: 22px; color: var(--muted)">Describe this beat</p>
+            <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px dashed var(--muted); color: var(--muted); font-size: 12px; font-weight: 600">No scenes</span><span style="font-size: 12px; color: var(--muted)">0 scenes</span></div>
+          </div>
+          <div style="flex: 999 1 320px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; align-content: start">
+            <div style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; min-height: 84px; box-sizing: border-box; padding: 14px 18px; border-radius: 10px; border: 1px dashed var(--muted)">
+              <span style="font-size: 14px; color: var(--muted)">Nothing written for this beat yet.</span>
+              <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: var(--accent); color: var(--on); font-size: 13px; font-weight: 600">Write this beat</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

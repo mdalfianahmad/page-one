@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Page One icon">
+  <rect width="1024" height="1024" rx="230" fill="#D9480F"/>
+  <rect x="225" y="154" width="574" height="716" rx="36" fill="#FFFFFF"/>
+  <!-- "1." drawn as shapes so no font is needed -->
+  <path d="M604 236 h44 v150 h-44 v-104 l-30 16 v-40 z" fill="#111318"/>
+  <rect x="672" y="350" width="36" height="36" fill="#111318"/>
+  <rect x="297" y="486" width="430" height="36" rx="18" fill="#C9D2E3"/>
+  <rect x="297" y="574" width="430" height="36" rx="18" fill="#C9D2E3"/>
+  <rect x="297" y="662" width="266" height="36" rx="18" fill="#C9D2E3"/>
+</svg>

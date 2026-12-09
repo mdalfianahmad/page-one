@@ -1,0 +1,87 @@
+{
+ "foundation": [
+  "package.json",
+  "package-lock.json",
+  "tsconfig.json",
+  "src/core/model/**",
+  "src/core/constants.ts",
+  "src/platform/**",
+  "CONTRACTS.md",
+  "NOTES.md",
+  "LEDGER.md",
+  ".github/workflows/ci.yml",
+  "src-tauri/src/**",
+  "src-tauri/capabilities/**"
+ ],
+ "sessions": {
+  "S2": {
+   "creates": [
+    "src/features/update/**",
+    "src/settings/update.ts",
+    "src/commands/update.ts",
+    "tests/features/update/**",
+    "tests/config/release/**",
+    ".github/workflows/release.yml",
+    "docs/INSTALL.md",
+    "docs/RELEASING.md",
+    "notes/S2.md"
+   ],
+   "reads": [
+    "src/core/model/**",
+    "CONTRACTS.md",
+    "src/core/constants.ts"
+   ]
+  },
+  "W-A": {
+   "creates": [
+    "src/core/fountain/**",
+    "tests/core/fountain/**",
+    "src/selftest/checks/fountain.ts",
+    "notes/W-A.md"
+   ],
+   "reads": [
+    "src/core/model/**",
+    "CONTRACTS.md",
+    "src/core/constants.ts"
+   ]
+  },
+  "W-B": {
+   "creates": [
+    "src/core/layout/**",
+    "tests/core/layout/**",
+    "tests/golden/layout/**",
+    "src/selftest/checks/layout.ts",
+    "notes/W-B.md"
+   ],
+   "reads": [
+    "src/core/model/**",
+    "CONTRACTS.md",
+    "src/core/constants.ts"
+   ]
+  },
+  "W-C": {
+   "creates": [
+    "src/core/sync/**",
+    "tests/core/sync/**",
+    "notes/W-C.md"
+   ],
+   "reads": [
+    "src/core/model/**",
+    "CONTRACTS.md",
+    "src/core/constants.ts"
+   ]
+  },
+  "W-D": {
+   "creates": [
+    "src-tauri/crates/fileio/src/**",
+    "src-tauri/crates/fileio/tests/**",
+    "notes/W-D.md"
+   ],
+   "reads": [
+    "src/core/model/**",
+    "CONTRACTS.md",
+    "src/core/constants.ts"
+   ]
+  }
+ }
+}

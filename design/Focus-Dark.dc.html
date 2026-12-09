@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page One — Focus mode (dark)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/*theme*/:root{--bg:#0F1114;--chrome:#181B20;--panel:#14171B;--line:#2A2F37;--text:#E7EAEE;--muted:#9AA3B0;--page:#1C1F25;--ink:#E9ECEF;--accent:#FF9E63;--soft:#3A2416;--slug:#282D36;--on:#0F1114;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.45)}/*end*/
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--muted);text-decoration:none}a:hover{color:var(--text)}
+button{font:inherit;cursor:pointer}
+.sc p{margin:0 0 16px}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 760px; position: relative; overflow: auto; background: var(--bg)">
+  <div style="padding: 56px 24px 0">
+        <div class="sc" style="position: relative; width: 100%; max-width: 816px; min-height: 1056px; margin: 0 auto; box-sizing: border-box; padding: 96px 96px 96px 144px; background: var(--page); color: var(--ink); box-shadow: var(--shadow); font-family: 'Courier Prime', 'Courier New', monospace; font-size: 16px; line-height: 16px">
+          <span style="position: absolute; top: 48px; right: 96px">1.</span>
+          <p id="s1" style="text-transform: uppercase; background: var(--slug); margin-left: -8px; padding: 4px 8px; margin-bottom: 12px">Int. Laundromat - Night</p>
+          <p>Rows of machines hum. One dryer thumps, off balance.</p>
+          <p>MAYA (30s) sits on a folding table, script pages in her lap, a red pen behind her ear.</p>
+          <p>The door chimes. DEV, soaked from the rain, drags in a duffel bag.</p>
+          <p style="margin-left: 192px; margin-bottom: 0; text-transform: uppercase">Dev</p>
+          <p style="margin-left: 96px; margin-right: 144px">You said eleven.</p>
+          <p style="margin-left: 192px; margin-bottom: 0; text-transform: uppercase">Maya</p>
+          <p style="margin-left: 144px; margin-right: 144px; margin-bottom: 0">(not looking up)</p>
+          <p style="margin-left: 96px; margin-right: 144px">I said eleven-ish.</p>
+          <p>He drops the bag. It clinks.</p>
+          <p style="margin-left: 192px; margin-bottom: 0; text-transform: uppercase">Dev</p>
+          <p style="margin-left: 96px; margin-right: 144px">That's page one?</p>
+          <p style="margin-left: 192px; margin-bottom: 0; text-transform: uppercase">Maya</p>
+          <p style="margin-left: 96px; margin-right: 144px">That's page one. Again.</p>
+          <p style="text-align: right; text-transform: uppercase">Cut to:</p>
+          <p id="s2" style="text-transform: uppercase; background: var(--slug); margin-left: -8px; padding: 4px 8px; margin-bottom: 12px">Ext. Laundromat - Continuous</p>
+          <p>Rain on an empty kerb. Where the van was parked, a dry rectangle is already filling in.</p>
+          <p style="margin-left: 192px; margin-bottom: 0; text-transform: uppercase">M<span aria-hidden="true" style="display: inline-block; width: 2px; height: 16px; background: var(--accent); vertical-align: top"></span></p>
+          <div style="margin-left: 192px; margin-top: 6px; width: 220px; background: var(--chrome); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); font-family: Inter, sans-serif; font-size: 13px; line-height: 20px; padding: 4px">
+            <div style="display: flex; justify-content: space-between; padding: 6px 8px; border-radius: 5px; background: var(--soft); color: var(--text)"><span style="font-weight: 600">MAYA</span><span style="color: var(--muted); font-size: 12px">Enter</span></div>
+            <div style="padding: 6px 8px; color: var(--muted)">MAYA (V.O.)</div>
+          </div>
+        </div>
+  </div>
+  <div style="position: sticky; bottom: 20px; display: flex; justify-content: center; pointer-events: none">
+    <div style="pointer-events: auto; display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--chrome); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 12px; color: var(--muted)">
+      <span><span style="color: var(--text); font-weight: 600">Character</span> &nbsp;·&nbsp; Page 1 of 4</span>
+      <a href="Main-Dark.dc.html" style="display: flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-weight: 600"><kbd style="font: inherit">Esc</kbd> Exit focus</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

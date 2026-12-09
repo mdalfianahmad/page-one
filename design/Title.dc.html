@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page One — Title page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/*theme*/:root{--bg:#EEF0F3;--chrome:#FFFFFF;--panel:#F7F8FA;--line:#DDE1E7;--text:#1B1F26;--muted:#5B6472;--page:#FFFFFF;--ink:#111318;--accent:#B83A0A;--soft:#FCE9DC;--slug:#ECEEF2;--on:#FFFFFF;--shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.08)}/*end*/
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg)}
+a{color:var(--muted);text-decoration:none}a:hover{color:var(--text)}
+button{font:inherit;cursor:pointer}
+.sc p{margin:0 0 16px}
+</style>
+</helmet>
+<div style="height: 100vh; min-height: 760px; display: flex; flex-direction: column; background: var(--bg)">
+
+  <header style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 8px 16px; background: var(--chrome); border-bottom: 1px solid var(--line)">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <div aria-hidden="true" style="width: 28px; height: 28px; border-radius: 7px; background: var(--accent); color: var(--on); font-family: 'Courier Prime', monospace; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center">1.</div>
+      <span style="font-weight: 600; font-size: 14px">Page One</span>
+    </div>
+    <div style="width: 1px; height: 20px; background: var(--line)"></div>
+    <div style="display: flex; align-items: baseline; gap: 10px">
+      <span style="font-size: 14px; font-weight: 500">The Late Shift</span>
+      <span style="font-size: 12px; color: var(--muted)">Saved</span>
+    </div>
+    <nav aria-label="Views" style="margin-left: auto; margin-right: auto; display: flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px">
+      <a href="Main.dc.html" style="padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500">Script</a>
+      <a href="Cards.dc.html" style="padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 500">Outline</a>
+      <a href="Title.dc.html" aria-current="page" style="padding: 7px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; background: var(--chrome); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08)">Title Page</a>
+    </nav>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button aria-label="Switch theme" style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--chrome); color: var(--muted); display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+      </button>
+      <button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: var(--accent); color: var(--on); font-size: 13px; font-weight: 600">Export</button>
+    </div>
+  </header>
+
+  <div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap">
+    <aside aria-label="Title page details" style="flex: 1 1 320px; max-width: 380px; box-sizing: border-box; padding: 24px 20px; background: var(--panel); border-right: 1px solid var(--line); overflow: auto">
+      <h1 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">Title page</h1>
+      <p style="margin: 0 0 20px; font-size: 13px; line-height: 20px; color: var(--muted)">Exports as the first page of the PDF. Empty fields are left out.</p>
+      <form style="display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-t" style="font-size: 12px; font-weight: 600; color: var(--muted)">Title</label>
+          <input id="f-t" value="THE LATE SHIFT" style="height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); color: var(--text); font: inherit; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-b" style="font-size: 12px; font-weight: 600; color: var(--muted)">Byline</label>
+          <input id="f-b" value="Written by" style="height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); color: var(--text); font: inherit; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-a" style="font-size: 12px; font-weight: 600; color: var(--muted)">Author</label>
+          <input id="f-a" value="[YOUR NAME]" style="height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); color: var(--text); font: inherit; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-s" style="font-size: 12px; font-weight: 600; color: var(--muted)">Based on</label>
+          <input id="f-s" value="[SOURCE, IF ANY]" style="height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); color: var(--text); font: inherit; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-r" style="font-size: 12px; font-weight: 600; color: var(--muted)">Copyright</label>
+          <input id="f-r" value="[YEAR AND RIGHTS HOLDER]" style="height: 40px; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); color: var(--text); font: inherit; font-size: 14px">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="f-c" style="font-size: 12px; font-weight: 600; color: var(--muted)">Contact</label>
+          <textarea id="f-c" rows="3" style="box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); color: var(--text); font: inherit; font-size: 14px; line-height: 20px; resize: vertical">[YOUR EMAIL]
+[YOUR PHONE]</textarea>
+        </div>
+      </form>
+    </aside>
+    <main style="flex: 999 1 560px; min-width: 0; min-height: 0; overflow: auto; padding: 28px 24px 0">
+      <div style="width: 100%; max-width: 816px; min-height: 1056px; margin: 0 auto; box-sizing: border-box; padding: 96px 96px 96px 144px; display: flex; flex-direction: column; background: var(--page); color: var(--ink); box-shadow: var(--shadow); font-family: 'Courier Prime', 'Courier New', monospace; font-size: 16px; line-height: 16px">
+        <div style="margin-top: 256px; text-align: center; display: flex; flex-direction: column; gap: 32px">
+          <div style="text-decoration: underline">THE LATE SHIFT</div>
+          <div style="display: flex; flex-direction: column; gap: 16px"><div>Written by</div><div>[YOUR NAME]</div></div>
+          <div>Based on [SOURCE, IF ANY]</div>
+        </div>
+        <div style="margin-top: auto; display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap">
+          <div style="white-space: pre-line">[YOUR EMAIL]
+[YOUR PHONE]</div>
+          <div>[YEAR AND RIGHTS HOLDER]</div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <footer style="display: flex; align-items: center; gap: 16px; padding: 6px 16px; background: var(--chrome); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted)">
+    <span>Title page &nbsp;·&nbsp; Film, US Letter</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
