@@ -10,8 +10,8 @@
 | `PRD.md` | every session | only the sections its prompt names |
 | `CONTRACTS.md` | sessions after S0 | written by S0; exact signatures |
 | `TESTING.md`, `DESIGN.md`, `design/` | sessions | when their prompt names them |
-| `briefs/` | one agent each | the orchestrator points each agent at its brief |
-| `AUTOPILOT.md` | the orchestrator | once, at the start |
+| `briefs/` | one chat each | `AUTOPILOT.md` tells each chat which brief is its own |
+| `AUTOPILOT.md` | every chat | at the start of each chat |
 | `NOTES.md`, `notes/` | sessions | start and end of each session |
 | `SESSIONS.md` (this file) | you | when you start each session |
 | `SETUP.md` | you | once before S0, then as it tells you |
@@ -78,21 +78,21 @@ Ledger: S0, S3, and S13 regenerate `LEDGER.md`. To check progress at any time, a
 
 ## How the build runs
 
-One prompt. Start a Claude Code session on `mdalfianahmad/page-one`, set the model to Opus, and paste:
+One prompt. Start a Claude Code session on `mdalfianahmad/page-one` and paste:
 
 ````text
-Read AUTOPILOT.md and CLAUDE.md, then run the build as AUTOPILOT.md says. Start from wherever the merged pull requests show the build has reached. Do not ask me anything and do not stop until AUTOPILOT.md says to stop.
+Read AUTOPILOT.md and CLAUDE.md, then do the one step AUTOPILOT.md gives this chat, start the next chat as it says, and end. Do not ask me anything.
 ````
 
-That session is the orchestrator. It writes no code. For each row of the table it starts a new agent with fresh context and tells it to read its brief in `briefs/`. When that agent opens a pull request, the orchestrator waits for the automatic checks, starts another new agent to review it, and merges if the review passes. If the review fails, a third new agent fixes exactly what the review found. Then the next session starts. The five parallel sessions run at the same time.
+The build is a chain of chats. Each chat starts with a fresh context, does one step, schedules the next chat, and ends. The steps repeat: one chat builds a session from its brief in `briefs/` and opens a pull request; the next chat reviews it and merges it if the review passes and the automatic checks are green; if the review fails, the next chat fixes exactly what was found. Sessions run one at a time, in the order of the table.
 
-You approve nothing in between. Agents that hit a question decide it from the PRD and write the decision in the pull request under "Decisions made without the owner".
+You approve nothing in between. A chat that hits a question decides it from the PRD and writes the decision in the pull request under "Decisions made without the owner".
 
-**Watching it:** the repository's Issues tab has one issue called "Build log". One line is added per session.
+**Watching it:** the repository's Issues tab has one issue called "Build log". One line is added per step.
 
-**It stops only if:** a session still fails after two fix attempts; an agent reports it is blocked (for example it would need a new dependency or a change to the PRD); GitHub refuses a merge. Its last message then says exactly what it needs from you.
+**It stops only if:** a session still fails after two fix attempts; a chat reports it is blocked (for example it would need a new dependency or a change to the PRD); GitHub refuses a merge; the automatic checks do not finish within an hour. The last line in "Build log" then starts with STOPPED and says what it needs from you. To restart, add a comment to "Build log" and paste the prompt in a new chat.
 
-**If the session ends or runs out of room:** start a new session and paste the same prompt. It works out where it got to from the merged pull requests.
+**If a chat ends with `NEXT: start a new chat and paste the kickoff prompt`:** it could not schedule the next chat itself. Do what it says.
 
 **Running one session by hand** (only if you ever need to): start a session and type `Read briefs/S4.md and carry it out exactly.` with the brief you want.
 
@@ -104,7 +104,7 @@ You approve nothing in between. Agents that hit a question decide it from the PR
 
 ## Things no session does
 
-- Merging is done by the orchestrator, never by a build or review agent.
+- Merging is done by a review chat, never by the chat that built the work.
 - Publishing a release, pushing a version tag, adding repository secrets, generating the update key. These are yours; `docs/RELEASING.md` (written by S2) gives the steps.
 - The 21 manual checks in `MANUAL.md`.
 - Choosing a licence for the repository.
@@ -121,4 +121,4 @@ If the same visual defect shows up on several screens, it is fixed once in the s
 
 ## Where the prompts are
 
-Each session's brief is a file in `briefs/` (`S0.md`, `W-A.md`, and so on), plus `REVIEW.md` and `FOLLOWUP.md`. The orchestrator's own instructions are `AUTOPILOT.md`. You never need to paste any of them.
+Each session's brief is a file in `briefs/` (`S0.md`, `W-A.md`, and so on), plus `REVIEW.md` and `FOLLOWUP.md`. The chain's instructions are `AUTOPILOT.md`. You never need to paste any of them.

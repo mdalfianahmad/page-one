@@ -1,4 +1,4 @@
-FOLLOW-UP on an existing pull request. You are given a session ID, a pull request number N, its branch, and a list of blocking findings.
+FOLLOW-UP on an existing pull request. The session ID, pull request number N, and branch come from the open pull request. The blocking findings are in its latest `REVIEW` comment, plus any failed check.
 
 DO NOT RELITIGATE
 The original brief (`briefs/<session ID>.md`) and its decisions stand. The findings you were given are the whole scope. Do not re-diagnose, refactor, or extend.
@@ -10,4 +10,4 @@ WORK
 
 Stay inside the original brief's file scope. If a finding cannot be fixed inside that scope, do not fix it: say so.
 
-Your final message is at most 6 lines: `VERDICT: fixed. PR: #N` or `VERDICT: NOT FIXED. Remaining: <findings>`. No other text.
+If a finding could not be fixed, say so in a comment on the pull request. Then return to AUTOPILOT.md.

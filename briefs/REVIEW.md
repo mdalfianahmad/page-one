@@ -1,4 +1,4 @@
-REVIEW of one pull request. You did not write this code. Do not fix anything. Do not merge. You are given a pull request number N and a session ID.
+REVIEW of one pull request. You did not write this code. Do not fix anything. Whether to merge is decided afterwards by AUTOPILOT.md, not here. The pull request number N and session ID come from the open pull request's title.
 
 1. Read CLAUDE.md, TESTING.md, `briefs/<session ID>.md`, the pull request description, and the full diff (`git fetch origin pull/N/head` then `git diff origin/main...FETCH_HEAD`). In PRD.md read only the sections holding the criteria the pull request claims to close.
 2. For each criterion the pull request claims to close: confirm from the DIFF that it is implemented, and that the named test asserts what the criterion says. A test that passes for the wrong reason is a failure. Check what it asserts, not that it is green.
@@ -9,6 +9,6 @@ REVIEW of one pull request. You did not write this code. Do not fix anything. Do
 7. Check the architecture rules in CLAUDE.md against the diff.
 8. Read "Decisions made without the owner" in the description. A decision that contradicts PRD.md or CONTRACTS.md is blocking.
 
-Post your full findings as a comment on the pull request (`gh api repos/mdalfianahmad/page-one/issues/N/comments -f body=...`): BLOCKING findings, NON-BLOCKING findings, criteria whose evidence was a proxy.
+Post your full findings as a comment on the pull request (`gh api repos/mdalfianahmad/page-one/issues/N/comments -f body=...`). Its first line is exactly `REVIEW <head commit SHA>: merge` or `REVIEW <head commit SHA>: do not merge`. Then: BLOCKING findings, NON-BLOCKING findings, criteria whose evidence was a proxy.
 
-Your final message is at most 8 lines: `VERDICT: merge` or `VERDICT: do not merge`, then the blocking findings as one line each. No other text.
+Then return to AUTOPILOT.md.

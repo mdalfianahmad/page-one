@@ -6,7 +6,7 @@ Rough time: part A, 5 minutes. Part B, one paste. Part C, about 30 minutes, once
 
 ## What you do and what sessions do
 
-- **The build** runs by itself from one prompt: agents write code and tests, review each other's pull requests, and merge what passes. They cannot see the app, publish a release, or add secrets.
+- **The build** runs by itself from one prompt: a chain of chats writes code and tests, reviews each pull request in a separate chat, and merges what passes. They cannot see the app, publish a release, or add secrets.
 - **You** start it once, then hold the update key, publish releases, and do the manual checks.
 
 ## Part A · Before the first session (S0)
@@ -42,20 +42,19 @@ There are no accounts to create, no keys yet, no paid services. Go to part B.
 One prompt runs everything.
 
 1. Start a new Claude Code session on `mdalfianahmad/page-one`.
-2. Set the model to Opus.
-3. Paste this and send it:
+2. Paste this and send it:
 
 ```text
-Read AUTOPILOT.md and CLAUDE.md, then run the build as AUTOPILOT.md says. Start from wherever the merged pull requests show the build has reached. Do not ask me anything and do not stop until AUTOPILOT.md says to stop.
+Read AUTOPILOT.md and CLAUDE.md, then do the one step AUTOPILOT.md gives this chat, start the next chat as it says, and end. Do not ask me anything.
 ```
 
-4. Leave it running. It builds session by session, each in a fresh agent, reviews each one with another fresh agent, and merges what passes.
+3. Leave it. Each chat does one step (build, review, or fix), starts the next chat by itself, and ends. You will see new chats appear in your session list.
 
 **To see progress:** open the repository on GitHub, choose **Issues**, open "Build log".
 
-**If it stops with a question:** its last message says which session, and the one thing it needs. Bring that message back to planning.
+**If it stops:** the last line in "Build log" starts with STOPPED and says which session and the one thing it needs. Bring that line back to planning.
 
-**If the session ends on its own:** start a new session and paste the same prompt. It continues from where the merged pull requests show it got to.
+**If a chat ends with `NEXT: start a new chat and paste the kickoff prompt`:** it could not start the next chat itself. Start a new session and paste the same prompt. It continues from where GitHub shows the build got to.
 
 ## Part C · After the build: the update key and the first test releases
 
@@ -82,5 +81,5 @@ Do the QA pass described at the end of the plan section in `SESSIONS.md`: instal
 
 - **The run stopped and says a session is blocked.** Do not try to fix it in that session. Bring its last message back to planning.
 - **The run stopped and says the owner must press Merge.** Open the pull request it names on GitHub, check the ticks at the bottom are green, press **Merge pull request**, then **Confirm merge**. Then paste the kickoff prompt again.
-- **Nothing has been added to "Build log" for over an hour.** Mac and Windows app builds are slow, but not that slow. Start a new session and paste the kickoff prompt; it resumes.
+- **Nothing has been added to "Build log" for over an hour.** The chain has broken. Start a new session and paste the kickoff prompt; it resumes.
 - **A pull request shows "This branch has conflicts".** Do not press anything. The run will have stopped. Bring the message back to planning.
