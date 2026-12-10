@@ -13,14 +13,14 @@ const edited = late.replace('INT. NIGHT BUS - LATER\n\n', 'INT. NIGHT BUS - LATE
 
 test('US-058-AC6: a storyline name written by an AI tool that the app has not seen before appears in the list on reload', async () => {
   // Written while the script is open: the app re-reads the file.
-  let app = await openOutline();
+  const app = await openOutline();
   expect(listed()).toEqual(['The bag', 'The rewrite']);
   await outsideWrite(app as never, edited, PATH);
   expect(listed()).toEqual(['The bag', 'Night shift', 'The rewrite']);
   expect(label(3)).toContain('Night shift');
   cleanup();
   // Written while the app was closed: the script is opened again.
-  app = await openOutline(edited);
+  await openOutline(edited);
   expect(listed()).toEqual(['The bag', 'Night shift', 'The rewrite']);
   expect(label(3)).toContain('Night shift');
 });
