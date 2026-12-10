@@ -25,6 +25,11 @@ export async function openTitle(page: Page, text: string, path = PATH): Promise<
   await page.getByRole('button', { name: 'Open…' }).click();
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Title Page' }).click();
   await expect(form(page)).toBeVisible();
+  // The form's first render has every field disabled and empty; the script is loaded into the view in
+  // the render after it. A focus() in between lands on a disabled field and the keys are lost, so wait
+  // until the fields are enabled (the script is in the view) before any test touches them.
+  await expect(form(page).locator('input, textarea')).toHaveCount(6);
+  await expect(form(page).locator(':disabled')).toHaveCount(0);
 }
 
 export const form = (page: Page) => page.getByRole('form', { name: 'Title page details' });
