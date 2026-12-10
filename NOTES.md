@@ -231,3 +231,8 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 ## Owner decision · S12 export dialog (after S12 BLOCKED)
 - US-080-AC1, AC7 and AC8 need an export save dialog that opens in the script's folder, filters to `.pdf`/`.txt` and does not add to recent scripts. S12 adds `DialogDriver.exportFile(scriptPath, ext)`, its fake, its Tauri wiring and a native command, and records them in CONTRACTS.md §4/§5.
 - US-081-AC3 needs the operating system, so S12 adds an `os` field to `app_build_info` and records it in CONTRACTS.md.
+
+## S13 · Window, keyboard, and audit (plan, written before code)
+- Order: US-091-AC1 (minimum window, config + quit/relaunch keeps it) → US-091-AC4 (no saved position, window placed by the OS on the main display) → US-091-AC2 (Script, Outline, Title Page at 1024×640, 1440×900, 2560×1440: every control reachable, no overlap or cut-off text) → US-091-AC3 (page centred at true width at 2560×1440) → US-092-AC1 (Tab reaches and Enter activates every button and menu item) → US-092-AC2 (visible focus ring on everything Tab reaches) → US-092-AC3 (shortcut list from the commands registry, per platform, opened from Help).
+- Files: `src/features/shortcuts/{index.ts,ShortcutList.tsx,shortcuts.css}` (list built from `commands()`, `Mod` shown as ⌘ on macOS and Ctrl on Windows), `src/features/window/index.ts` (named sizes); tests in `tests/features/{window,shortcuts}/`, `tests/e2e/layout/`, `tests/e2e/keyboard/`.
+- Scope check before code: US-092-AC3 needs a Help menu entry, and the Help menu is built only from `src/commands/*.ts`; no file there is in this brief's Creates.
