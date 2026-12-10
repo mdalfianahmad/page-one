@@ -21,3 +21,17 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - `tests/log-scenarios/*.ts` are the open/edit/conflict log scenarios for US-093-AC3; sessions that build opening, editing, and outside changes should make them drive the real code.
 - Sandbox: set `PW_CHROMIUM_PATH` to the preinstalled Chromium; WebKit lacks system libraries here and runs in CI only.
 - Deferred to S1: Tauri drivers in `src/platform/tauri/`, Rust, US-095-AC1/AC2/AC4.
+
+## S1 · Foundation: desktop shell
+- Plan (as executed): US-095-AC1 → AC2 → AC4. Rust `launch` crate tests, then JS self-test/driver tests, then config and CI tests; then code.
+- Exists: `src-tauri/` Cargo workspace (app `page-one` + crates `fileio`, `launch`), `tauri.conf.json` (complete bundle/updater/CSP config), `capabilities/default.json` (no fs permission), icons from `design/icon.svg`.
+- `fileio`: every operation returns `not_implemented`; W-D fills bodies in `crates/fileio` and keeps `src-tauri/src/commands.rs` as thin adapters. `cargo test -p fileio -p launch` runs anywhere (no Tauri).
+- Real drivers: `createTauriPlatform()` in `src/platform/tauri/index.ts`; native rejections become `DriverError`. `WindowBounds` are logical pixels.
+- Desktop entry: `src-tauri/vite.config.ts` rewrites the single `boot()` in `src/main.tsx` to `startTauri(boot)` (`src/platform/tauri/start.ts`). Keep exactly one `boot()` call there or the desktop build fails. A later session may replace this with an explicit selection in `main.tsx`.
+- Self-test: `--self-test <path>` (+ `--self-test-fail`). Zero results fail; a 180 s native timeout writes `selftest-timeout`. CI judges runs with `src-tauri/scripts/selftest-verify.mjs`.
+- CI (`ci.yml`): `changes` → `native` (Linux/macOS/Windows) and `app` (macOS Apple silicon `aarch64-apple-darwin` bundle `app`, Windows x64 bundle `nsis`), each self-test run twice. `workflow_call` is on: S2's release workflow should call `ci.yml` so release builds run the self-test (US-095-AC4 release half).
+- PR builds pass `--config src-tauri/tauri.ci.conf.json` (updater artifacts off: no signing key). Release builds need `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (S2, owner).
+- Updater public key in `tauri.conf.json` is a throwaway; its private half was discarded. Owner replaces it (SETUP.md part B).
+- `app_build_info.fallback` reads the build-time variable `PAGE_ONE_UPDATE_FALLBACK` (`1` = true); S2 decides how release builds set it.
+- Still `not_implemented`: `dialog_*` (tauri-plugin-dialog is registered), `shell_*`, `app_relaunch` (tauri-plugin-process is registered).
+- Sandbox: the app crate cannot be compiled here (no webkit2gtk); it was type-checked by `cargo check --target x86_64-pc-windows-msvc` without the updater plugin. The real build and self-test are CI only.
