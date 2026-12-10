@@ -1,0 +1,35 @@
+[workspace]
+members = [".", "crates/fileio", "crates/launch"]
+resolver = "2"
+
+[package]
+name = "page-one"
+version = "0.0.0"
+description = "Page One, a desktop screenwriting app."
+edition = "2021"
+publish = false
+default-run = "page-one"
+
+[lib]
+name = "page_one_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+fileio = { path = "crates/fileio" }
+launch = { path = "crates/launch" }
+tauri = { version = "=2.13.0", features = [] }
+tauri-plugin-updater = "=2.14.1"
+tauri-plugin-dialog = "=2.9.0"
+tauri-plugin-process = "=2.4.0"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

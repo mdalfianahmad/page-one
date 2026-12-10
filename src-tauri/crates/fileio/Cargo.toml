@@ -1,0 +1,12 @@
+[package]
+name = "fileio"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Native file access (US-071, US-079). No Tauri dependency, so `cargo test -p fileio` runs without a system webview."
+
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "=1.0.157"
