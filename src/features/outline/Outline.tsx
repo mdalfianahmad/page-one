@@ -123,6 +123,9 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
         {b && row.scenes.length === 0 && (
           <div className="beat-empty">
             <span>Nothing written for this beat yet.</span>
+            <button type="button" className="primary" onClick={() => actions.writeThisBeat(b.id)}>
+              Write this beat
+            </button>
           </div>
         )}
       </div>

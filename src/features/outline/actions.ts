@@ -13,6 +13,7 @@ export interface OutlineActions {
   /** US-052-AC1: only a beat with at least one scene; a beat with none keeps its note as it is (AC3). */
   setDone(beat: BeatInfo, done: boolean): void;
   setSummary(sceneId: BlockId, summary: string): void;
+  writeThisBeat(beatId: BlockId): void;
   undo(): void;
   redo(): void;
 }
@@ -20,7 +21,7 @@ export interface OutlineActions {
 /** A beat title, description, or scene summary is one line in the file: a line break becomes a space. */
 export const oneLine = (text: string): string => text.replace(/\r\n|\r|\n/g, ' ').trim();
 
-export function outlineActions(view: () => EditorView | null): OutlineActions {
+export function outlineActions(view: () => EditorView | null, write: (beatId: BlockId) => void = () => {}): OutlineActions {
   const run = (f: (v: EditorView) => void) => {
     const v = view();
     if (v) f(v);
@@ -34,6 +35,7 @@ export function outlineActions(view: () => EditorView | null): OutlineActions {
     deleteBeat: (id) => run((v) => deleteBeat(v, id)),
     setDone: (beat, done) => run((v) => (beat.sceneIds.length > 0 ? updateBeat(v, beat.id, { done }) : undefined)),
     setSummary: (id, summary) => run((v) => setSummary(v, id, oneLine(summary))),
+    writeThisBeat: write,
     undo: () => run((v) => void undo(v)),
     redo: () => run((v) => void redo(v)),
   };

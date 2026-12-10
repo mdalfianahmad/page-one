@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { read } from '../../../src/core/fountain';
-import { open } from '../editor/support';
+import { editorFocused, open } from '../editor/support';
 
 // The Outline on the production build (fake drivers): real layout at named window sizes.
 // Appearance itself is the owner's to judge.
@@ -53,4 +53,23 @@ test('US-050-AC4: at 1024×640 every beat and card is reachable by vertical scro
   // Only vertical scrolling happened.
   expect(await scroller.evaluate((e) => e.scrollLeft)).toBe(0);
   expect(await scroller.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+});
+
+test('US-053-AC1: "Write this beat" shows Script with the cursor in a new empty heading before beat 3, ready for typing', async ({ page }) => {
+  await openLateOutline(page);
+  await page.getByRole('region', { name: 'Beat 2' }).getByRole('button', { name: 'Write this beat' }).click();
+  await expect(page.getByRole('region', { name: 'Script' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Outline' })).toHaveCount(0);
+  expect(await editorFocused(page)).toBe(true);
+  await page.keyboard.type('INT. ROOF - NIGHT');
+  const around = await page.evaluate(() => {
+    const v = window.__pageOneEditor!.view;
+    const i = v.state.selection.$head.index(0);
+    const label = (n: number) => {
+      const node = v.state.doc.child(n);
+      return node.type.name === 'opaque' ? `beat:${(node.attrs.block as { title: string }).title}` : `${node.attrs.type as string}:${node.textContent}`;
+    };
+    return [label(i - 1), label(i), label(i + 1)];
+  });
+  expect(around).toEqual(['beat:Every day', 'scene_heading:INT. ROOF - NIGHT', 'beat:Until one day']);
 });

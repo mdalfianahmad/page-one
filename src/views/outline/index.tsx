@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor } from '../../features/editor';
 import { filesFor } from '../../features/files/controller';
-import { attachOutline, Outline, outlineActions, type OutlineActions, type OutlineStore } from '../../features/outline';
+import { attachOutline, Outline, outlineActions, writeThisBeat, type OutlineActions, type OutlineStore } from '../../features/outline';
 import { isPaper, PAPER_SETTING } from '../../features/pages';
 
 function OutlineView({ ctx }: { ctx: AppContext }) {
@@ -19,7 +19,7 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
       return isPaper(d) ? d : 'letter';
     };
     const outlineStore = attachOutline(editor, { paper });
-    const actions = outlineActions(() => editor.view);
+    const actions = outlineActions(() => editor.view, (beatId) => writeThisBeat(ctx, beatId));
     filesFor(ctx).attach(editor);
     setBound({ store: outlineStore, actions });
     // US-051-AC5: undo and redo of the script's one history, unless a text field has the keys.

@@ -1,8 +1,9 @@
 // The Outline's edits. Each is one change of the script's editor document, made as one undo step
 // through applyAsOneStep, so the Outline and the Script view share one document and one history.
 import type { Node as PMNode } from 'prosemirror-model';
+import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { beat as newBeat, type BeatBlock, type Block, type BlockId } from '../../core/model';
+import { beat as newBeat, newId, type BeatBlock, type Block, type BlockId } from '../../core/model';
 import { applyAsOneStep, redoScript, undoScript } from '../editor';
 import { schema } from '../editor/schema';
 import { template } from '../templates';
@@ -99,6 +100,24 @@ export function setSummary(view: EditorView, sceneId: BlockId, summary: string):
   const next = summary === '' ? null : summary;
   if ((t.node.attrs.summary ?? null) === next) return;
   applyAsOneStep(view, (tr) => tr.setNodeMarkup(t.pos, null, { ...t.node.attrs, summary: next, block: null }));
+}
+
+/**
+ * US-053-AC1: an empty Scene Heading at the end of the beat (after its description, before the next
+ * beat), with the cursor in it. It is not a change of the script: an empty heading is never written,
+ * starts no scene, and is gone once the script is shown again (AC2, AC3).
+ */
+export function startScene(view: EditorView, beatId: BlockId): boolean {
+  const doc = view.state.doc;
+  const list = tops(doc);
+  const i = list.findIndex((t) => isBeat(t, beatId));
+  if (i < 0) return false;
+  const at = startOf(list, beatSpan(list, i)[1], doc);
+  const tr = view.state.tr.insert(at, schema.nodes.element.create({ type: 'scene_heading', id: newId() }));
+  tr.setSelection(TextSelection.create(tr.doc, at + 1)).scrollIntoView().setMeta('addToHistory', false);
+  view.updateState(view.state.apply(tr));
+  view.focus();
+  return true;
 }
 
 /** US-051-AC5: the script's own undo and redo (one history for the Outline and the Script view). */
