@@ -109,38 +109,41 @@
 .script-editor .el-dialog { margin-top: 0; margin-left: calc(96px * var(--zoom)); width: calc(336px * var(--zoom)); }
 .script-editor .el-parenthetical { margin-top: 0; margin-left: calc(144px * var(--zoom)); width: calc(288px * var(--zoom)); }
 .script-editor .el-transition { text-align: right; }
-/* Page breaks (US-042): decorations drawn across the page, never part of the script. */
+/* Page breaks (US-042): decorations, never part of the script. A marker takes no space of its own: it is a
+   dashed rule across the page in the blank line above a page's first line, with the page number at the right
+   and a split speech's (MORE) / (CONT'D) at the left, so a moving page break never moves the text. */
+.script-editor { position: relative; }
 .script-editor .page-break {
   display: block;
-  position: relative;
-  margin: calc(16px * var(--zoom)) calc(-96px * var(--zoom)) 0 calc(-144px * var(--zoom));
+  height: 0;
   user-select: none;
   -webkit-user-select: none;
   cursor: default;
   text-transform: none;
 }
-.script-editor .page-break + .el { margin-top: 0; }
+.script-editor span.page-break { display: inline; }
 .script-editor .page-gap {
-  display: block;
-  height: calc(24px * var(--zoom));
-  margin: calc(80px * var(--zoom)) 0 calc(72px * var(--zoom));
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  position: absolute;
+  left: calc(-144px * var(--zoom));
+  right: calc(-96px * var(--zoom));
+  height: 0;
+  margin-top: calc(8px * var(--zoom));
+  border-top: 1px dashed var(--muted);
 }
-.script-editor .page-number {
-  display: block;
-  margin-right: calc(96px * var(--zoom));
-  margin-bottom: calc(16px * var(--zoom));
-  text-align: right;
-}
+.script-editor span.page-break .page-gap { margin-top: -1px; }
+.script-editor .page-number,
 .script-editor .page-more,
 .script-editor .page-contd {
-  display: block;
-  margin-left: calc(336px * var(--zoom));
-  text-transform: uppercase;
+  position: absolute;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
+  white-space: nowrap;
 }
-.script-editor .page-contd { margin-bottom: 0; }
+.script-editor .page-number { right: calc(-96px * var(--zoom) + 8px); margin-top: calc(8px * var(--zoom) - 15px); }
+.script-editor .page-more { left: calc(-144px * var(--zoom) + 8px); margin-top: calc(8px * var(--zoom) - 15px); }
+.script-editor .page-contd { left: calc(-144px * var(--zoom) + 8px); margin-top: calc(8px * var(--zoom) + 1px); }
 .script-editor .opaque {
   margin: calc(16px * var(--zoom)) 0 0;
   color: var(--muted);

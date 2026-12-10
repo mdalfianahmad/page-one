@@ -38,12 +38,12 @@ test('US-042-AC2: a page break marker cannot be selected, typed into, or deleted
   await expect(marker).toContainText('2.');
   const textBefore = await page.evaluate(() => window.__pageOneEditor!.view.state.doc.textContent);
 
-  await marker.click();
+  await marker.locator('.page-number').click();
   await page.keyboard.type('X');
   await expect(marker).not.toContainText('X');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Delete');
-  await marker.dblclick();
+  await marker.locator('.page-gap').dblclick();
   await page.keyboard.type('Y');
   await expect(marker).not.toContainText('Y');
   await expect(marker).toContainText('2.');
