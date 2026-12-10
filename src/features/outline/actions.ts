@@ -1,7 +1,7 @@
 // What the Outline's controls do, bound to the editor of the open script.
 import type { EditorView } from 'prosemirror-view';
 import type { BeatInfo, BlockId } from '../../core/model';
-import { applyTemplate, deleteBeat, insertBeat, moveBeat, redo, undo, updateBeat } from './ops';
+import { applyTemplate, deleteBeat, insertBeat, moveBeat, redo, setSummary, undo, updateBeat } from './ops';
 
 export interface OutlineActions {
   applyTemplate(templateId: string): void;
@@ -12,6 +12,7 @@ export interface OutlineActions {
   deleteBeat(id: BlockId): void;
   /** US-052-AC1: only a beat with at least one scene; a beat with none keeps its note as it is (AC3). */
   setDone(beat: BeatInfo, done: boolean): void;
+  setSummary(sceneId: BlockId, summary: string): void;
   undo(): void;
   redo(): void;
 }
@@ -32,6 +33,7 @@ export function outlineActions(view: () => EditorView | null): OutlineActions {
     moveBeat: (id, direction) => run((v) => moveBeat(v, id, direction)),
     deleteBeat: (id) => run((v) => deleteBeat(v, id)),
     setDone: (beat, done) => run((v) => (beat.sceneIds.length > 0 ? updateBeat(v, beat.id, { done }) : undefined)),
+    setSummary: (id, summary) => run((v) => setSummary(v, id, oneLine(summary))),
     undo: () => run((v) => void undo(v)),
     redo: () => run((v) => void redo(v)),
   };

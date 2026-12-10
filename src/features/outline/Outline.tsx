@@ -16,14 +16,21 @@ export interface OutlineProps {
   actions: OutlineActions | null;
 }
 
-function SceneCard({ scene }: { scene: SceneInfo }) {
+function SceneCard({ scene, actions }: { scene: SceneInfo; actions: OutlineActions }) {
   return (
     <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`}>
       <div className="card-top">
         <span className="card-number">{scene.number}</span>
         <span className="card-heading">{scene.heading}</span>
       </div>
-      <p className="card-summary">{scene.summary || 'What happens in this scene?'}</p>
+      <Field
+        className="card-summary"
+        label={`Scene ${scene.number} summary`}
+        value={scene.summary}
+        placeholder="What happens in this scene?"
+        multiline
+        onCommit={(v) => actions.setSummary(scene.id, v)}
+      />
       <div className="card-foot">
         <span className="card-length">{`${formatEighths(scene.eighths)} pages`}</span>
       </div>
@@ -111,7 +118,7 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
       </div>
       <div className="card-grid">
         {row.scenes.map((s) => (
-          <SceneCard key={s.id} scene={s} />
+          <SceneCard key={s.id} scene={s} actions={actions} />
         ))}
         {b && row.scenes.length === 0 && (
           <div className="beat-empty">

@@ -92,6 +92,15 @@ export function deleteBeat(view: EditorView, id: BlockId): void {
   applyAsOneStep(view, (tr) => tr.delete(t.pos, t.pos + t.node.nodeSize));
 }
 
+/** US-054: the scene's summary, one line; empty removes the synopsis line. The heading is then written in canonical form. */
+export function setSummary(view: EditorView, sceneId: BlockId, summary: string): void {
+  const t = tops(view.state.doc).find((x) => x.node.type === schema.nodes.element && x.node.attrs.id === sceneId);
+  if (!t) return;
+  const next = summary === '' ? null : summary;
+  if ((t.node.attrs.summary ?? null) === next) return;
+  applyAsOneStep(view, (tr) => tr.setNodeMarkup(t.pos, null, { ...t.node.attrs, summary: next, block: null }));
+}
+
 /** US-051-AC5: the script's own undo and redo (one history for the Outline and the Script view). */
 export const undo = (view: EditorView): boolean => undoScript(view.state, view.dispatch);
 export const redo = (view: EditorView): boolean => redoScript(view.state, view.dispatch);
