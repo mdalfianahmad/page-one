@@ -16,7 +16,8 @@ SCOPE
 Implement the bodies of the native file commands inside the `fileio` crate: path validation and grants, read, atomic write with retry, sibling files, snapshots folder operations, the watcher, the forced-termination test, and where the settings, snapshots, and log folders live.
 Criteria to close (11): US-071-AC1, US-071-AC2, US-071-AC3, US-071-AC4, US-071-AC5, US-079-AC1, US-079-AC2, US-079-AC3, US-079-AC4, US-004-AC3, US-005-AC1.
 Folders (US-004-AC3, US-005-AC1): one function in `fileio` resolves the settings, snapshots, and log folders per platform (macOS, Windows) from the user's home and environment, in the per-user data area, never inside the app bundle or install folder (macOS `/Applications/Page One.app`; Windows NSIS current-user install folder). Pick standard per-user locations named by the identifier in `src-tauri/tauri.conf.json`, record the choice in the pull request. Tests: the snapshots path is not inside the install path on either platform; the paths in `docs/INSTALL.md` section `## Folders` equal the paths that function resolves.
-Out of scope: No change to any command name or signature. No Tauri code in the crate; the only Tauri-side change is the commands.rs folder wiring above. No settling or debouncing of watcher events (that is sync logic).
+US-071-AC3 (native half only): the write returns an error carrying the operating system's error text and the path, leaves the file unchanged, and a later retry succeeds. Test that at the `fileio` layer. The notice, keeping the document editable, and the 10-second retry belong to S5. In the pull request, list US-071-AC3 under "Criteria closed" as "native half; app half in S5".
+Out of scope: The save-failure notice and the 10-second retry loop (S5). No change to any command name or signature. No Tauri code in the crate; the only Tauri-side change is the commands.rs folder wiring above. No settling or debouncing of watcher events (that is sync logic).
 
 FILE SCOPE
 Creates:
