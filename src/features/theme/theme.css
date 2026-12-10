@@ -1,0 +1,26 @@
+/* Match-system (US-064): the app.css light tokens apply as they are; in the operating system's dark
+   mode the DESIGN.md dark tokens apply. The values equal app.css's dark rule (checked by a test). */
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] {
+    --bg: #0f1114;
+    --chrome: #181b20;
+    --panel: #14171b;
+    --line: #2a2f37;
+    --text: #e7eaee;
+    --muted: #9aa3b0;
+    --page: #1c1f25;
+    --ink: #e9ecef;
+    --accent: #ff9e63;
+    --soft: #3a2416;
+    --slug: #282d36;
+    --on: #0f1114;
+    color-scheme: dark;
+  }
+  /* Storyline colours in dark mode, as storylines.css sets them for the dark theme. */
+  :root[data-theme='system'] .storyline-c1 { --sl: #0F766E; --sl-on: #FFFFFF; }
+  :root[data-theme='system'] .storyline-c2 { --sl: #F2A93B; --sl-on: #1B1F26; }
+  :root[data-theme='system'] .storyline-c3, :root[data-theme='system'] .storyline-none { --sl: #64748B; --sl-on: #FFFFFF; }
+  :root[data-theme='system'] .storyline-c4 { --sl: #C04D69; --sl-on: #FFFFFF; }
+  :root[data-theme='system'] .storyline-c5 { --sl: #4D7C3A; --sl-on: #FFFFFF; }
+  :root[data-theme='system'] .storyline-c6 { --sl: #9C6530; --sl-on: #FFFFFF; }
+}

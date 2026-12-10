@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor, type ScriptEditor } from '../../features/editor';
 import { attachAutocomplete } from '../../features/autocomplete';
+import { attachFocus, FocusBar, type FocusStore } from '../../features/focus';
 import { attachFind, FindBar, type FindController } from '../../features/find';
 import { attachNavigator, Navigator, type NavigatorStore } from '../../features/navigator';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
+import { attachScratchpad, Scratchpad, type ScratchpadStore } from '../../features/scratchpad';
 import './script.css';
 
 declare global {
@@ -30,11 +32,20 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
   const [find, setFind] = useState<FindController | null>(null);
   const [navigator, setNavigator] = useState<NavigatorStore | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  const [scratchpad, setScratchpad] = useState<ScratchpadStore | null>(null);
+  const [focus, setFocus] = useState<FocusStore | null>(null);
   const zoom = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get<number>(ZOOM_SETTING));
   useEffect(() => {
     const editor = createScriptEditor(mount.current!, { toolbar: toolbar.current!, hints: hints.current! });
     const pages = attachPages(editor, ctx, (s) => showStatus(position.current, paper.current, s));
     const detachAutocomplete = attachAutocomplete(editor.view, { layout: () => pages.pagination().result });
+    const scratchpadStore = attachScratchpad(editor);
+    const focusStore = attachFocus(ctx, editor, () => {
+      const s = pages.status();
+      return `Page ${s.current} of ${s.total}`;
+    });
+    setFocus(focusStore);
+    setScratchpad(scratchpadStore);
     const findController = attachFind(editor.view);
     setFind(findController);
     const navigatorStore = attachNavigator(editor, { layout: () => pages.pagination().result });
@@ -46,6 +57,10 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
       navigatorStore.destroy();
       setFind(null);
       findController.destroy();
+      setFocus(null);
+      focusStore.destroy();
+      setScratchpad(null);
+      scratchpadStore.destroy();
       detachAutocomplete();
       pages.destroy();
       editor.destroy();
@@ -87,6 +102,9 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
             ))}
           </select>
         </label>
+        <button type="button" className="focus-button" onClick={() => void focus?.enter()}>
+          Focus
+        </button>
       </div>
       <FindBar find={find} />
       <div className="script-body">
@@ -99,6 +117,8 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
           )}
         </div>
       </div>
+      <Scratchpad store={scratchpad} settings={ctx.settings} />
+      <FocusBar focus={focus} />
       <div className="script-status">
         <div className="page-position">
           <span role="status" aria-label="Page position" data-testid="page-status" ref={position} />
