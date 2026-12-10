@@ -73,8 +73,11 @@
   padding: 24px;
   background: var(--bg);
 }
-/* Page frame. Zoom (US-030) scales every length of the page by --zoom, so the text and the column widths
-   grow together and no line wraps differently; the layout engine never sees the zoom. */
+/* Page frame. Zoom (US-030) scales every length of the page by --zoom; the layout engine never sees the zoom.
+   Column widths are in `ch` (the font's own character advance), sized to the layout engine's column count
+   (src/core/layout COLUMNS) plus half a character. A browser that rounds glyph advances to whole pixels at
+   some sizes (14.4px becomes 14px at 150%) would otherwise fit 36 characters into a 35-character px column,
+   so the page would wrap differently at that zoom. In `ch` every column holds exactly its count at any zoom. */
 .page.script-page {
   --zoom: 1;
   flex: none;
@@ -94,7 +97,7 @@
 }
 .script-editor .el {
   margin: calc(16px * var(--zoom)) 0 0;
-  width: calc(576px * var(--zoom));
+  width: 60.5ch;
   min-height: calc(16px * var(--zoom));
 }
 .script-editor > :first-child { margin-top: 0; }
@@ -105,9 +108,9 @@
   text-transform: uppercase;
 }
 .script-editor .el-scene_heading { background: var(--slug); }
-.script-editor .el-character { margin-left: calc(192px * var(--zoom)); width: calc(384px * var(--zoom)); }
-.script-editor .el-dialog { margin-top: 0; margin-left: calc(96px * var(--zoom)); width: calc(336px * var(--zoom)); }
-.script-editor .el-parenthetical { margin-top: 0; margin-left: calc(144px * var(--zoom)); width: calc(288px * var(--zoom)); }
+.script-editor .el-character { margin-left: calc(192px * var(--zoom)); width: 40.5ch; }
+.script-editor .el-dialog { margin-top: 0; margin-left: calc(96px * var(--zoom)); width: 35.5ch; }
+.script-editor .el-parenthetical { margin-top: 0; margin-left: calc(144px * var(--zoom)); width: 30.5ch; }
 .script-editor .el-transition { text-align: right; }
 /* Page breaks (US-042): decorations, never part of the script. A marker takes no space of its own: it is a
    dashed rule across the page in the blank line above a page's first line, with the page number at the right

@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { load, open, type Line } from '../editor/support';
+import { COLUMNS } from '../../../src/core/layout';
+import { wrapSpans } from '../../../src/core/layout/wrap';
+import type { ElementType } from '../../../src/core/model';
 
 // Pages in the editor on the production build (fake drivers). Appearance itself is the owner's to judge.
 
@@ -89,11 +92,15 @@ test('US-030-AC2: zoom never changes line breaks or page breaks', async ({ page 
   await load(page, script());
   const breaksAt = () =>
     page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.script-editor .page-break')].map((m) => `${m.dataset.page}@${m.dataset.at}`));
+  // The line breaks the layout engine gives every script line; the page must show exactly these at every zoom.
+  const engine = script().map(([type, text]) => wrapSpans([{ text }], COLUMNS[type as ElementType].width).length);
+  expect(engine.some((n) => n > 2)).toBe(true);
+  await page.evaluate(() => document.fonts.load('16px "Courier Prime"'));
   const base = { lines: await renderedLines(page), breaks: await breaksAt() };
-  expect(base.lines.some((n) => n > 1)).toBe(true);
+  expect(base.lines).toEqual(engine);
   for (const z of [125, 150, 200, 100]) {
     await setZoom(page, z);
-    expect(await renderedLines(page)).toEqual(base.lines);
+    expect(await renderedLines(page)).toEqual(engine);
     expect(await breaksAt()).toEqual(base.breaks);
   }
 });
