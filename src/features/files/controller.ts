@@ -9,6 +9,9 @@ import { read, write } from '../../core/fountain';
 import { beat, doc, isEncodingError, newId, type Doc } from '../../core/model';
 import { createSaveScheduler, merge3 } from '../../core/sync';
 import { activeEditor, type ScriptEditor } from '../editor';
+import { createOutside, type Outside } from '../outside';
+import { applyOutside } from '../outside/apply';
+import { snapshotsFor } from '../outside/snapshots';
 import { schema } from '../editor/schema';
 import { blockLines } from '../filenotes/lines';
 import { template } from '../templates';
@@ -80,6 +83,10 @@ interface Session {
   failing: boolean;
   retry: TimerHandle | null;
   unwatch: Promise<(() => void) | null>;
+  /** Outside changes to this script (S6): watcher events, focus re-checks, snapshots. */
+  outside: Outside | null;
+  /** The document the editor was loaded with: the editor's model keeps its title page, paper, scratchpad, and line endings. */
+  base: Doc | null;
 }
 
 const all = new WeakMap<AppContext, Files>();
@@ -131,6 +138,16 @@ function createFiles(ctx: AppContext): Files {
   };
   const modelOf = (s: Session): Doc => (s.editor ? s.editor.model() : s.doc);
 
+  /** Takes an outside version's title page, paper, scratchpad, and line endings (its blocks reach the editor as edits). */
+  function adopt(s: Session, next: Doc) {
+    if (s.editor && s.base) {
+      s.base.titlePage = next.titlePage;
+      s.base.paper = next.paper;
+      s.base.scratchpad = next.scratchpad;
+      s.base.eol = next.eol;
+    } else s.doc = next;
+  }
+
   function makeSession(path: string, d: Doc, lastWritten: string | null, fresh: boolean, readOnly = false): Session {
     const toBlock = blockLines(d);
     const s: Session = {
@@ -147,6 +164,8 @@ function createFiles(ctx: AppContext): Files {
       failing: false,
       retry: null,
       unwatch: Promise.resolve(null),
+      outside: null,
+      base: null,
     };
     return s;
   }
@@ -171,6 +190,7 @@ function createFiles(ctx: AppContext): Files {
       throw e;
     }
     s.lastWritten = text;
+    void s.outside?.saved(text).catch(() => undefined);
     if (s.failing) {
       s.failing = false;
       ctx.notices.dismissKey('files-save');
@@ -201,7 +221,10 @@ function createFiles(ctx: AppContext): Files {
   async function onFileEvent(s: Session, e: FileEvent) {
     if (session !== s) return;
     if (!s.missing && (e.kind === 'remove' || e.kind === 'rename')) {
-      if ((await fs.stat(s.path).catch(() => null)) !== null) return;
+      if ((await fs.stat(s.path).catch(() => null)) !== null) {
+        s.outside?.fileEvent(); // replaced by a temporary file, or already recreated
+        return;
+      }
       s.missing = true;
       await log.event({ type: 'error', area: 'watch', error: `missing ${s.path}` });
       ctx.notices.show({
@@ -211,6 +234,8 @@ function createFiles(ctx: AppContext): Files {
       });
     } else if (s.missing && (e.kind === 'create' || e.kind === 'modify')) {
       await reappeared(s);
+    } else if (!s.missing) {
+      s.outside?.fileEvent();
     }
   }
 
@@ -226,11 +251,17 @@ function createFiles(ctx: AppContext): Files {
     ctx.notices.dismissKey('files-missing');
     const disk = read(bytes);
     const theirs = isEncodingError(disk) ? null : write(disk);
-    const ours = write(modelOf(s));
     if (theirs === s.lastWritten) {
-      if (ours !== theirs) s.scheduler.changed();
+      if (write(modelOf(s)) !== theirs) s.scheduler.changed();
       return;
     }
+    // US-076-AC1: the previous version is stored before the reappeared file changes anything (S6).
+    if (theirs !== null && s.lastWritten !== null) {
+      await snapshotsFor(ctx)
+        .store(s.path, s.lastWritten)
+        .catch((e) => log.event({ type: 'error', area: 'snapshot', error: `${s.path}: ${message(e)}` }));
+    }
+    const ours = write(modelOf(s));
     const merged = theirs === null ? null : merge3(s.lastWritten ?? '', ours, theirs);
     if (!merged || merged.conflicts.length > 0) {
       s.held = true;
@@ -244,13 +275,8 @@ function createFiles(ctx: AppContext): Files {
     }
     const next = read(merged.text) as Doc;
     s.lastWritten = theirs;
-    s.doc = next;
-    if (s.editor) {
-      const v = s.editor.view;
-      const at = v.state.selection.from;
-      s.editor.load(next);
-      v.updateState(v.state.apply(v.state.tr.setSelection(TextSelection.near(v.state.doc.resolve(Math.min(at, v.state.doc.content.size))))));
-    }
+    adopt(s, next);
+    if (s.editor) applyOutside(s.editor.view, next); // paragraph-level edits in one transaction (S6)
     await log.event({ type: 'outside_change_applied', path: s.path });
     if (merged.text !== theirs) s.scheduler.changed();
   }
@@ -259,6 +285,7 @@ function createFiles(ctx: AppContext): Files {
     if (session && session !== s) close(session);
     session = s;
     s.unwatch = fs.watch(s.path, (e) => void onFileEvent(s, e)).catch(() => null);
+    if (!s.readOnly) s.outside = createOutside(ctx, outsideHost(s));
     ctx.lifecycle.setCurrentScriptPath(s.path);
     setState({ path: s.path, readOnly: s.readOnly, notes: s.notes });
   }
@@ -285,8 +312,9 @@ function createFiles(ctx: AppContext): Files {
   function attach(ed: ScriptEditor | null) {
     const s = session;
     if (!ed || !s || ed === s.editor) return;
-    if (s.editor) s.doc = s.editor.model();
+    if (s.editor) s.doc = modelOf(s);
     ed.load(s.doc);
+    s.base = s.doc;
     bind(s, ed);
     if (s.fresh) {
       s.fresh = false;
@@ -315,6 +343,7 @@ function createFiles(ctx: AppContext): Files {
     const d = modelOf(from);
     const s = makeSession(path, d, null, false, false);
     s.notes = from.notes;
+    s.base = from.base;
     s.scheduler.changed();
     try {
       await s.scheduler.flush();
@@ -361,7 +390,22 @@ function createFiles(ctx: AppContext): Files {
     }
   }
 
+  /** What the outside-change handling may see and do for one session. */
+  function outsideHost(s: Session) {
+    return {
+      path: s.path,
+      model: () => modelOf(s),
+      editor: () => s.editor,
+      lastWritten: () => s.lastWritten,
+      setLastWritten: (text: string) => void (s.lastWritten = text),
+      adopt: (next: Doc) => adopt(s, next),
+      changed: () => s.scheduler.changed(),
+      active: () => session === s && !s.missing && !s.held,
+    };
+  }
+
   function close(s: Session) {
+    s.outside?.dispose();
     s.scheduler.dispose();
     if (s.retry !== null) clock.clearTimer(s.retry);
     void s.unwatch.then((stop) => stop?.());
@@ -435,6 +479,10 @@ function createFiles(ctx: AppContext): Files {
       if (started) return;
       started = true;
       ctx.platform.window.onFileDrop((path) => void openPath(path));
+      // US-007-AC1, US-073-AC6: a change whose file event was missed is applied when the window comes to the front.
+      ctx.platform.window.onFocusChange((focused) => {
+        if (focused) session?.outside?.recheck();
+      });
       // Closing or quitting completes the pending save first; there is no "save changes?" prompt.
       ctx.lifecycle.registerBeforeQuit('save script', async () => {
         const s = session;
