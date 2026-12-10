@@ -1,0 +1,9 @@
+/* Act breaks in the Outline. */
+.act-toggle[aria-pressed='false'] { color: var(--muted); }
+.act-row { display: flex; align-items: baseline; gap: 10px; padding: 18px 0 6px; border-top: 2px solid var(--text); }
+.act-title { font-size: 16px; font-weight: 600; color: var(--text); }
+.act-insert { display: flex; align-items: center; min-height: 28px; }
+.act-insert button { height: 24px; padding: 0 8px; border: 1px dashed var(--line); border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; }
+.act-name { height: 28px; width: 220px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: var(--text); font-size: 13px; }
+.act-heading { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: inherit; font-weight: inherit; }
+.act-row button { margin-left: auto; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--chrome); color: var(--muted); font-size: 12px; }

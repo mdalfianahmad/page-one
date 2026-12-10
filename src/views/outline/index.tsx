@@ -3,6 +3,7 @@
 // undo history, and no copy of scenes or beats here. The editor itself is not shown.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
+import { actActions, attachActs, type ActActions, type ActsStore } from '../../features/acts';
 import { createScriptEditor } from '../../features/editor';
 import { filesFor } from '../../features/files/controller';
 import { attachOutline, Outline, outlineActions, writeThisBeat, type OutlineActions, type OutlineStore } from '../../features/outline';
@@ -13,8 +14,9 @@ import { storylineActions, type StorylineActions } from '../../features/storylin
 function OutlineView({ ctx }: { ctx: AppContext }) {
   const mount = useRef<HTMLDivElement>(null);
   const files = filesFor(ctx);
-  const open = useSyncExternalStore(files.subscribe, () => files.state().path !== null);
-  const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions; moves: MoveActions; storylines: StorylineActions } | null>(null);
+  const path = useSyncExternalStore(files.subscribe, () => files.state().path);
+  const open = path !== null;
+  const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions; moves: MoveActions; storylines: StorylineActions; acts: { store: ActsStore; actions: ActActions } } | null>(null);
   useEffect(() => {
     const chrome = { toolbar: document.createElement('div'), hints: document.createElement('div') };
     const editor = createScriptEditor(mount.current!, chrome);
@@ -23,9 +25,16 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
       return isPaper(d) ? d : 'letter';
     };
     const outlineStore = attachOutline(editor, { paper });
+    const actStore = attachActs(editor);
     const actions = outlineActions(() => editor.view, (beatId) => writeThisBeat(ctx, beatId));
     filesFor(ctx).attach(editor);
-    setBound({ store: outlineStore, actions, moves: moveActions(() => editor.view), storylines: storylineActions(() => editor.view) });
+    setBound({
+      store: outlineStore,
+      actions,
+      moves: moveActions(() => editor.view),
+      storylines: storylineActions(() => editor.view),
+      acts: { store: actStore, actions: actActions(() => editor.view) },
+    });
     // US-051-AC5: undo and redo of the script's one history, unless a text field has the keys.
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -41,12 +50,20 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
       document.removeEventListener('keydown', onKey);
       setBound(null);
       outlineStore.destroy();
+      actStore.destroy();
       editor.destroy();
     };
   }, [ctx]);
   return (
     <section className="view view-outline" aria-label="Outline">
-      <Outline store={open ? (bound?.store ?? null) : null} actions={open ? (bound?.actions ?? null) : null} moves={open ? (bound?.moves ?? null) : null} storylines={open ? (bound?.storylines ?? null) : null} />
+      <Outline
+        key={path ?? ''}
+        store={open ? (bound?.store ?? null) : null}
+        actions={open ? (bound?.actions ?? null) : null}
+        moves={open ? (bound?.moves ?? null) : null}
+        storylines={open ? (bound?.storylines ?? null) : null}
+        acts={open ? (bound?.acts ?? null) : null}
+      />
       <div className="outline-editor" ref={mount} hidden aria-hidden="true" />
     </section>
   );

@@ -1,8 +1,9 @@
 // The Outline view's content: the empty-beat count, one row per beat with its status, and the beat's
 // scenes as cards. It renders the store's snapshot; every edit goes to the script's editor.
-import { useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
+import { Fragment, useEffect, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
+import { ActInsert, ActRow, ActToggle, type ActActions, type ActInfo, type ActsStore } from '../acts';
 import { cardDrag, MoveMenu, rowDrop, type MoveActions } from '../outline-moves';
 import { NO_STORYLINE_ACTIONS, StorylineLabel, storylineNames, Storylines, type StorylineActions } from '../storylines';
 import { StoryShape } from '../storyshape';
@@ -22,7 +23,12 @@ export interface OutlineProps {
   moves?: MoveActions | null;
   /** S10 mount point: storylines. */
   storylines?: StorylineActions | null;
+  /** S10 mount point: act breaks. */
+  acts?: { store: ActsStore; actions: ActActions } | null;
 }
+
+const NO_ACTS: ActInfo[] = [];
+const noActs = { subscribe: () => () => {}, snapshot: () => NO_ACTS };
 
 /** S10: what the cards need besides their scene (moves, storylines). */
 interface CardExtras {
@@ -156,10 +162,21 @@ function BeatRow(props: { row: OutlineRow; actions: OutlineActions; extras: Card
   );
 }
 
-export function Outline({ store, actions: bound, moves, storylines }: OutlineProps) {
+export function Outline({ store, actions: bound, moves, storylines, acts }: OutlineProps) {
   const s = store ?? noStore;
   const actions = bound ?? NO_ACTIONS;
   const snap = useSyncExternalStore(s.subscribe, s.snapshot);
+  const [actsOn, setActsOn] = useState(false);
+  const actStore = acts?.store ?? noActs;
+  const actList = useSyncExternalStore(actStore.subscribe, actStore.snapshot);
+  // US-059: off for a script without acts until the writer turns them on; a script with acts opens
+  // with them on (AC4), and they stay on while it has any.
+  const actsShown = actsOn || actList.length > 0;
+  useEffect(() => {
+    if (actList.length > 0) setActsOn(true);
+  }, [actList.length]);
+  const actRows = (beforeBeat: string | null) =>
+    actsShown && acts ? actList.filter((a) => a.beforeBeat === beforeBeat).map((a) => <ActRow key={a.id} act={a} acts={acts.actions} />) : null;
   const extras: CardExtras = {
     moves: moves ?? NO_MOVES,
     rows: snap.rows,
@@ -182,6 +199,7 @@ export function Outline({ store, actions: bound, moves, storylines }: OutlinePro
               <button type="button" aria-label="Add beat at the end" onClick={() => actions.insertBeat(null)}>
                 + Beat
               </button>
+              <ActToggle on={actsShown} locked={actList.length > 0} onChange={setActsOn} />
             </div>
           )}
           {snap.beatCount === 0 && store && (
@@ -199,15 +217,13 @@ export function Outline({ store, actions: bound, moves, storylines }: OutlinePro
         {store && <Storylines names={extras.names} storylines={extras.storylines} />}
         <div className="outline-rows">
           {snap.rows.map((r) => (
-            <BeatRow
-              key={r.beat?.id ?? 'unassigned'}
-              row={r}
-              actions={actions}
-              extras={extras}
-              first={r.beat?.number === 1}
-              last={r.beat?.number === snap.beatCount}
-            />
+            <Fragment key={r.beat?.id ?? 'unassigned'}>
+              {r.beat && actRows(r.beat.id)}
+              {r.beat && r.beat.number > 1 && actsShown && acts && <ActInsert beatId={r.beat.id} beatNumber={r.beat.number} acts={acts.actions} />}
+              <BeatRow row={r} actions={actions} extras={extras} first={r.beat?.number === 1} last={r.beat?.number === snap.beatCount} />
+            </Fragment>
           ))}
+          {actRows(null)}
         </div>
       </div>
     </div>
