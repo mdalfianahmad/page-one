@@ -1,6 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor, type ScriptEditor } from '../../features/editor';
+import { attachAutocomplete } from '../../features/autocomplete';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
 import './script.css';
 
@@ -28,9 +29,11 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
   useEffect(() => {
     const editor = createScriptEditor(mount.current!, { toolbar: toolbar.current!, hints: hints.current! });
     const pages = attachPages(editor, ctx, (s) => showStatus(position.current, paper.current, s));
+    const detachAutocomplete = attachAutocomplete(editor.view, { layout: () => pages.pagination().result });
     if (fake) window.__pageOneEditor = editor;
     return () => {
       if (window.__pageOneEditor === editor) delete window.__pageOneEditor;
+      detachAutocomplete();
       pages.destroy();
       editor.destroy();
     };

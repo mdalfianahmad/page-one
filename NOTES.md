@@ -152,3 +152,8 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - How paper reaches the file: the Script view's `attachPages` wraps the editor's `load` to keep the loaded document (the files session's `base`), `setPaper` sets its `paper` and dispatches a `setDocAttribute` step (no line changes, not in undo) so the save scheduler writes it.
 - Decisions: a script with no `paper:` line follows the settings default (a new script records nothing until the writer picks a paper); an explicit pick is always written.
 - Not verified: Playwright WebKit (sandbox lacks libraries), the built app, and appearance (markers, status bar, zoom control).
+
+## S8 · Autocomplete, find, navigator (plan, written before code)
+- Order: US-025 (autocomplete: AC5 elements, AC2 prefixes, AC3 locations/times, AC7 fixed lists, AC1 names + Enter to Dialog, AC4 Esc, AC6 partial names) → US-029 (find: AC1 highlight/n of m/next/previous, AC2 case and emphasis, AC3 No results) → US-031 (navigator: AC1 grouped list, AC3 current scene, AC2 click scrolls and places cursor, AC4 collapse below 1100).
+- Files: `src/features/autocomplete/{suggest,plugin,index}.ts` + css; `src/features/find/{search,plugin,FindBar,index}` + css; `src/commands/find.ts`; `src/features/navigator/{model,Navigator,index}` + css; mount points in `src/views/script/index.tsx` and `script.css`.
+- Tests: jsdom on the real App and fakes in `tests/features/{autocomplete,find,navigator}/`; real-layout checks (scroll, 1024×640 overlay) in `tests/e2e/navigate/`.
