@@ -3,9 +3,20 @@ import type {} from '../../../src/views/script/index'; // declares window.__page
 
 export type Line = [string, string];
 
+/**
+ * Launches the app and opens a new, empty script through the start screen, which is the first view
+ * (US-003-AC1). The fake system save dialog answers with a path; the Free beat source is the default.
+ */
 export async function open(page: Page): Promise<void> {
   await page.goto('/');
-  await page.waitForFunction(() => !!window.__pageOne && !!window.__pageOneEditor);
+  await page.waitForFunction(() => !!window.__pageOne);
+  await page.evaluate(() => {
+    (window.__pageOne!.ctx.platform.dialog as unknown as { answers: string[] }).answers.push('/scripts/Test.fountain');
+  });
+  const start = page.getByRole('region', { name: 'Start' });
+  await start.getByRole('button', { name: 'New script' }).click();
+  await start.getByRole('button', { name: 'Choose name and folder' }).click();
+  await page.waitForFunction(() => !!window.__pageOneEditor && !!document.querySelector('.script-editor'));
 }
 
 /** Loads lines into the editor as a script read from nowhere (builder-style blocks without src). */
