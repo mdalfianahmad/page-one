@@ -226,7 +226,7 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
           {snap.rows.map((r) => (
             <Fragment key={r.beat?.id ?? 'unassigned'}>
               {r.beat && actRows(r.beat.id)}
-              {r.beat && r.beat.number > 1 && actsShown && acts && <ActInsert beatId={r.beat.id} beatNumber={r.beat.number} acts={acts.actions} />}
+              {r.beat && r.beat.number > 1 && actsShown && acts && <ActInsert beatId={r.beat.id} position={r.beat.number} acts={acts.actions} />}
               <BeatRow row={r} actions={actions} extras={extras} first={r.beat?.number === 1} last={r.beat?.number === snap.beatCount} />
             </Fragment>
           ))}

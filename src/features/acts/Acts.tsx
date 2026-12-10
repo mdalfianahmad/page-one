@@ -36,7 +36,7 @@ export function ActRow({ act, acts }: { act: ActInfo; acts: ActActions }) {
 }
 
 /** Between two beats: insert a named act break above the beat below. */
-export function ActInsert({ beatId, beatNumber, acts }: { beatId: BlockId; beatNumber: number; acts: ActActions }) {
+export function ActInsert({ beatId, position, acts }: { beatId: BlockId; position: number; acts: ActActions }) {
   const [naming, setNaming] = useState(false);
   const done = (value: string | null) => {
     setNaming(false);
@@ -60,7 +60,7 @@ export function ActInsert({ beatId, beatNumber, acts }: { beatId: BlockId; beatN
           }}
         />
       ) : (
-        <button type="button" aria-label={`Insert act break above beat ${beatNumber}`} onClick={() => setNaming(true)}>
+        <button type="button" aria-label={`Insert act break above beat ${position}`} onClick={() => setNaming(true)}>
           + Act break
         </button>
       )}
