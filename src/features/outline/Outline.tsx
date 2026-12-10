@@ -1,6 +1,6 @@
 // The Outline view's content: the empty-beat count, one row per beat with its status, and the beat's
 // scenes as cards. It renders the store's snapshot; every edit goes to the script's editor.
-import { Fragment, useEffect, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
+import { Fragment, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
 import { ActInsert, ActRow, ActToggle, type ActActions, type ActInfo, type ActsStore } from '../acts';
@@ -172,11 +172,18 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
   // US-059: off for a script without acts until the writer turns them on; a script with acts opens
   // with them on (AC4), and they stay on while it has any.
   const actsShown = actsOn || actList.length > 0;
-  useEffect(() => {
-    if (actList.length > 0) setActsOn(true);
-  }, [actList.length]);
+  // Removing an act keeps act breaks on, even when it was the last one.
+  const actActions: ActActions | null = acts
+    ? {
+        ...acts.actions,
+        remove(id) {
+          setActsOn(true);
+          acts.actions.remove(id);
+        },
+      }
+    : null;
   const actRows = (beforeBeat: string | null) =>
-    actsShown && acts ? actList.filter((a) => a.beforeBeat === beforeBeat).map((a) => <ActRow key={a.id} act={a} acts={acts.actions} />) : null;
+    actsShown && actActions ? actList.filter((a) => a.beforeBeat === beforeBeat).map((a) => <ActRow key={a.id} act={a} acts={actActions} />) : null;
   const extras: CardExtras = {
     moves: moves ?? NO_MOVES,
     rows: snap.rows,
