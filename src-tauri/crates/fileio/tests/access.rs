@@ -115,3 +115,28 @@ fn us_079_ac2_any_other_path_is_refused_and_nothing_is_read_or_written() {
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "SECRET");
     assert_eq!(std::fs::read_to_string(&script).unwrap(), "MINE\n");
 }
+
+// @covers US-079-AC2
+#[test]
+fn us_079_ac2_the_recent_list_cannot_be_written_through_appdata() {
+    let d = dir("ac2-recent");
+    let outside = d.join("secret.txt");
+    std::fs::write(&outside, "SECRET").unwrap();
+    let before = listing(&d);
+    let line = format!("{}\n", s(&outside));
+
+    // The interface writes its own "recent list" (every spelling a case-insensitive or Windows file
+    // system could map to the native file), then asks for a recent grant of the outside path.
+    for name in ["recent-scripts.txt", "RECENT-SCRIPTS.TXT", "recent-scripts.txt.", "recent-scripts.txt "] {
+        let _ = fileio::appdata_write(AppDataArea::Settings, name, &line);
+        assert!(!fileio::recent_list().unwrap().contains(&s(&outside)), "{name:?} reached the native recent list");
+        assert_eq!(refused(fileio::grant_recent(&s(&outside))), ErrorKind::NotGranted, "{name:?}");
+        assert_eq!(refused(fileio::read(&s(&outside))), ErrorKind::NotGranted, "{name:?}");
+        assert_eq!(refused(fileio::write_atomic(&s(&outside), "X")), ErrorKind::NotGranted, "{name:?}");
+        let _ = fileio::appdata_remove(AppDataArea::Settings, name);
+    }
+
+    // Nothing was read into the app or written.
+    assert_eq!(listing(&d), before);
+    assert_eq!(std::fs::read_to_string(&outside).unwrap(), "SECRET");
+}

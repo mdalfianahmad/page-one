@@ -1,15 +1,30 @@
-//! The native recent list (newest first), kept in the settings folder as one path per line. Only
-//! paths in this list can be granted again with `fileio_grant_recent`.
+//! The native recent list (newest first), one path per line. Only paths in this list can be
+//! granted again with `fileio_grant_recent`. It lives in a subfolder of the settings folder
+//! (`native/recent-scripts.txt`): `appdata_*` names are plain file names with no separator, so the
+//! interface can never read or write it, under any spelling (US-079-AC1/AC2).
 
-use crate::{appdata, AppDataArea, Result};
+use crate::access::display;
+use crate::atomic::{map_io_error, write_file};
+use crate::{state, AppDataArea, Result};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
+const DIR: &str = "native";
 const FILE: &str = "recent-scripts.txt";
 static LOCK: Mutex<()> = Mutex::new(());
 
+fn file() -> Result<PathBuf> {
+    Ok(state::area_dir(AppDataArea::Settings)?.join(DIR).join(FILE))
+}
+
 fn load() -> Result<Vec<String>> {
-    Ok(appdata::read(AppDataArea::Settings, FILE)?
-        .unwrap_or_default()
+    let p = file()?;
+    let text = match std::fs::read_to_string(&p) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(map_io_error(e, &display(&p))),
+    };
+    Ok(text
         .lines()
         .filter(|l| !l.is_empty())
         .map(str::to_string)
@@ -19,7 +34,10 @@ fn load() -> Result<Vec<String>> {
 fn store(list: &[String]) -> Result<()> {
     let mut text = list.join("\n");
     text.push('\n');
-    appdata::write(AppDataArea::Settings, FILE, &text)
+    let p = file()?;
+    let dir = p.parent().expect("recent file has a folder");
+    std::fs::create_dir_all(dir).map_err(|e| map_io_error(e, &display(dir)))?;
+    write_file(&p, &text)
 }
 
 pub(crate) fn list() -> Result<Vec<String>> {
