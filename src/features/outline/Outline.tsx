@@ -41,7 +41,10 @@ function SceneCard({ scene, actions }: { scene: SceneInfo; actions: OutlineActio
 /** A text field that changes the script when the writer leaves it (or presses Enter): one undo step per edit. */
 function Field(props: { className: string; label: string; value: string; placeholder?: string; multiline?: boolean; onCommit(value: string): void }) {
   const commit = (el: HTMLInputElement | HTMLTextAreaElement) => {
-    if (el.value !== props.value) props.onCommit(el.value);
+    const value = el.value;
+    // A change remounts the field with the script's new value; a refused or empty-handed one shows the old value again.
+    el.value = props.value;
+    if (value !== props.value) props.onCommit(value);
   };
   const common = {
     className: props.className,

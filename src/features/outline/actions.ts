@@ -24,12 +24,12 @@ export const oneLine = (text: string): string => text.replace(/\r\n|\r|\n/g, ' '
 export function outlineActions(view: () => EditorView | null, write: (beatId: BlockId) => void = () => {}): OutlineActions {
   const run = (f: (v: EditorView) => void) => {
     const v = view();
-    if (v) f(v);
+    if (v && v.editable) f(v); // a read-only script is not changed from the Outline either
   };
   return {
     applyTemplate: (id) => run((v) => applyTemplate(v, id)),
     insertBeat: (before) => run((v) => insertBeat(v, before)),
-    renameBeat: (id, title) => run((v) => updateBeat(v, id, { title: oneLine(title) })),
+    renameBeat: (id, title) => run((v) => (oneLine(title) ? updateBeat(v, id, { title: oneLine(title) }) : undefined)),
     describeBeat: (id, description) => run((v) => updateBeat(v, id, { description: oneLine(description) })),
     moveBeat: (id, direction) => run((v) => moveBeat(v, id, direction)),
     deleteBeat: (id) => run((v) => deleteBeat(v, id)),

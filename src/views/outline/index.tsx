@@ -1,7 +1,7 @@
 // The Outline view. It edits the open script through a script editor of its own, which the files
 // controller hands the open script to, exactly as it does for the Script view: one document, one
 // undo history, and no copy of scenes or beats here. The editor itself is not shown.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor } from '../../features/editor';
 import { filesFor } from '../../features/files/controller';
@@ -10,6 +10,8 @@ import { isPaper, PAPER_SETTING } from '../../features/pages';
 
 function OutlineView({ ctx }: { ctx: AppContext }) {
   const mount = useRef<HTMLDivElement>(null);
+  const files = filesFor(ctx);
+  const open = useSyncExternalStore(files.subscribe, () => files.state().path !== null);
   const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions } | null>(null);
   useEffect(() => {
     const chrome = { toolbar: document.createElement('div'), hints: document.createElement('div') };
@@ -42,7 +44,7 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
   }, [ctx]);
   return (
     <section className="view view-outline" aria-label="Outline">
-      <Outline store={bound?.store ?? null} actions={bound?.actions ?? null} />
+      <Outline store={open ? (bound?.store ?? null) : null} actions={open ? (bound?.actions ?? null) : null} />
       <div className="outline-editor" ref={mount} hidden aria-hidden="true" />
     </section>
   );
