@@ -1,0 +1,86 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Page One",
+  "version": "../package.json",
+  "identifier": "com.mdalfianahmad.pageone",
+  "build": {
+    "beforeDevCommand": "npx vite --config src-tauri/vite.config.ts",
+    "beforeBuildCommand": "npx vite build --config src-tauri/vite.config.ts && npm run compat",
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Page One",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 640,
+        "fullscreen": false,
+        "maximized": false,
+        "resizable": true,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; frame-src 'none'; child-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'",
+      "freezePrototype": true
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg",
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Desktop screenwriting app.",
+    "fileAssociations": [
+      {
+        "ext": [
+          "fountain"
+        ],
+        "name": "Fountain screenplay",
+        "description": "Fountain screenplay",
+        "role": "Editor",
+        "mimeType": "text/plain"
+      }
+    ],
+    "macOS": {
+      "minimumSystemVersion": "12.0",
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFBMkU2OUYyMEFBRTBDRjQKUldUMERLNEs4bWt1cWxUMGFrd0I5a25BbUd3SlFlRGVKajdZbFZnQmhBbWpBWVZnYUx5VHV4ZlcK",
+      "endpoints": [
+        "https://github.com/mdalfianahmad/page-one/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

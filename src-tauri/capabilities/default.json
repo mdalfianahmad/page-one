@@ -1,0 +1,14 @@
+{
+  "identifier": "default",
+  "description": "The main window. No file-system permission: all file access goes through the native fileio and appdata commands.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-set-size",
+    "core:window:allow-set-position",
+    "core:window:allow-close",
+    "core:window:allow-destroy",
+    "updater:default"
+  ]
+}

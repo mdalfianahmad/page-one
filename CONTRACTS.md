@@ -263,6 +263,14 @@ The Tauri drivers convert it to `DriverError`. Until W-D, every `fileio_*` and `
 
 Events (Rust → webview): `app://file-drop` `{path}` (after granting; `.fountain` only); window focus, close-requested, full screen, size and position use `@tauri-apps/api/window` inside the driver. Snapshot folders live in the app's snapshots folder, one per script, named `<script file name>-<first 8 hex of SHA-256 of the full path>` (US-076-AC7). Version: `@tauri-apps/api/app` `getVersion()`. Updates: `@tauri-apps/plugin-updater` `check()` → `download()` → `install()`; relaunch with arguments via `app_relaunch`.
 
+**As built in S1** (what the framework forced or the skeleton fixed):
+- Crates: `src-tauri` is a Cargo workspace. `crates/fileio` (file operations, `FileError {kind, message, path?}`) and `crates/launch` (argument parsing, self-test result file) have no Tauri dependency; `cargo test -p fileio -p launch` runs anywhere. The Tauri commands in `src-tauri/src/commands.rs` only adapt them.
+- Still `not_implemented` after S1: every `fileio_*`, `appdata_*`, `dialog_*`, `shell_*`, and `app_relaunch`. Implemented: `app_launch_args`, `app_build_info`, `app_exit`, `selftest_finish`.
+- Launch: `--self-test` with no path exits 2 before the window opens. A self-test with zero results fails. If the webview does not call `selftest_finish` within 180 s, the native side writes a failing `selftest-timeout` result and exits 1.
+- `app_build_info.fallback` is `true` only when the app was compiled with the environment variable `PAGE_ONE_UPDATE_FALLBACK` set to `1`.
+- Desktop entry: `tauri build` and `tauri dev` use `src-tauri/vite.config.ts`, which rewrites the single `boot()` call in `src/main.tsx` to `startTauri(boot)` (`src/platform/tauri/start.ts`). The build fails if `main.tsx` stops containing exactly one `boot()`.
+- Window permissions granted to the webview: `core:default`, set full screen, set size, set position, close, destroy, and `updater:default`. No `fs`, `shell`, `opener`, or `http` permission.
+
 ## 6. Log — `src/platform/log.ts`
 
 ```ts

@@ -1,0 +1,10 @@
+[package]
+name = "launch"
+version = "0.0.0"
+edition = "2021"
+publish = false
+description = "Launch arguments and the self-test result file. No Tauri dependency, so `cargo test -p launch` runs anywhere."
+
+[dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
