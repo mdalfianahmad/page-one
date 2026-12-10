@@ -231,3 +231,7 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 ## Owner decision · S12 export dialog (after S12 BLOCKED)
 - US-080-AC1, AC7 and AC8 need an export save dialog that opens in the script's folder, filters to `.pdf`/`.txt` and does not add to recent scripts. S12 adds `DialogDriver.exportFile(scriptPath, ext)`, its fake, its Tauri wiring and a native command, and records them in CONTRACTS.md §4/§5.
 - US-081-AC3 needs the operating system, so S12 adds an `os` field to `app_build_info` and records it in CONTRACTS.md.
+
+## Owner decision · S13 (after S13 BLOCKED)
+- US-092-AC3: the Help menu is built from `src/commands/*.ts`, so S13 creates `src/commands/shortcuts.ts` (Help > Keyboard shortcuts) and `src/commands/editor-keys.ts`, which registers the editor's formatting and undo keys so the list matches them.
+- Audit: in the Script editor, Tab changes the element type, so forward Tab cannot leave the editor. For US-092-AC1, S13 may add a documented focus-exit key in `src/features/editor/**`, such as Esc then Tab. Tab keeps its current behaviour.
