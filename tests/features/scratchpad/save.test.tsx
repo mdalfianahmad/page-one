@@ -4,6 +4,7 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { read } from '../../../src/core/fountain';
 import { isEncodingError, type Doc } from '../../../src/core/model';
+import { activePages } from '../../../src/features/pages';
 import { createFakePlatform } from '../../../src/platform/fake';
 import { openScript, pad, PATH, SCRIPT, typeNotes } from './support';
 
@@ -29,6 +30,12 @@ test('US-061-AC1: scratchpad text saves in the trailing /* page-one block and re
   expect(saved).toMatch(/\n\/\* page-one\n(?:paper: [a-z0-9]+\n)?scratchpad:\nWhat is in the bag\?\nCut line: move to the bus\.\n\*\/\n?$/);
   expect(doc(saved).scratchpad).toBe('What is in the bag?\nCut line: move to the bus.');
   expect(doc(saved).blocks.map((b) => b.kind === 'element' && b.spans.map((s) => s.text).join(''))).toEqual(['INT. DINER - NIGHT', 'Maya waits.']);
+
+  // The notes never reach the layout (non-negotiable): no laid-out line holds them.
+  const laidOut = activePages()!.pagination().result.pages.flatMap((pg) => pg.lines.map((l) => l.text)).join('\n');
+  expect(laidOut).toContain('Maya waits.');
+  expect(laidOut).not.toContain('bag');
+  expect(laidOut).not.toContain('Cut line');
 
   // Reopened in a new launch: the panel shows the saved notes.
   cleanup();
