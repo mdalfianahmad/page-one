@@ -124,6 +124,7 @@ function createFiles(ctx: AppContext): Files {
   }
 
   function show(s: Session) {
+    if (session && session !== s) close(session);
     session = s;
     ctx.lifecycle.setCurrentScriptPath(s.path);
     setState({ path: s.path, readOnly: s.readOnly, notes: s.notes });
@@ -183,7 +184,26 @@ function createFiles(ctx: AppContext): Files {
     ctx.notices.show({ key: 'files-open', tone: 'error', text: `Could not open ${path}: ${error}` });
   }
 
+  /** Completes the pending save of the open script. False when it failed: the script then stays open. */
+  async function finishPending(): Promise<boolean> {
+    const s = session;
+    if (!s) return true;
+    try {
+      await s.scheduler.flush();
+      return true;
+    } catch {
+      return false; // the save failure is already shown and logged, and retries
+    }
+  }
+
+  function close(s: Session) {
+    s.scheduler.dispose();
+  }
+
   async function openPath(path: string): Promise<void> {
+    // The window is brought forward by the operating system when it hands the path over; nothing else happens.
+    if (session?.path === path) return;
+    if (!(await finishPending())) return;
     let bytes: Uint8Array;
     try {
       bytes = await fs.read(path);
@@ -259,7 +279,7 @@ function createFiles(ctx: AppContext): Files {
     removeRecent: (path) => fs.recentRemove(path),
     async newScript(templateId) {
       const path = await dialog.saveScript('Untitled.fountain');
-      if (!path) return;
+      if (!path || !(await finishPending())) return;
       const text = newScriptText(path, templateId);
       const created = read(text);
       if (isEncodingError(created)) return; // never: the text is ours
