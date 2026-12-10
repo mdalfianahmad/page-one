@@ -219,3 +219,7 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - Mount points in `src/views/script/index.tsx`: scratchpad and focus attach in the editor effect, the Focus button after Zoom, `<Scratchpad>` and `<FocusBar>` after the body.
 - Gate: 14/15. Item 3 deviation: US-061-AC3 and US-062-AC3 passed on their first run (behaviour already present; see PR). WebKit e2e not run here (browser launch fails on host libraries): CI.
 - For S12: the PDF must read `doc.titlePage` with the same six keys; scratchpad is only in `doc.scratchpad` and must stay out of the PDF (US-061-AC4). Not verified: WebKit, the built app, appearance.
+
+## Owner decision · S12 export dialog (after S12 BLOCKED)
+- US-080-AC1, AC7 and AC8 need an export save dialog that opens in the script's folder, filters to `.pdf`/`.txt` and does not add to recent scripts. S12 adds `DialogDriver.exportFile(scriptPath, ext)`, its fake, its Tauri wiring and a native command, and records them in CONTRACTS.md §4/§5.
+- US-081-AC3 needs the operating system, so S12 adds an `os` field to `app_build_info` and records it in CONTRACTS.md.
