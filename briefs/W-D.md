@@ -2,7 +2,7 @@ SESSION W-D · Native file access
 
 WORKFLOW
 0. PREFLIGHT. Run `git fetch origin` and confirm your branch starts from the current `origin/main` (`git log -1 origin/main`). Work on a new branch named `w-d-native-file-access`. Never commit to main.
-1. READ. CLAUDE.md. In PRD.md read ONLY these sections: Shared contracts; Native file access. Do not read the whole file. Also read: CONTRACTS.md; TESTING.md. If a file named here is missing, return BLOCKED naming the file. Do not invent it.
+1. READ. CLAUDE.md. In PRD.md read ONLY these sections: Shared contracts; Native file access; Distribution and updates (criteria US-004-AC3 and US-005-AC1 only). Do not read the whole file. Also read: CONTRACTS.md; TESTING.md. If a file named here is missing, return BLOCKED naming the file. Do not invent it.
 2. PLAN. Before any code, write a short plan (criteria in order, files to create, the tests per criterion) at the top of your handoff notes. Nobody approves it. Do not wait. Proceed.
 3. CODE, test first. For each criterion: write the test with the criterion ID in its name, run it, record the failing summary line, then write the code until it passes. One commit per story, with the story ID in the message.
 4. SELF-REVIEW. Re-read the full diff against the non-negotiables and every criterion in scope. Fix what you find.
@@ -13,21 +13,24 @@ STACK (locked, do not relitigate)
 See CLAUDE.md.
 
 SCOPE
-Implement the bodies of the native file commands inside the `fileio` crate: path validation and grants, read, atomic write with retry, sibling files, snapshots folder operations, the watcher, and the forced-termination test.
-Criteria to close (9): US-071-AC1, US-071-AC2, US-071-AC3, US-071-AC4, US-071-AC5, US-079-AC1, US-079-AC2, US-079-AC3, US-079-AC4.
-Out of scope: No change to any command name or signature. No Tauri code. No settling or debouncing of watcher events (that is sync logic).
+Implement the bodies of the native file commands inside the `fileio` crate: path validation and grants, read, atomic write with retry, sibling files, snapshots folder operations, the watcher, the forced-termination test, and where the settings, snapshots, and log folders live.
+Criteria to close (11): US-071-AC1, US-071-AC2, US-071-AC3, US-071-AC4, US-071-AC5, US-079-AC1, US-079-AC2, US-079-AC3, US-079-AC4, US-004-AC3, US-005-AC1.
+Folders (US-004-AC3, US-005-AC1): one function in `fileio` resolves the settings, snapshots, and log folders per platform (macOS, Windows) from the user's home and environment, in the per-user data area, never inside the app bundle or install folder (macOS `/Applications/Page One.app`; Windows NSIS current-user install folder). Pick standard per-user locations named by the identifier in `src-tauri/tauri.conf.json`, record the choice in the pull request. Tests: the snapshots path is not inside the install path on either platform; the paths in `docs/INSTALL.md` section `## Folders` equal the paths that function resolves.
+Out of scope: No change to any command name or signature. No Tauri code in the crate; the only Tauri-side change is the commands.rs folder wiring above. No settling or debouncing of watcher events (that is sync logic).
 
 FILE SCOPE
 Creates:
 - src-tauri/crates/fileio/src/**
+- the `## Folders` section of docs/INSTALL.md (replace S2's placeholder line; edit nothing else in that file)
 - src-tauri/crates/fileio/tests/**
 - notes/W-D.md
 May edit:
 - src-tauri/crates/fileio/Cargo.toml (dev-dependencies only; list them)
+- src-tauri/src/commands.rs (only to pass the resolved folders into `fileio`; no command name or signature change)
 - tests for your own criteria
 - the handoff file named above
 Must not touch:
-- src-tauri/src/**
+- src-tauri/src/** (except commands.rs as above)
 - src-tauri/tauri.conf.json
 - src-tauri/capabilities/**
 - package.json
