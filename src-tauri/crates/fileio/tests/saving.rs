@@ -91,35 +91,38 @@ fn us_071_ac3_disk_full_maps_to_disk_full_with_os_text() {
 // @covers US-071-AC4
 #[test]
 fn us_071_ac4_saves_never_overlap_and_changes_during_a_save_cause_exactly_one_further_save() {
+    // Deterministic: save 1 is held at a gate (after the temp file is flushed, before the replace)
+    // until every later change has been registered as waiting. No wall-clock spacing is assumed.
     let (d, path) = granted("ac4", "V0\n");
     let target = d.join("script.fountain");
-    fileio::testing::delay_before_replace(&path, Duration::from_millis(300));
     let base = fileio::testing::replaces(&path);
+    fileio::testing::hold_before_replace(&path, true);
 
     // Save 1 starts and is held mid-save.
     let p = path.clone();
     let first = std::thread::spawn(move || fileio::write_atomic(&p, "V1\n"));
-    std::thread::sleep(Duration::from_millis(100));
+    fileio::testing::wait_until_held(&path, 1);
     assert_eq!(fileio::testing::in_flight(&path), 1);
 
-    // Five changes arrive during save 1.
+    // Five changes arrive during save 1, in order; each is registered before the next is sent.
     let path = Arc::new(path);
     let waiters: Vec<_> = (2..=6)
         .map(|i| {
             let p = Arc::clone(&path);
             let h = std::thread::spawn(move || fileio::write_atomic(&p, &format!("V{i}\n")));
-            std::thread::sleep(Duration::from_millis(10));
+            fileio::testing::wait_until_waiting(&path, i - 1);
             h
         })
         .collect();
-    std::thread::sleep(Duration::from_millis(20));
     assert_eq!(fileio::testing::in_flight(&path), 1, "the later saves do not start while save 1 runs");
+    assert_eq!(fileio::testing::replaces(&path) - base, 0, "save 1 is still held");
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "V0\n");
 
+    fileio::testing::hold_before_replace(&path, false);
     first.join().unwrap().unwrap();
     for w in waiters {
         w.join().unwrap().unwrap();
     }
-    fileio::testing::delay_before_replace(&path, Duration::ZERO);
 
     assert_eq!(fileio::testing::max_in_flight(&path), 1, "two saves never ran at once");
     assert_eq!(fileio::testing::replaces(&path) - base, 2, "save 1 plus exactly one further save");

@@ -64,6 +64,12 @@ struct Probe {
     replaces: u64,
     in_flight: u32,
     max_in_flight: u32,
+    /// While set, every save to the path waits after the temp file is flushed, before the replace.
+    hold: bool,
+    /// Saves currently waiting at that gate.
+    held: u32,
+    /// Save requests waiting for the running save to finish (single flight).
+    waiting: u32,
 }
 
 fn probes() -> &'static Mutex<HashMap<String, Probe>> {
@@ -71,14 +77,53 @@ fn probes() -> &'static Mutex<HashMap<String, Probe>> {
     P.get_or_init(Default::default)
 }
 
+/// Signalled whenever a probe changes, so tests can wait for a state instead of sleeping.
+fn probe_changed() -> &'static Condvar {
+    static C: OnceLock<Condvar> = OnceLock::new();
+    C.get_or_init(Condvar::new)
+}
+
 fn probe<R>(key: &str, f: impl FnOnce(&mut Probe) -> R) -> R {
     let mut m = probes().lock().unwrap_or_else(|p| p.into_inner());
-    f(m.entry(key.to_string()).or_default())
+    let r = f(m.entry(key.to_string()).or_default());
+    probe_changed().notify_all();
+    r
+}
+
+/// Blocks until `done` holds for the probe of `key`. With `limit`, panics once it passes (a hang
+/// guard for tests, not a timing assumption).
+fn probe_wait(key: &str, limit: Option<Duration>, what: &str, done: impl Fn(&Probe) -> bool) {
+    let deadline = limit.map(|l| Instant::now() + l);
+    let mut m = probes().lock().unwrap_or_else(|p| p.into_inner());
+    while !done(m.entry(key.to_string()).or_default()) {
+        m = match deadline {
+            None => probe_changed().wait(m).unwrap_or_else(|p| p.into_inner()),
+            Some(d) => {
+                let left = d.saturating_duration_since(Instant::now());
+                assert!(!left.is_zero(), "timed out waiting until {what}");
+                probe_changed().wait_timeout(m, left).unwrap_or_else(|p| p.into_inner()).0
+            }
+        };
+    }
 }
 
 pub mod testing {
-    use super::probe;
+    use super::{probe, probe_wait};
     use std::time::Duration;
+    const HANG_GUARD: Duration = Duration::from_secs(30);
+    /// While `on`, every save to `path` waits at a gate after the temp file is flushed, before the
+    /// replace. Turning it off releases the waiting saves.
+    pub fn hold_before_replace(path: &str, on: bool) {
+        probe(path, |p| p.hold = on);
+    }
+    /// Blocks until `n` saves to `path` are waiting at the `hold_before_replace` gate.
+    pub fn wait_until_held(path: &str, n: u32) {
+        probe_wait(path, Some(HANG_GUARD), "saves are held", |p| p.held == n);
+    }
+    /// Blocks until `n` save requests to `path` are waiting for the running save to finish.
+    pub fn wait_until_waiting(path: &str, n: u32) {
+        probe_wait(path, Some(HANG_GUARD), "save requests are waiting", |p| p.waiting == n);
+    }
     /// Holds every save to `path` for `d` after the temp file is flushed, before the replace.
     pub fn delay_before_replace(path: &str, d: Duration) {
         probe(path, |p| p.delay = d);
@@ -138,6 +183,9 @@ fn save_inner(target: &Path, shown: &str, text: &[u8]) -> Result<()> {
     if !delay.is_zero() {
         std::thread::sleep(delay);
     }
+    probe(shown, |p| p.held += 1);
+    probe_wait(shown, None, "the save is released", |p| !p.hold);
+    probe(shown, |p| p.held -= 1);
     replace_with_retry(&tmp, target, shown).inspect_err(|_| {
         let _ = std::fs::remove_file(&tmp);
     })?;
@@ -207,9 +255,11 @@ pub(crate) fn write_single_flight(target: &Path, shown: &str, text: &str) -> Res
     let mine = g.next_gen;
     g.pending = Some((mine, text.to_string()));
     if g.running {
+        probe(shown, |p| p.waiting += 1);
         while g.done_gen < mine {
             g = cv.wait(g).unwrap_or_else(|p| p.into_inner());
         }
+        probe(shown, |p| p.waiting -= 1);
         return g.last.clone().unwrap_or(Ok(()));
     }
     g.running = true;
