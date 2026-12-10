@@ -14,6 +14,22 @@
   background: var(--chrome);
   border-bottom: 1px solid var(--line);
 }
+.script-format {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.zoom-control select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--chrome);
+  font-size: 13px;
+}
 .element-bar,
 .emphasis-bar {
   display: flex;
@@ -51,24 +67,35 @@
 .mark-underline { text-decoration: underline; }
 .script-scroll {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   overflow: auto;
   padding: 24px;
   background: var(--bg);
 }
+/* Page frame. Zoom (US-030) scales every length of the page by --zoom, so the text and the column widths
+   grow together and no line wraps differently; the layout engine never sees the zoom. */
+.page.script-page {
+  --zoom: 1;
+  flex: none;
+  width: calc(816px * var(--zoom));
+  min-height: calc(1056px * var(--zoom));
+  padding: calc(96px * var(--zoom)) calc(96px * var(--zoom)) calc(96px * var(--zoom)) calc(144px * var(--zoom));
+}
 .script-page .script-editor {
-  min-height: 864px;
+  min-height: calc(864px * var(--zoom));
   outline: none;
   color: var(--ink);
   font-family: 'Courier Prime', monospace;
-  font-size: 16px;
-  line-height: 16px;
+  font-size: calc(16px * var(--zoom));
+  line-height: calc(16px * var(--zoom));
   white-space: pre-wrap;
   overflow-wrap: break-word;
 }
 .script-editor .el {
-  margin: 16px 0 0;
-  width: 576px;
-  min-height: 16px;
+  margin: calc(16px * var(--zoom)) 0 0;
+  width: calc(576px * var(--zoom));
+  min-height: calc(16px * var(--zoom));
 }
 .script-editor > :first-child { margin-top: 0; }
 .script-editor .el-scene_heading,
@@ -78,25 +105,68 @@
   text-transform: uppercase;
 }
 .script-editor .el-scene_heading { background: var(--slug); }
-.script-editor .el-character { margin-left: 192px; width: 384px; }
-.script-editor .el-dialog { margin-top: 0; margin-left: 96px; width: 336px; }
-.script-editor .el-parenthetical { margin-top: 0; margin-left: 144px; width: 288px; }
+.script-editor .el-character { margin-left: calc(192px * var(--zoom)); width: calc(384px * var(--zoom)); }
+.script-editor .el-dialog { margin-top: 0; margin-left: calc(96px * var(--zoom)); width: calc(336px * var(--zoom)); }
+.script-editor .el-parenthetical { margin-top: 0; margin-left: calc(144px * var(--zoom)); width: calc(288px * var(--zoom)); }
 .script-editor .el-transition { text-align: right; }
+/* Page breaks (US-042): decorations drawn across the page, never part of the script. */
+.script-editor .page-break {
+  display: block;
+  position: relative;
+  margin: calc(16px * var(--zoom)) calc(-96px * var(--zoom)) 0 calc(-144px * var(--zoom));
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+  text-transform: none;
+}
+.script-editor .page-break + .el { margin-top: 0; }
+.script-editor .page-gap {
+  display: block;
+  height: calc(24px * var(--zoom));
+  margin: calc(80px * var(--zoom)) 0 calc(72px * var(--zoom));
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.script-editor .page-number {
+  display: block;
+  margin-right: calc(96px * var(--zoom));
+  margin-bottom: calc(16px * var(--zoom));
+  text-align: right;
+}
+.script-editor .page-more,
+.script-editor .page-contd {
+  display: block;
+  margin-left: calc(336px * var(--zoom));
+  text-transform: uppercase;
+}
+.script-editor .page-contd { margin-bottom: 0; }
 .script-editor .opaque {
-  margin: 16px 0 0;
+  margin: calc(16px * var(--zoom)) 0 0;
   color: var(--muted);
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 12px;
 }
-.key-hints {
+.script-status {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 16px;
   padding: 4px 16px;
   font-size: 12px;
   color: var(--muted);
   background: var(--chrome);
   border-top: 1px solid var(--line);
+}
+.page-position {
+  display: flex;
+  gap: 16px;
+}
+.key-hints {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
 }
 .key-hints kbd {
   font: inherit;
