@@ -8,7 +8,7 @@ import { SAVE_RETRY_MS } from '../../core/constants';
 import { read, write } from '../../core/fountain';
 import { beat, doc, isEncodingError, newId, type Doc } from '../../core/model';
 import { createSaveScheduler, merge3 } from '../../core/sync';
-import type { ScriptEditor } from '../editor';
+import { activeEditor, type ScriptEditor } from '../editor';
 import { schema } from '../editor/schema';
 import { blockLines } from '../filenotes/lines';
 import { template } from '../templates';
@@ -83,6 +83,24 @@ interface Session {
 }
 
 const all = new WeakMap<AppContext, Files>();
+
+/** The window's started files (one per window; the latest one in tests that boot several). */
+let current: { reattach(): void; saveNow(): void } | null = null;
+let listening = false;
+
+function listenOnce() {
+  if (listening) return;
+  listening = true;
+  // Capture phase: runs before the editor sees the pointer or the key.
+  for (const type of ['click', 'focusin', 'pointerdown'] as const) document.addEventListener(type, () => current?.reattach(), true);
+  document.addEventListener('keydown', () => current?.reattach(), true);
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      current?.saveNow();
+    }
+  });
+}
 
 export function filesFor(ctx: AppContext): Files {
   let files = all.get(ctx);
@@ -424,12 +442,9 @@ function createFiles(ctx: AppContext): Files {
         s.missing = false; // at quit, a moved or deleted script is written back to its last known path rather than lost
         await s.scheduler.flush();
       });
-      document.addEventListener('keydown', (e) => {
-        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
-          e.preventDefault();
-          void saveNow();
-        }
-      });
+      // The Script view makes a new editor each time it is shown; hand it the open script before it is typed in.
+      listenOnce();
+      current = { reattach: () => attach(activeEditor()), saveNow: () => void saveNow() };
       void ctx.platform.window.launchArgs().then((a) => (a.scriptPath ? openPath(a.scriptPath) : undefined));
     },
     async openDialog() {
