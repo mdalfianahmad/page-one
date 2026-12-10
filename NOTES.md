@@ -126,3 +126,7 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - The S1 config test now accepts `pub (async )?fn` for commands.
 - Not covered natively: a second launch with a script while the app runs on Windows (needs a single-instance plugin, i.e. a dependency); on macOS a cold "Open With" arrives as an event that may precede the webview's listener. Both belong to the owner's US-011-MC1 check.
 - Type-checked here with `cargo check --target x86_64-pc-windows-msvc` in a scratch copy without the updater; the macOS branch could not be checked here (objc build script needs the SDK). Real build, WebKit e2e, and appearance: CI / owner only.
+
+## Owner decision · S6 (after S6 STOPPED)
+- US-076-AC4 needs `shell_open_folder`. S6 implements the bodies of all `shell_*` commands in `src-tauri/src/commands.rs`, so they are no longer unassigned. `app_relaunch` is still unassigned.
+- S6's late failing runs are accepted, as S4's were: code for US-073-AC3 and US-074-AC2/AC3 was written before its tests, and failure was shown afterwards by removing or disabling the code. New work in S6 stays strictly test-first.
