@@ -3,6 +3,7 @@
 import { useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
+import { cardDrag, MoveMenu, rowDrop, type MoveActions } from '../outline-moves';
 import { TEMPLATES } from '../templates';
 import { outlineActions, type OutlineActions } from './actions';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
@@ -10,15 +11,18 @@ import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
 const NO_ACTIONS = outlineActions(() => null);
 const noStore = { subscribe: () => () => {}, snapshot: () => EMPTY_OUTLINE };
+const NO_MOVES: MoveActions = { moveScene: () => {}, step: () => {} };
 
 export interface OutlineProps {
   store: OutlineStore | null;
   actions: OutlineActions | null;
+  /** S10 mount point: scene moves (drag and the Move menu). */
+  moves?: MoveActions | null;
 }
 
-function SceneCard({ scene, actions }: { scene: SceneInfo; actions: OutlineActions }) {
+function SceneCard({ scene, actions, moves, rows }: { scene: SceneInfo; actions: OutlineActions; moves: MoveActions; rows: OutlineRow[] }) {
   return (
-    <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`}>
+    <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`} {...cardDrag(scene.id, moves.moveScene)}>
       <div className="card-top">
         <span className="card-number">{scene.number}</span>
         <span className="card-heading">{scene.heading}</span>
@@ -33,6 +37,7 @@ function SceneCard({ scene, actions }: { scene: SceneInfo; actions: OutlineActio
       />
       <div className="card-foot">
         <span className="card-length">{`${formatEighths(scene.eighths)} pages`}</span>
+        <MoveMenu sceneId={scene.id} number={scene.number} rows={rows} moves={moves} />
       </div>
     </article>
   );
@@ -66,7 +71,8 @@ function Field(props: { className: string; label: string; value: string; placeho
   return props.multiline ? <textarea key={props.value} rows={2} {...common} /> : <input key={props.value} type="text" {...common} />;
 }
 
-function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: OutlineActions; first: boolean; last: boolean }) {
+function BeatRow(props: { row: OutlineRow; rows: OutlineRow[]; actions: OutlineActions; moves: MoveActions; first: boolean; last: boolean }) {
+  const { row, rows, actions, moves, first, last } = props;
   const b = row.beat;
   const label = b ? `Beat ${b.number}` : 'Unassigned';
   return (
@@ -119,9 +125,9 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
           <div className="beat-label section-label">Unassigned</div>
         )}
       </div>
-      <div className="card-grid">
+      <div className="card-grid" {...rowDrop(b?.id ?? null, moves.moveScene)}>
         {row.scenes.map((s) => (
-          <SceneCard key={s.id} scene={s} actions={actions} />
+          <SceneCard key={s.id} scene={s} actions={actions} moves={moves} rows={rows} />
         ))}
         {b && row.scenes.length === 0 && (
           <div className="beat-empty">
@@ -136,9 +142,10 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
   );
 }
 
-export function Outline({ store, actions: bound }: OutlineProps) {
+export function Outline({ store, actions: bound, moves: boundMoves }: OutlineProps) {
   const s = store ?? noStore;
   const actions = bound ?? NO_ACTIONS;
+  const moves = boundMoves ?? NO_MOVES;
   const snap = useSyncExternalStore(s.subscribe, s.snapshot);
   return (
     <div className="outline-scroll">
@@ -174,7 +181,9 @@ export function Outline({ store, actions: bound }: OutlineProps) {
             <BeatRow
               key={r.beat?.id ?? 'unassigned'}
               row={r}
+              rows={snap.rows}
               actions={actions}
+              moves={moves}
               first={r.beat?.number === 1}
               last={r.beat?.number === snap.beatCount}
             />

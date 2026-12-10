@@ -6,13 +6,14 @@ import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor } from '../../features/editor';
 import { filesFor } from '../../features/files/controller';
 import { attachOutline, Outline, outlineActions, writeThisBeat, type OutlineActions, type OutlineStore } from '../../features/outline';
+import { moveActions, type MoveActions } from '../../features/outline-moves';
 import { isPaper, PAPER_SETTING } from '../../features/pages';
 
 function OutlineView({ ctx }: { ctx: AppContext }) {
   const mount = useRef<HTMLDivElement>(null);
   const files = filesFor(ctx);
   const open = useSyncExternalStore(files.subscribe, () => files.state().path !== null);
-  const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions } | null>(null);
+  const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions; moves: MoveActions } | null>(null);
   useEffect(() => {
     const chrome = { toolbar: document.createElement('div'), hints: document.createElement('div') };
     const editor = createScriptEditor(mount.current!, chrome);
@@ -23,7 +24,7 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
     const outlineStore = attachOutline(editor, { paper });
     const actions = outlineActions(() => editor.view, (beatId) => writeThisBeat(ctx, beatId));
     filesFor(ctx).attach(editor);
-    setBound({ store: outlineStore, actions });
+    setBound({ store: outlineStore, actions, moves: moveActions(() => editor.view) });
     // US-051-AC5: undo and redo of the script's one history, unless a text field has the keys.
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
@@ -44,7 +45,7 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
   }, [ctx]);
   return (
     <section className="view view-outline" aria-label="Outline">
-      <Outline store={open ? (bound?.store ?? null) : null} actions={open ? (bound?.actions ?? null) : null} />
+      <Outline store={open ? (bound?.store ?? null) : null} actions={open ? (bound?.actions ?? null) : null} moves={open ? (bound?.moves ?? null) : null} />
       <div className="outline-editor" ref={mount} hidden aria-hidden="true" />
     </section>
   );
