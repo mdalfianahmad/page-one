@@ -35,3 +35,8 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - `app_build_info.fallback` reads the build-time variable `PAGE_ONE_UPDATE_FALLBACK` (`1` = true); S2 decides how release builds set it.
 - Still `not_implemented`: `dialog_*` (tauri-plugin-dialog is registered), `shell_*`, `app_relaunch` (tauri-plugin-process is registered).
 - Sandbox: the app crate cannot be compiled here (no webkit2gtk); it was type-checked by `cargo check --target x86_64-pc-windows-msvc` without the updater plugin. The real build and self-test are CI only.
+
+## Owner decision · startup registry (after S2 BLOCKED)
+- New registry `src/startup/*.ts` (`StartupDef {name, start(ctx)}`), run by `boot()` after settings load. Features that act at launch, on wake, on a timer, or at quit add a file there; never edit `boot()`.
+- Quit path is `createQuit(ctx)` in `src/app/startup.ts`: before-quit tasks, then `lifecycle.registerAtQuit` steps in order, then window close. `boot()` routes the window's close request to it.
+- S2 brief now creates `src/startup/update.ts` and may move the updater driver into `src/platform/tauri/updater.ts`.

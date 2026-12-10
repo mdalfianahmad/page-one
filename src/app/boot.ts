@@ -4,7 +4,8 @@ import { createLifecycle } from '../platform/lifecycle';
 import type { Platform } from '../platform/types';
 import { createNoticeStore } from '../ui/notices/store';
 import { runChecks } from '../selftest/runner';
-import { checks, settings } from './registries';
+import { checks, settings, startups } from './registries';
+import { createQuit, runStartups } from './startup';
 import { createSettingsStore } from './settingsStore';
 import type { AppContext } from './types';
 
@@ -30,6 +31,10 @@ export async function boot(platform: Platform = createFakePlatform()): Promise<A
     lifecycle: createLifecycle(),
   };
   await ctx.settings.load();
+  // Closing the window runs the quit sequence instead of closing at once.
+  const quit = createQuit(ctx);
+  platform.window.onCloseRequested(() => void quit());
+  await runStartups(startups(), ctx);
   if (platform.kind === 'fake') {
     window.__pageOne = {
       ctx,

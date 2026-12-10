@@ -51,6 +51,16 @@ export interface ViewDef {
   Component: ComponentType<{ ctx: AppContext }>;
 }
 
+/**
+ * `src/startup/<name>.ts` default-exports one StartupDef (or an array of them). `boot()` calls every
+ * `start` once, after settings load, in file-name order. A returned function is the feature's stop.
+ * A failing start is logged and does not stop the others.
+ */
+export interface StartupDef {
+  name: string;
+  start(ctx: AppContext): void | (() => void) | Promise<void | (() => void)>;
+}
+
 export interface SelfTestContext {
   platform: Platform;
   /** True with `--self-test-fail`: the built-in `force-fail` check fails on purpose. */
