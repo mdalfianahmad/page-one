@@ -213,6 +213,8 @@ Fakes add test controls: `FakeClock.advance(ms)`, `.setWall(ms)`, `.pendingTimer
 interface Lifecycle {
   registerBeforeQuit(name: string, task: () => Promise<void>): () => void;
   runBeforeQuit(): Promise<{ name: string; error: string }[]>;   // runs all to completion; never throws
+  registerAtQuit(name: string, step: () => Promise<void>): () => void; // runs only after every before-quit task finished
+  runAtQuit(): Promise<{ name: string; error: string }[]>;       // steps one at a time, in registration order; never throws
   currentScriptPath(): string | null;
   setCurrentScriptPath(path: string | null): void;
 }
@@ -299,6 +301,7 @@ A feature adds one file. Nothing lists features. Each file default-exports one d
 | `src/settings/*.ts` | `SettingDef` | `settings()` |
 | `src/views/<id>/index.tsx` | `ViewDef` | `views()` (sorted by `order`) |
 | `src/selftest/checks/*.ts` | `CheckDef` | `checks()` (adds `file`) |
+| `src/startup/*.ts` | `StartupDef` | `startups()` |
 
 ```ts
 interface AppContext { platform: Platform; notices: NoticeStore; settings: SettingsStore; lifecycle: Lifecycle }
@@ -308,12 +311,20 @@ interface CommandDef { id: string; label: string; menu?: MenuId; order?: number;
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 interface SettingDef<T extends Json = Json> { key: string; label: string; default: T; validate(v: unknown): v is T; section?: string }
 interface ViewDef { id: string; label: string; order: number; inSwitcher: boolean; Component: ComponentType<{ ctx: AppContext }> }
+interface StartupDef { name: string; start(ctx: AppContext): void | (() => void) | Promise<void | (() => void)> } // a returned function stops it
 interface SelfTestContext { platform: Platform; forceFail: boolean }
 interface CheckDef { name: string; run(ctx: SelfTestContext): void | string | Promise<void | string> } // throw = fail; string = detail
 function buildMenus(cmds: CommandDef[]): { id: MenuId; label: string; items: { label: string; shortcut?: string; command: CommandDef }[] }[];
 function runChecks(list: CheckDef[], ctx: SelfTestContext): Promise<SelfTestResult[]>;   // src/selftest/runner.ts
 ```
 Duplicate ids, keys, or names throw at startup.
+
+**Startup and quit** (`src/app/startup.ts`). `boot()` loads settings, routes the window's close request to the quit sequence, then calls `runStartups(startups(), ctx)`: every `start` once, in file-name order; a failing start is logged (`error`, area `app`) and the rest still start. A feature that must act at launch, on wake, on a timer, or at quit adds one file in `src/startup/`; it never edits `boot()`.
+```ts
+function runStartups(list: StartupDef[], ctx: AppContext): Promise<() => void>; // the returned function stops all
+function createQuit(ctx: AppContext): () => Promise<void>; // the only quit path
+```
+Quit sequence: `lifecycle.runBeforeQuit()` (the pending save is one), then `lifecycle.runAtQuit()` (an update install is one), then `platform.window.close()`. Failures are logged, never block the close. A second close request while quitting joins the running quit.
 
 ## 8. Settings — `src/app/settingsStore.ts`
 ```ts
