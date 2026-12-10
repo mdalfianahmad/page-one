@@ -52,7 +52,12 @@ describe('settings', () => {
     await store.load();
     expect(store.get('zoom')).toBe(100);
     expect(await fs.appData.read('settings', 'settings.json.bad')).toBe('{"zoom": 150,');
-    expect(JSON.parse((await fs.appData.read('settings', 'settings.json')) ?? '')).toEqual({ zoom: 100, theme: 'light', autoUpdate: true });
+    expect(JSON.parse((await fs.appData.read('settings', 'settings.json')) ?? '')).toEqual({
+      ...Object.fromEntries(registeredSettings().map((d) => [d.key, d.default])),
+      zoom: 100,
+      theme: 'light',
+      autoUpdate: true,
+    });
     expect(notices.list().map((n) => n.text)).toEqual([
       'Your settings could not be read, so the defaults are back. The old file was kept as settings.json.bad.',
     ]);

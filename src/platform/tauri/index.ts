@@ -1,15 +1,12 @@
 // The real platform drivers (PRD: Platform drivers; CONTRACTS.md section 4). The only folder that
 // imports @tauri-apps/*. File access goes through the native `fileio_*` and `appdata_*` commands;
 // the webview itself has no file-system permission.
-import { getVersion } from '@tauri-apps/api/app';
 import { Channel } from '@tauri-apps/api/core';
 import { LogicalPosition, LogicalSize } from '@tauri-apps/api/dpi';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { check, type Update } from '@tauri-apps/plugin-updater';
 import { createLog } from '../log';
 import {
-  DriverError,
   type AppDataArea,
   type ClockDriver,
   type DialogDriver,
@@ -21,12 +18,11 @@ import {
   type SelfTestResult,
   type ShellDriver,
   type SnapshotEntry,
-  type UpdateOffer,
-  type UpdaterDriver,
   type WindowBounds,
   type WindowDriver,
 } from '../types';
-import { call, syncUnlisten, toDriverError } from './invoke';
+import { call, syncUnlisten } from './invoke';
+import { createUpdater } from './updater';
 
 export interface TauriPlatform extends Platform {
   kind: 'tauri';
@@ -111,53 +107,6 @@ function createWindow(): WindowDriver {
     close: () => win().destroy(),
     launchArgs: () => call<LaunchArgs>('app_launch_args'),
     finishSelfTest: (results: SelfTestResult[]) => call<void>('selftest_finish', { results }),
-  };
-}
-
-function createUpdater(fallback: boolean): UpdaterDriver {
-  let pending: Update | null = null;
-  const kindOf = (e: unknown, otherwise: 'network' | 'malformed') => {
-    const text = e instanceof Error ? e.message : String(e);
-    if (/signature/i.test(text)) return 'signature' as const;
-    if (/json|parse|deserial|malformed|invalid/i.test(text)) return 'malformed' as const;
-    return otherwise;
-  };
-  return {
-    fallback,
-    currentVersion: () => getVersion(),
-    async check(): Promise<UpdateOffer | null> {
-      let update: Update | null;
-      try {
-        update = await check();
-      } catch (e) {
-        throw toDriverError({ kind: kindOf(e, 'network'), message: e instanceof Error ? e.message : String(e) });
-      }
-      pending = update;
-      return update ? { version: update.version, notes: update.body ?? '' } : null;
-    },
-    async download(offer, onProgress) {
-      if (!pending || pending.version !== offer.version) throw new DriverError('cancelled', 'No checked update to download');
-      let received = 0;
-      let total: number | null = null;
-      try {
-        await pending.download((ev) => {
-          if (ev.event === 'Started') total = ev.data.contentLength ?? null;
-          if (ev.event === 'Progress') received += ev.data.chunkLength;
-          onProgress?.(received, total);
-        });
-      } catch (e) {
-        const kind = kindOf(e, 'network');
-        throw new DriverError(kind === 'malformed' ? 'network' : kind, e instanceof Error ? e.message : String(e));
-      }
-    },
-    async install() {
-      if (!pending) throw new DriverError('cancelled', 'No downloaded update to install');
-      try {
-        await pending.install();
-      } catch (e) {
-        throw toDriverError(e);
-      }
-    },
   };
 }
 

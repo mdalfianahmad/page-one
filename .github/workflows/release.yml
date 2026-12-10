@@ -1,0 +1,203 @@
+name: Release
+
+# A version tag (v1.2.3) runs the full CI, builds and self-tests the signed app on macOS (Apple silicon)
+# and Windows x64, and creates a DRAFT GitHub Release with the installers, the update packages, and
+# latest.json. Publishing the draft is a human step (docs/RELEASING.md).
+# A pull request that changes this file or the bundle configuration runs the same build and checks
+# unsigned, as a dry run that uploads nothing.
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'src-tauri/tauri.conf.json'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  bundle:
+    name: Bundle and self-test (${{ matrix.name }})
+    needs: ci
+    if: ${{ !cancelled() && (needs.ci.result == 'success' || (github.event_name == 'pull_request' && needs.ci.result == 'skipped')) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS Apple silicon
+            key: macos
+            os: macos-latest
+            target: aarch64-apple-darwin
+            bundles: app,dmg
+            # US-009: '1' marks this platform as fallback (check and notify, never download).
+            fallback: '0'
+          - name: Windows x64
+            key: windows
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            bundles: nsis
+            fallback: '0'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the app version
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "package.json version $version is not three numbers"; exit 1; }
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1; }
+      - name: Confirm Apple silicon runner
+        if: runner.os == 'macOS'
+        run: test "$(uname -m)" = arm64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: rustup target add ${{ matrix.target }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: release-${{ matrix.target }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: release-${{ matrix.target }}-
+      # The signing key reaches the build only as these two variables; Tauri signs the update packages with it.
+      - name: Build (signed, with update packages)
+        if: github.event_name == 'push'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PAGE_ONE_UPDATE_FALLBACK: ${{ matrix.fallback }}
+        run: npx tauri build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Build (pull request dry run, unsigned)
+        if: github.event_name == 'pull_request'
+        env:
+          PAGE_ONE_UPDATE_FALLBACK: ${{ matrix.fallback }}
+        run: npx tauri build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.ci.conf.json
+      - name: Disk image built
+        if: runner.os == 'macOS'
+        shell: bash
+        run: ls src-tauri/target/aarch64-apple-darwin/release/bundle/dmg/*.dmg
+      - name: Self-test the built app (expects exit 0)
+        if: runner.os == 'macOS'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          app="$(ls -d src-tauri/target/aarch64-apple-darwin/release/bundle/macos/*.app | head -n 1)"
+          bin="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          RESULT="$RUNNER_TEMP/selftest-release.json"
+          set +e
+          "$bin" --self-test "$RESULT"
+          code=$?
+          set -e
+          node src-tauri/scripts/selftest-verify.mjs pass "$code" "$RESULT"
+      - name: Install silently and self-test the installed app (expects exit 0)
+        if: runner.os == 'Windows'
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $setup = (Get-ChildItem "src-tauri\target\x86_64-pc-windows-msvc\release\bundle\nsis\*-setup.exe" | Select-Object -First 1).FullName
+          $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "Silent install failed with exit code $($p.ExitCode)"; exit 1 }
+          $dir = Join-Path $env:LOCALAPPDATA 'Page One'
+          $exe = Get-ChildItem $dir -Filter *.exe | Where-Object { $_.Name -notmatch '^uninstall' } | Select-Object -First 1
+          if (-not $exe) { Write-Error "No installed app in $dir"; exit 1 }
+          $result = Join-Path $env:RUNNER_TEMP 'selftest-installed.json'
+          # Piping a GUI program to Out-Null makes PowerShell wait for it and set $LASTEXITCODE.
+          & $exe.FullName '--self-test' $result | Out-Null
+          $code = $LASTEXITCODE
+          node src-tauri/scripts/selftest-verify.mjs pass $code $result
+          exit $LASTEXITCODE
+      - name: Collect release files
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          out="$RUNNER_TEMP/assets"
+          mkdir -p "$out"
+          b="src-tauri/target/${{ matrix.target }}/release/bundle"
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            cp "$(ls $b/dmg/*.dmg | head -n 1)" "$out/page-one_${version}_aarch64.dmg"
+            cp "$(ls $b/macos/*.app.tar.gz | head -n 1)" "$out/page-one_${version}_aarch64.app.tar.gz"
+            cp "$(ls $b/macos/*.app.tar.gz.sig | head -n 1)" "$out/page-one_${version}_aarch64.app.tar.gz.sig"
+          else
+            cp "$(ls $b/nsis/*-setup.exe | head -n 1)" "$out/page-one_${version}_x64-setup.exe"
+            cp "$(ls $b/nsis/*-setup.exe.sig | head -n 1)" "$out/page-one_${version}_x64-setup.exe.sig"
+          fi
+          ls "$out"
+      - name: Upload release files
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.key }}
+          path: ${{ runner.temp }}/assets/*
+          if-no-files-found: error
+
+  publish:
+    name: Create draft release
+    needs: bundle
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: assets
+      - name: Write latest.json
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          VERSION="${TAG#v}" ASSETS="$PWD/assets" PUB_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export VERSION ASSETS PUB_DATE
+          cat > "$RUNNER_TEMP/latest.mjs" <<'EOF'
+          import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const { VERSION, TAG, REPO, ASSETS, PUB_DATE } = process.env;
+          const files = readdirSync(ASSETS);
+          const base = `https://github.com/${REPO}/releases/download/${TAG}`;
+          const entry = (suffix) => {
+            const name = files.find((f) => f.endsWith(suffix));
+            if (!name || !files.includes(`${name}.sig`)) throw new Error(`Missing ${suffix} or its signature`);
+            return { signature: readFileSync(join(ASSETS, `${name}.sig`), 'utf8').trim(), url: `${base}/${name}` };
+          };
+          const latest = {
+            version: VERSION,
+            notes: `Page One ${VERSION}`,
+            pub_date: PUB_DATE,
+            platforms: {
+              'darwin-aarch64': entry('_aarch64.app.tar.gz'),
+              'windows-x86_64': entry('_x64-setup.exe'),
+            },
+          };
+          writeFileSync(join(ASSETS, 'latest.json'), JSON.stringify(latest, null, 2) + '\n');
+          EOF
+          node "$RUNNER_TEMP/latest.mjs"
+          cat assets/latest.json
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "Page One ${TAG#v}" --notes "Draft. Fill in the notes, run the manual checks, then publish." assets/*
