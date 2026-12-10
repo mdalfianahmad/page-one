@@ -143,3 +143,12 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 ## Owner decision · S6 (after S6 STOPPED)
 - US-076-AC4 needs `shell_open_folder`. S6 implements the bodies of all `shell_*` commands in `src-tauri/src/commands.rs`, so they are no longer unassigned. `app_relaunch` is still unassigned.
 - S6's late failing runs are accepted, as S4's were: code for US-073-AC3 and US-074-AC2/AC3 was written before its tests, and failure was shown afterwards by removing or disabling the code. New work in S6 stays strictly test-first.
+
+## S7 · Pages in the editor (PR opened; branch `s7-pages-in-the-editor`)
+- Plan (as executed, test first per story): US-042 (Node repagination budget, decoration markers, status bar) → US-043 (paper command, save, default setting) → US-030 (zoom setting, toolbar, View commands). jsdom tests in `tests/features/pages/` boot the real App on fakes; browser tests in `tests/e2e/pages/pages.spec.ts`.
+- Exists: `src/features/pages` (`createPagination` cache: incremental `relayout` from the first changed block, markers as widget decorations, `pageAt`; `pagesPlugin` stateless view plugin; `attachPages(editor, ctx, onStatus)`; `activePages()`), settings `paper.default` (letter) and `view.zoom` (100), commands `pages.zoom-in/out/reset`, `pages.paper-letter/a4` (View menu).
+- Script view: status bar (`Page n of m`, paper label, then the key hints); zoom `<select aria-label="Zoom">` right of the formatting bar; page frame lengths scale by CSS `--zoom` (calc), never the layout.
+- Markers take no layout space (a dashed rule in the blank line above a page's first line, page number at right, `(MORE)`/`NAME (CONT'D)` at left), so moving breaks never move text (keeps S6's US-073-AC3 anchoring green).
+- How paper reaches the file: the Script view's `attachPages` wraps the editor's `load` to keep the loaded document (the files session's `base`), `setPaper` sets its `paper` and dispatches a `setDocAttribute` step (no line changes, not in undo) so the save scheduler writes it.
+- Decisions: a script with no `paper:` line follows the settings default (a new script records nothing until the writer picks a paper); an explicit pick is always written.
+- Not verified: Playwright WebKit (sandbox lacks libraries), the built app, and appearance (markers, status bar, zoom control).
