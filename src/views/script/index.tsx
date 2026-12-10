@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor, type ScriptEditor } from '../../features/editor';
+import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
 import './script.css';
 
 declare global {
@@ -10,31 +11,64 @@ declare global {
   }
 }
 
+function showStatus(position: HTMLElement | null, paper: HTMLElement | null, s: PageStatus) {
+  const text = `Page ${s.current} of ${s.total}`;
+  if (position && position.textContent !== text) position.textContent = text;
+  if (paper && paper.textContent !== PAPER_LABELS[s.paper]) paper.textContent = PAPER_LABELS[s.paper];
+}
+
 function ScriptView({ ctx }: { ctx: AppContext }) {
   const toolbar = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const hints = useRef<HTMLDivElement>(null);
+  const position = useRef<HTMLSpanElement>(null);
+  const paper = useRef<HTMLSpanElement>(null);
   const fake = ctx.platform.kind === 'fake';
+  const zoom = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get<number>(ZOOM_SETTING));
   useEffect(() => {
     const editor = createScriptEditor(mount.current!, { toolbar: toolbar.current!, hints: hints.current! });
+    const pages = attachPages(editor, ctx, (s) => showStatus(position.current, paper.current, s));
     if (fake) window.__pageOneEditor = editor;
     return () => {
       if (window.__pageOneEditor === editor) delete window.__pageOneEditor;
+      pages.destroy();
       editor.destroy();
     };
-  }, [fake]);
+  }, [fake, ctx]);
+  // Zoom scales the page frame only (US-030); the layout never sees it.
+  const frameStyle = { '--zoom': zoom / 100 } as CSSProperties;
   return (
     <section className="view view-script" aria-label="Script">
       <h1 className="visually-hidden">Script</h1>
-      <div className="script-toolbar" role="toolbar" aria-label="Formatting" ref={toolbar} />
+      <div className="script-toolbar" role="toolbar" aria-label="Formatting">
+        <div className="script-format" ref={toolbar} />
+        <label className="zoom-control">
+          <span className="visually-hidden">Zoom</span>
+          <select
+            aria-label="Zoom"
+            value={String(zoom)}
+            onChange={(e) => void ctx.settings.set(ZOOM_SETTING, Number(e.target.value))}
+          >
+            {ZOOM_LEVELS.map((z) => (
+              <option key={z} value={String(z)}>{`${z}%`}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       <div className="script-scroll">
-        <div className="page script-page" ref={mount} />
+        <div className="page script-page" style={frameStyle} ref={mount} />
         {fake && (
           // Test probe kept for the shell's notice test (US-094-AC1); never shown with the real drivers.
           <textarea className="probe-editor" data-testid="probe-editor" aria-label="Test probe" spellCheck={false} />
         )}
       </div>
-      <div className="key-hints" data-testid="key-hints" aria-label="Next element" ref={hints} />
+      <div className="script-status">
+        <div className="page-position">
+          <span role="status" aria-label="Page position" data-testid="page-status" ref={position} />
+          <span className="paper-status" data-testid="paper-status" ref={paper} />
+        </div>
+        <div className="key-hints" data-testid="key-hints" aria-label="Next element" ref={hints} />
+      </div>
     </section>
   );
 }
