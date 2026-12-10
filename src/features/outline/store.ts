@@ -42,6 +42,7 @@ export function outlineOf(model: Doc, paper: Paper): OutlineSnapshot {
     doneFlag: flags.get(b.id) ?? false,
     scenes: b.sceneIds.map((id) => byId.get(id)!).filter(Boolean),
   }));
+  // US-056: scenes above the first beat, or every scene when there are no beats, are never hidden.
   const unassigned = sceneList.filter((s) => s.beatId === null);
   if (unassigned.length || beatList.length === 0) rows.unshift({ beat: null, doneFlag: false, scenes: unassigned });
   return { rows, beatCount: beatList.length, emptyLabel: emptyBeatCount(model).label };

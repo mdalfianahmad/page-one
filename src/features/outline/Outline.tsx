@@ -3,6 +3,8 @@
 import { useSyncExternalStore } from 'react';
 import { formatEighths, type BeatStatus } from '../../core/derive';
 import type { SceneInfo } from '../../core/model';
+import { TEMPLATES } from '../templates';
+import type { OutlineActions } from './actions';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
@@ -10,6 +12,7 @@ const noStore = { subscribe: () => () => {}, snapshot: () => EMPTY_OUTLINE };
 
 export interface OutlineProps {
   store: OutlineStore | null;
+  actions: OutlineActions;
 }
 
 function SceneCard({ scene }: { scene: SceneInfo }) {
@@ -63,7 +66,7 @@ function BeatRow({ row }: { row: OutlineRow }) {
   );
 }
 
-export function Outline({ store }: OutlineProps) {
+export function Outline({ store, actions }: OutlineProps) {
   const s = store ?? noStore;
   const snap = useSyncExternalStore(s.subscribe, s.snapshot);
   return (
@@ -77,6 +80,16 @@ export function Outline({ store }: OutlineProps) {
               <span className="outline-count" data-testid="empty-beat-count">{snap.emptyLabel}</span>
             </p>
           </div>
+          {snap.beatCount === 0 && store && (
+            <fieldset className="add-beats" role="group" aria-label="Add beats">
+              <legend className="section-label">Add beats</legend>
+              {TEMPLATES.map((t) => (
+                <button key={t.id} type="button" onClick={() => actions.applyTemplate(t.id)}>
+                  {t.label}
+                </button>
+              ))}
+            </fieldset>
+          )}
         </div>
         <div className="outline-rows">
           {snap.rows.map((r) => (
