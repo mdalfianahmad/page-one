@@ -21,7 +21,7 @@ Latest Chromium and Node being green is not evidence for the shipped webviews. A
 - Boundary tests call the entry point the interface calls (the command), not an internal helper.
 - The arrange step must change something the assertion then observes.
 - No real time, no real version number, no current year. Use the `clock` driver, fixed seeds, and fixtures.
-- Golden files and hashes are committed. Changing one requires saying what changed and why in the pull request.
+- Golden files and hashes are committed. Changing one requires saying what changed and why in the pull request. Layout goldens: `tests/golden/layout/` (builder documents, W-B) and `tests/golden/fixtures/` (`late-shift`, `feature-120`, S3), checked in Node, in both browser engines, and in the app by the `core-integration` self-test check.
 - After writing tests, run typecheck and build again, and compare the runner's file count with the files on disk.
 - A test that cannot run is untested. Say so; do not call it fine.
 
@@ -36,8 +36,8 @@ npm run lint        # ESLint: Tauri import ban, clock ban, engine-compat rule on
 npm run build       # vite build, then npm run compat (scan of dist/ for syntax and APIs newer than Safari 15.4 / Chromium 110)
 npm run compat      # the scan alone, on an existing dist/
 npm run fixtures    # regenerate fixtures/feature-120.fountain and fixtures/messy-ai.fountain (seeded, deterministic)
-npm run test:all    # added by S3: everything above, serially
-cargo test -p fileio
+npm run test:all    # S3: typecheck, lint, npm test, npm run e2e (build, compat, Playwright), cargo test -p fileio -p launch, serially; stops at the first failure
+cargo test --manifest-path src-tauri/Cargo.toml -p fileio -p launch
 python3 scripts/coverage_check.py PRD.md tests src src-tauri
 ```
 
