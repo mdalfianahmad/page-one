@@ -43,6 +43,8 @@ fn var(env: &impl Fn(&str) -> Option<String>, k: &str) -> Result<String> {
 
 /// macOS: `~/Library/Application Support/<id>` (settings), `.../snapshots`, `~/Library/Logs/<id>`.
 /// Windows: `%APPDATA%\<id>` (settings), `...\snapshots`, `%LOCALAPPDATA%\<id>\logs`.
+/// Linux (development and CI only): `$XDG_DATA_HOME/<id>` (settings), `.../snapshots`,
+/// `$XDG_STATE_HOME/<id>/logs` (defaults `~/.local/share`, `~/.local/state`).
 pub fn resolve_folders(platform: Platform, env: impl Fn(&str) -> Option<String>) -> Result<Folders> {
     Ok(match platform {
         Platform::MacOs => {
@@ -61,8 +63,13 @@ pub fn resolve_folders(platform: Platform, env: impl Fn(&str) -> Option<String>)
                 Ok(v) => v,
                 Err(_) => format!("{}/.local/share", var(&env, "HOME")?),
             };
+            let state = match var(&env, "XDG_STATE_HOME") {
+                Ok(v) => v,
+                Err(_) => format!("{}/.local/state", var(&env, "HOME")?),
+            };
             let settings = format!("{base}/{IDENTIFIER}");
-            Folders { snapshots: format!("{settings}/snapshots"), log: format!("{settings}/logs"), settings }
+            // The log folder is kept outside the settings folder, as on macOS and Windows.
+            Folders { snapshots: format!("{settings}/snapshots"), log: format!("{state}/{IDENTIFIER}/logs"), settings }
         }
     })
 }
