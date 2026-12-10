@@ -107,3 +107,7 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - US-003-AC1 makes the start screen the first view, so the shared editor e2e setup and the US-094-AC1 test must open a script through it. S5 may edit `tests/e2e/editor/support.ts` and `tests/e2e/foundation.spec.ts` for that only, and may create `src/startup/files.ts`.
 - No brief implemented the native `dialog_*` commands. S5 implements the bodies of `dialog_open_script` and `dialog_save_script` in `src-tauri/src/commands.rs` (no signature change).
 - Still unassigned: `shell_*` and `app_relaunch` bodies. Whichever later session first needs one implements it; the ledger must list any left `not_implemented`.
+
+## Owner decision · S5 native wiring (after second S5 STOPPED)
+- The dialog commands run off the main thread and need an `AppHandle`, so `dialog_open_script` and `dialog_save_script` may become `pub async fn` with an injected `AppHandle`. IPC arguments are unchanged, and the S1 config test's pattern accepts `pub (async )?fn`.
+- No session owned the native `app://file-drop` event or the launch-argument grant. S5 now wires both in `src-tauri/src/lib.rs`, because US-011-AC1 needs them in the built app.
