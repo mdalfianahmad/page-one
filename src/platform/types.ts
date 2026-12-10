@@ -103,7 +103,17 @@ export interface DialogDriver {
   openScript(): Promise<string | null>;
   /** OS save dialog. The chosen path is granted natively. null when cancelled. */
   saveScript(suggestedName: string): Promise<string | null>;
+  /**
+   * OS save dialog for an export (US-080-AC1): opens in the script's folder with `<script stem>.<ext>`,
+   * filtered to `ext`. The chosen path is granted natively for writing this run and is not added to the
+   * recent scripts. null when cancelled.
+   */
+  exportFile(scriptPath: string, ext: ExportExt): Promise<string | null>;
 }
+
+export type ExportExt = 'pdf' | 'txt';
+/** The operating system the app runs on, from the native `app_build_info` (`std::env::consts::OS`). */
+export type OsName = 'macos' | 'windows' | 'linux';
 
 // ---- window -----------------------------------------------------------------------
 export interface WindowBounds {
@@ -141,6 +151,8 @@ export interface WindowDriver {
   launchArgs(): Promise<LaunchArgs>;
   /** Writes the self-test JSON to the result path and exits: 0 when every result passed. */
   finishSelfTest(results: SelfTestResult[]): Promise<void>;
+  /** The operating system (the `os` field of the native `app_build_info`), e.g. for line endings (US-081-AC3). */
+  os(): Promise<OsName>;
 }
 
 // ---- updater ----------------------------------------------------------------------

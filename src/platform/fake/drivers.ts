@@ -1,6 +1,8 @@
 import { DriverError } from '../types';
 import type {
   DialogDriver,
+  ExportExt,
+  OsName,
   FolderTarget,
   LaunchArgs,
   SelfTestResult,
@@ -15,6 +17,16 @@ export interface FakeDialog extends DialogDriver {
   /** Paths the next dialogs will return, in order (null means cancelled). */
   answers: (string | null)[];
   onGrant?: (path: string) => void;
+  /** Every export dialog asked for, with the path it would open on (the script's folder and stem, `.ext`). */
+  exports: { scriptPath: string; ext: ExportExt; defaultPath: string }[];
+}
+
+/** Where the native export dialog starts: the script's folder, its stem, and the export extension. */
+function exportDefault(scriptPath: string, ext: ExportExt): string {
+  const cut = Math.max(scriptPath.lastIndexOf('/'), scriptPath.lastIndexOf('\\'));
+  const name = scriptPath.slice(cut + 1);
+  const dot = name.lastIndexOf('.');
+  return `${scriptPath.slice(0, cut + 1)}${dot > 0 ? name.slice(0, dot) : name}.${ext}`;
 }
 
 export function createFakeDialog(): FakeDialog {
@@ -30,6 +42,13 @@ export function createFakeDialog(): FakeDialog {
       if (p) d.onGrant?.(p);
       return p;
     },
+    exports: [],
+    async exportFile(scriptPath, ext) {
+      d.exports.push({ scriptPath, ext, defaultPath: exportDefault(scriptPath, ext) });
+      const p = d.answers.shift() ?? null;
+      if (p) d.onGrant?.(p);
+      return p;
+    },
   };
   return d;
 }
@@ -41,6 +60,8 @@ export interface FakeWindow extends WindowDriver {
   closed: boolean;
   args: LaunchArgs;
   selfTestResults: SelfTestResult[] | null;
+  /** What `os()` answers. */
+  osName: OsName;
 }
 
 export function createFakeWindow(): FakeWindow {
@@ -63,6 +84,8 @@ export function createFakeWindow(): FakeWindow {
     close: async () => void (w.closed = true),
     launchArgs: async () => w.args,
     finishSelfTest: async (results) => void (w.selfTestResults = results),
+    osName: 'macos',
+    os: async () => w.osName,
     focus: (f) => focusCbs.forEach((cb) => cb(f)),
     drop: (p) => dropCbs.forEach((cb) => cb(p)),
     requestClose: () => closeCbs.forEach((cb) => cb()),

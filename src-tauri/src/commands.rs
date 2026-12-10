@@ -153,6 +153,53 @@ pub async fn dialog_save_script(app: AppHandle, suggested_name: String) -> CmdRe
     fileio::grant_script(path).map(Some)
 }
 
+/// Where the export dialog starts (US-080-AC1): the script's folder and `<script stem>.<ext>`. Only `pdf`
+/// and `txt` are exports.
+fn export_start(script_path: &str, ext: &str) -> CmdResult<(std::path::PathBuf, String)> {
+    if ext != "pdf" && ext != "txt" {
+        return Err(FileError::new(ErrorKind::InvalidName, "not an export file type", None));
+    }
+    let p = std::path::Path::new(script_path);
+    let (Some(dir), Some(stem)) = (p.parent(), p.file_stem()) else {
+        return Err(FileError::new(ErrorKind::InvalidName, "not a script path", Some(script_path)));
+    };
+    Ok((dir.to_path_buf(), format!("{}.{ext}", stem.to_string_lossy())))
+}
+
+/// Grants the chosen export path for writing this run without changing the recent scripts list.
+/// The fileio crate grants only through the recent list, so a path that was not in it is taken out again.
+fn grant_export(path: &str) -> CmdResult<String> {
+    let before = fileio::recent_list()?;
+    if before.iter().any(|r| r == path) && fileio::grant_recent(path).is_ok() {
+        return Ok(path.to_string());
+    }
+    let granted = fileio::grant_script(path)?;
+    if !before.iter().any(|r| *r == granted) {
+        fileio::recent_remove(&granted)?;
+    }
+    Ok(granted)
+}
+
+#[tauri::command]
+pub async fn dialog_export(app: AppHandle, script_path: String, ext: String) -> CmdResult<Option<String>> {
+    // The system save dialog for an export (US-080-AC1), only for a script granted this run. It opens in
+    // the script's folder with `<stem>.<ext>`, filtered to `ext`; its own replace confirmation is the only
+    // one. `null` when cancelled; otherwise the chosen path is granted for writing this run, left out of
+    // the recent scripts, and returned canonical. Nothing is written here.
+    use tauri_plugin_dialog::DialogExt;
+    fileio::list_siblings(&script_path)?; // the grant check every fileio_* command makes; reads only
+    let (dir, name) = export_start(&script_path, &ext)?;
+    let label = if ext == "pdf" { "PDF" } else { "Plain text" };
+    let Some(chosen) = app.dialog().file().set_directory(dir).set_file_name(name).add_filter(label, &[ext.as_str()]).blocking_save_file() else {
+        return Ok(None);
+    };
+    let chosen = chosen.into_path().map_err(|e| FileError::new(ErrorKind::Io, e.to_string(), None))?;
+    let Some(path) = chosen.to_str() else {
+        return Err(FileError::new(ErrorKind::InvalidName, "the path is not valid Unicode", None));
+    };
+    grant_export(path).map(Some)
+}
+
 #[tauri::command]
 pub fn shell_open_folder(target: serde_json::Value) -> CmdResult<()> {
     // `FolderTarget` (CONTRACTS.md section 4). The folder is resolved here, never taken from the webview:
@@ -264,12 +311,14 @@ pub fn app_launch_args(state: State<'_, Launch>) -> CmdResult<launch::LaunchArgs
 #[derive(Serialize)]
 pub struct BuildInfo {
     fallback: bool,
+    /// `macos`, `windows`, or `linux` (`std::env::consts::OS`), e.g. for line endings (US-081-AC3).
+    os: &'static str,
 }
 
 /// `fallback` (US-009) is fixed at build time by the `PAGE_ONE_UPDATE_FALLBACK` variable ("1" = true).
 #[tauri::command]
 pub fn app_build_info() -> CmdResult<BuildInfo> {
-    Ok(BuildInfo { fallback: option_env!("PAGE_ONE_UPDATE_FALLBACK") == Some("1") })
+    Ok(BuildInfo { fallback: option_env!("PAGE_ONE_UPDATE_FALLBACK") == Some("1"), os: std::env::consts::OS })
 }
 
 #[tauri::command]
@@ -475,5 +524,50 @@ mod shell_tests {
             assert_eq!(err.kind, ErrorKind::InvalidName, "{v}");
         }
         assert!(nothing_opened(env));
+    }
+}
+
+// Export dialog helpers (US-080-AC1). Like `shell_tests`, CI does not run these (the app crate needs the
+// system webview library; CI's native job runs `-p fileio -p launch`).
+#[cfg(all(test, unix))]
+mod export_tests {
+    use super::{export_start, grant_export};
+    use fileio::{ErrorKind, Folders};
+    use std::path::PathBuf;
+
+    // @covers US-080-AC1
+    #[test]
+    fn export_dialog_opens_in_the_scripts_folder_with_its_name_and_the_export_extension() {
+        let (dir, name) = export_start("/w/scripts/late-shift.fountain", "pdf").unwrap();
+        assert_eq!(dir, PathBuf::from("/w/scripts"));
+        assert_eq!(name, "late-shift.pdf");
+        let (dir, name) = export_start("/w/scripts/late-shift.fountain", "txt").unwrap();
+        assert_eq!(dir, PathBuf::from("/w/scripts"));
+        assert_eq!(name, "late-shift.txt");
+        assert_eq!(export_start("/w/scripts/late-shift.fountain", "exe").unwrap_err().kind, ErrorKind::InvalidName);
+    }
+
+    // @covers US-080-AC1
+    #[test]
+    fn the_chosen_export_path_is_granted_for_writing_and_the_recent_list_is_unchanged() {
+        let root = std::env::temp_dir().join(format!("page-one-export-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("app")).unwrap();
+        let app = root.join("app").to_string_lossy().into_owned();
+        fileio::init(Folders { settings: app.clone(), snapshots: app.clone(), log: app });
+        let root = std::fs::canonicalize(&root).unwrap();
+        let script = root.join("late-shift.fountain");
+        std::fs::write(&script, "INT. HOUSE - DAY\n").unwrap();
+        fileio::grant_script(script.to_str().unwrap()).unwrap();
+        let before = fileio::recent_list().unwrap();
+        let dest = root.join("late-shift.pdf").to_string_lossy().into_owned();
+        assert_eq!(fileio::write_atomic(&dest, "%PDF-1.7").unwrap_err().kind, ErrorKind::NotGranted);
+
+        let granted = grant_export(&dest).unwrap();
+        assert_eq!(granted, dest);
+        assert_eq!(fileio::recent_list().unwrap(), before);
+        fileio::write_atomic(&granted, "%PDF-1.7").unwrap();
+        assert_eq!(std::fs::read_to_string(&dest).unwrap(), "%PDF-1.7");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }
