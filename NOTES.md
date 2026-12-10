@@ -49,5 +49,46 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - US-071-AC3 needs both native and app code. W-D closes the native half: the `fileio` write error carries the operating system's text and the path, the file stays unchanged, and a retry succeeds.
 - S5 closes the app half: the document stays editable, a notice shows the error text and path, and saving retries every 10 seconds through the `clock` driver.
 
+## S2 · Release and updates (merged from notes/S2.md)
+- Exists: update machine `src/features/update` started by `src/startup/update.ts`; setting `update.automatic` (default on, `src/settings/update.ts`); Help commands "Check for updates" and "Version x.y.z" (`src/commands/update.ts`); updater driver `src/platform/tauri/updater.ts`; `.github/workflows/release.yml`; `docs/INSTALL.md`, `docs/RELEASING.md`.
+- Update state (last completed check, dismissed fallback versions) lives in `update-state.json` in the settings folder, not in settings.
+- A signature failure counts as a completed check (no hourly re-download); a network failure does not.
+- `release.yml` also runs on pull requests that touch it, as an unsigned dry run that uploads nothing.
+- US-006-AC3 is exercised through the drivers the editor will use (editor not built yet).
+- Open for the owner: on Windows the NSIS updater exits the app during install; whether it relaunches afterwards (with the script argument) is undocumented. Check during US-006-MC2.
+
+## W-A · Fountain reader and writer (merged from notes/W-A.md)
+- `src/core/fountain/index.ts`: `read(text | bytes)` (never throws; strict UTF-8 for bytes) and `write(doc)`. `write(read(x)) === x`: every byte lands in the head, a block's `src` (incl. trailing blank lines), or the closing `/* page-one` block.
+- Head and closing-block bytes live in a WeakMap (`meta.ts`) keyed by the Doc and its `titlePage` array. Editors must keep the `titlePage` array (or the Doc) when the title page is unchanged, or it is rewritten canonically.
+- Editing a block: remove its `src`; only that block's bytes change. Dialog is one block per line; action is one block per paragraph (lines joined with `\n`).
+- Canonical forcing on write: `@` character, `.` heading, `>` transition, `!` action. Escapes `\*`, `\_`, `\\` are literal.
+- File-note reasons: `classify.ts` `REASON`. Self-test check `fountain-round-trip`.
+- US-072-AC3 "modification time unchanged" in the app depends on the save path writing only on change (later sessions).
+
+## W-B · Page layout engine (merged from notes/W-B.md)
+- `layout(doc, {paper})` in `src/core/layout/index.ts` per CONTRACTS.md. Extra exports: `relayout(previous, doc, {paper}, fromBlock)` (blocks before `fromBlock` must be the same unchanged objects; else a full layout), `pageNumberLabel(page)` (`null` on page 1, else `{text: '2.', col: 73}`), `COLUMNS`.
+- Builder-document goldens: `tests/golden/layout/*.json`, generator `tests/core/layout/golden.ts` (`seededScript`, `goldenHash`). Self-test check `layout-engine`.
+- Decisions: a break inside one speech (dialog, then parenthetical or dialog) also adds `(MORE)` / `(CONT'D)`; when no break on a page satisfies the rules, the page is filled as far as it fits; an empty document is one page with no lines; a character cue followed by action stays with that action's first line.
+
+## W-C · Sync logic (merged from notes/W-C.md)
+- `src/core/sync` exports exactly `merge3`, `createSaveScheduler`, `createChangeDetector`, `snapshotDue`, `snapshotsToPrune`, `recoveryFileName`, `sha256Hex` (plain TypeScript, no `crypto.subtle`).
+- `merge3`: theirs = file on disk, ours = app text. Line endings follow theirs (then base, then ours). A conflict's text is our paragraph's exact bytes, trailing blank lines included.
+- Scheduler: a failed save leaves the content dirty; it does not run the 10 s retry (`SAVE_RETRY_MS` belongs to the saving feature, S5). Detector swallows read errors; the caller's `read` should log them.
+- `snapshotDue(null, now)` is true. `recoveryFileName` strips the final extension and compares names without case.
+
+## W-D · Native file access (merged from notes/W-D.md)
+- `src-tauri/crates/fileio`: grants and canonical path checks, read, atomic temp-then-rename save (single-flight per path, Windows replace retry), siblings, snapshots, app data, recent list, polling watcher (raw events, no settling), folder resolution. No new crates (SHA-256, PRNG, watcher in std).
+- US-071-AC3: native half closed (OS error text and path, file unchanged, retry succeeds). S5 owns the notice, editability, and the 10 s retry.
+- Folders: macOS `$HOME/Library/Application Support/com.mdalfianahmad.pageone` (+`/snapshots`) and `$HOME/Library/Logs/com.mdalfianahmad.pageone`; Windows `%APPDATA%\com.mdalfianahmad.pageone` (+`\snapshots`) and `%LOCALAPPDATA%\com.mdalfianahmad.pageone\logs`; Linux (dev/CI) logs in `$XDG_STATE_HOME/<id>/logs`.
+- Later sessions call `fileio::grant_script(path)` from the dialog, file-drop, and launch-argument code (not wired yet). The native recent list is `native/recent-scripts.txt` in the settings folder, out of `appdata_*` reach.
+- `appdata_*` acts only on regular files directly in its area folder; folders, symlinks, app folder names (any case), and names ending in `.` are refused.
+- US-071-AC5's real-lock test is `cfg(windows)`: CI only. Not verified in the built app.
+
 ## S3 · Core integration
-Plan (written before code): US-096-AC1..AC8 (`src/core/derive/index.ts`; tests `tests/core/derive/derive.test.ts`, source scan `tests/core/derive/scan.test.ts`), then US-040-AC4 and US-041-AC4 (fixture goldens `tests/golden/fixtures/*.json`; Node tests `tests/core/integration/fixtures.test.ts`; self-test check `src/selftest/checks/core.ts`; browser tests through that check in `tests/e2e/core-integration.spec.ts`), then the `test:all` script, NOTES.md merge of `notes/*`, LEDGER.md regeneration.
+- Plan (written before code): US-096-AC1..AC8 (`src/core/derive/index.ts`; `tests/core/derive/derive.test.ts`, source scan `tests/core/derive/scan.test.ts`), then US-040-AC4 and US-041-AC4 (goldens `tests/golden/fixtures/*.json`; Node `tests/core/integration/fixtures.test.ts`; self-test check `src/selftest/checks/core.ts`; browsers `tests/e2e/core-integration.spec.ts`), then `test:all`, this merge of `notes/*`, LEDGER.md.
+- Exists: `src/core/derive` exports `scenes`, `beats`, `emptyBeatCount`, `wordCount`, `formatEighths` per CONTRACTS.md. It is the only place scene numbers, lengths, statuses, and counts are computed; `tests/core/derive/scan.test.ts` fails on a copy anywhere else in `src/`. Views and features call derive; they never count.
+- Lengths use `LINES_PER_PAGE[doc.paper ?? 'letter']`; each blank line counts with the line after it. Display: `formatEighths` (`6/8`, `1 4/8`, `2`, and `0/8` for a beat with no scenes).
+- Decisions: a heading with no text starts no scene but ends the one before; a scene after an act belongs to the nearest beat above even across the act; raw blocks (notes, unsupported content) count no words but do count lines in their scene.
+- Fixture goldens: `late-shift` (letter, 2 pages) hash; `feature-120` (letter, 114 pages, not 120: the generator estimates) page count, first line of every page, and their hash. Self-test check `core-integration` verifies both plus late-shift's derived numbers in each engine and in the built app.
+- `npm run test:all`: typecheck, lint, unit, e2e (build + compat + Playwright), cargo `fileio` and `launch`, serially.
+- Not verified here: Playwright WebKit (sandbox lacks system libraries) and the built app's self-test (CI only).

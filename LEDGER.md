@@ -2,7 +2,7 @@
 
 Regenerated from `python3 scripts/coverage_check.py PRD.md tests src src-tauri` by S0, S3, and S13, and whenever the owner asks "are we done?". Never maintained by hand.
 
-Checksum after S0: 12/283 automated criteria covered, 271 uncovered. 21 manual checks tracked in `MANUAL.md`.
+Checksum after S3: 96/283 automated criteria covered, 187 uncovered. 21 manual checks tracked in `MANUAL.md`.
 
 ## Covered
 - `US-093-AC1` → `tests/platform/log.test.ts:30`
@@ -13,13 +13,143 @@ Checksum after S0: 12/283 automated criteria covered, 271 uncovered. 21 manual c
 - `US-094-AC2` → `tests/ui/notices.test.tsx:36`
 - `US-094-AC3` → `tests/ui/notices.test.tsx:53`
 - `US-094-AC4` → `tests/e2e/foundation.spec.ts:25`
+- `US-095-AC1` → `tests/config/tauri-entry.test.ts:2`
+- `US-095-AC2` → `tests/config/selftest-verify.test.ts:25`
 - `US-095-AC3` → `tests/selftest/registry.test.ts:8`
+- `US-095-AC4` → `tests/config/ci.test.ts:1`
 - `US-095-AC5` → `tests/compat/compat.test.ts:14`
 - `US-090-AC1` → `tests/settings/store.test.ts:24`
 - `US-090-AC2` → `tests/settings/store.test.ts:48`
+- `US-001-AC1` → `tests/config/release/bundle.test.ts:32`
+- `US-001-AC2` → `tests/config/release/workflow.test.ts:1`
+- `US-002-AC1` → `tests/config/release/bundle.test.ts:46`
+- `US-002-AC2` → `tests/config/release/workflow.test.ts:1`
+- `US-004-AC1` → `tests/features/update/settings.test.ts:1`
+- `US-004-AC2` → `tests/features/update/settings.test.ts:1`
+- `US-004-AC3` → `src-tauri/crates/fileio/src/folders.rs:1`
+- `US-005-AC1` → `src-tauri/crates/fileio/src/folders.rs:1`
+- `US-005-AC2` → `tests/config/release/bundle.test.ts:89`
+- `US-006-AC1` → `tests/features/update/notice.test.tsx:2`
+- `US-006-AC2` → `tests/features/update/machine.test.ts:28`
+- `US-006-AC3` → `tests/features/update/concurrency.test.tsx:2`
+- `US-006-AC4` → `tests/features/update/machine.test.ts:72`
+- `US-006-AC5` → `tests/features/update/quit.test.ts:1`
+- `US-006-AC6` → `tests/features/update/quit.test.ts:1`
+- `US-006-AC7` → `tests/config/release/bundle.test.ts:60`
+- `US-006-AC8` → `tests/features/update/machine.test.ts:89`
+- `US-006-AC9` → `tests/features/update/machine.test.ts:104`
+- `US-006-AC10` → `tests/features/update/machine.test.ts:118`
+- `US-006-AC11` → `tests/features/update/machine.test.ts:142`
+- `US-006-AC12` → `tests/features/update/privacy.test.ts:1`
+- `US-008-AC1` → `tests/features/update/settings.test.ts:1`
+- `US-008-AC2` → `tests/features/update/machine.test.ts:1`
+- `US-008-AC3` → `tests/features/update/commands.test.ts:1`
+- `US-008-AC4` → `tests/features/update/commands.test.ts:1`
+- `US-009-AC1` → `tests/features/update/fallback.test.tsx:19`
+- `US-009-AC2` → `tests/features/update/fallback.test.tsx:31`
+- `US-009-AC3` → `tests/features/update/fallback.test.tsx:43`
+- `US-098-AC1` → `tests/core/fountain/reader.test.ts:33`
+- `US-098-AC2` → `tests/core/fountain/reader.test.ts:52`
+- `US-098-AC3` → `tests/core/fountain/reader.test.ts:66`
+- `US-098-AC4` → `tests/core/fountain/reader.test.ts:90`
+- `US-098-AC5` → `tests/core/fountain/reader.test.ts:104`
+- `US-098-AC6` → `tests/core/fountain/reader.test.ts:111`
+- `US-098-AC7` → `tests/core/fountain/reader.test.ts:123`
+- `US-098-AC8` → `tests/core/fountain/reader.test.ts:142`
+- `US-098-AC9` → `tests/core/fountain/reader.test.ts:160`
+- `US-098-AC10` → `tests/core/fountain/reader.test.ts:216`
+- `US-098-AC11` → `tests/core/fountain/reader.test.ts:231`
+- `US-072-AC1` → `tests/core/fountain/roundtrip.test.ts:68`
+- `US-072-AC2` → `tests/core/fountain/roundtrip.test.ts:87`
+- `US-072-AC3` → `tests/core/fountain/roundtrip.test.ts:107`
+- `US-072-AC4` → `tests/core/fountain/roundtrip.test.ts:128`
+- `US-040-AC1` → `tests/core/layout/standard.test.ts:26`
+- `US-040-AC2` → `tests/core/layout/standard.test.ts:142`
+- `US-040-AC3` → `tests/core/layout/standard.test.ts:156`
+- `US-040-AC4` → `tests/e2e/core-integration.spec.ts:17`
+- `US-041-AC1` → `tests/core/layout/pagebreaks.test.ts:38`
+- `US-041-AC2` → `tests/core/layout/pagebreaks.test.ts:123`
+- `US-041-AC3` → `tests/core/layout/pagebreaks.test.ts:265`
+- `US-041-AC4` → `tests/e2e/core-integration.spec.ts:24`
+- `US-097-AC1` → `tests/core/sync/merge.test.ts:25`
+- `US-097-AC2` → `tests/core/sync/merge.test.ts:41`
+- `US-097-AC3` → `tests/core/sync/merge.test.ts:49`
+- `US-097-AC4` → `tests/core/sync/merge.test.ts:64`
+- `US-097-AC5` → `tests/core/sync/merge.test.ts:81`
+- `US-097-AC6` → `tests/core/sync/merge.test.ts:97`
+- `US-097-AC7` → `tests/core/sync/purity.test.ts:13`
+- `US-097-AC8` → `tests/core/sync/scheduler.test.ts:52`
+- `US-097-AC9` → `tests/core/sync/purity.test.ts:29`
+- `US-097-AC10` → `tests/core/sync/detector.test.ts:51`
+- `US-097-AC11` → `tests/core/sync/snapshots.test.ts:8`
+- `US-097-AC12` → `tests/core/sync/recovery.test.ts:5`
+- `US-071-AC1` → `src-tauri/crates/fileio/tests/saving.rs:16`
+- `US-071-AC2` → `src-tauri/crates/fileio/tests/forced_termination.rs:1`
+- `US-071-AC3` → `src-tauri/crates/fileio/tests/saving.rs:55`
+- `US-071-AC4` → `src-tauri/crates/fileio/tests/saving.rs:91`
+- `US-071-AC5` → `src-tauri/crates/fileio/tests/saving.rs:155`
+- `US-079-AC1` → `src-tauri/crates/fileio/src/recent.rs:4`
+- `US-079-AC2` → `src-tauri/crates/fileio/src/appdata.rs:3`
+- `US-079-AC3` → `src-tauri/crates/fileio/tests/config.rs:1`
+- `US-079-AC4` → `src-tauri/crates/fileio/tests/config.rs:1`
+- `US-096-AC1` → `tests/core/derive/derive.test.ts:34`
+- `US-096-AC2` → `tests/core/derive/derive.test.ts:74`
+- `US-096-AC3` → `tests/core/derive/derive.test.ts:98`
+- `US-096-AC4` → `tests/core/derive/derive.test.ts:140`
+- `US-096-AC5` → `tests/core/derive/derive.test.ts:160`
+- `US-096-AC6` → `tests/core/derive/derive.test.ts:170`
+- `US-096-AC7` → `tests/core/derive/derive.test.ts:194`
+- `US-096-AC8` → `tests/core/derive/scan.test.ts:5`
+- `US-007-AC3` → `tests/config/release/bundle.test.ts:99`
 
 ## Open items
-- 271 automated criteria: every story outside Foundation services, plus US-095-AC1, US-095-AC2, US-095-AC4 (built-app self-test, S1).
+- 187 automated criteria, by story:
+  - US-020: AC1, AC2, AC3, AC4
+  - US-021: AC1, AC2, AC3, AC4
+  - US-022: AC1, AC2
+  - US-023: AC1, AC2, AC3, AC4
+  - US-024: AC1, AC2, AC3
+  - US-026: AC1, AC2, AC3
+  - US-027: AC1, AC2, AC3, AC4, AC5
+  - US-028: AC1, AC2, AC3
+  - US-003: AC1, AC2, AC3
+  - US-010: AC1, AC2, AC3, AC4, AC5, AC6
+  - US-011: AC1, AC2, AC3, AC4, AC5
+  - US-012: AC1, AC2, AC3, AC4, AC5, AC6
+  - US-013: AC1, AC2, AC3
+  - US-070: AC1, AC2, AC3, AC4
+  - US-078: AC1, AC2, AC3, AC4
+  - US-007: AC1, AC2
+  - US-073: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
+  - US-074: AC1, AC2, AC3, AC4
+  - US-075: AC1, AC2
+  - US-076: AC1, AC2, AC3, AC4, AC5, AC6, AC7
+  - US-077: AC1, AC2, AC3, AC4
+  - US-042: AC1, AC2, AC3
+  - US-043: AC1, AC2, AC3
+  - US-030: AC1, AC2, AC3
+  - US-025: AC1, AC2, AC3, AC4, AC5, AC6, AC7
+  - US-029: AC1, AC2, AC3
+  - US-031: AC1, AC2, AC3, AC4
+  - US-050: AC1, AC2, AC3, AC4
+  - US-051: AC1, AC2, AC3, AC4, AC5
+  - US-052: AC1, AC2, AC3
+  - US-053: AC1, AC2, AC3
+  - US-054: AC1, AC2, AC3
+  - US-056: AC1, AC2, AC3
+  - US-055: AC1, AC2, AC3, AC4, AC5
+  - US-057: AC1, AC2, AC3, AC4
+  - US-058: AC1, AC2, AC3, AC4, AC5, AC6
+  - US-059: AC1, AC2, AC3, AC4, AC5
+  - US-060: AC1, AC2, AC3, AC4, AC5
+  - US-061: AC1, AC2, AC3, AC4
+  - US-062: AC1, AC2, AC3, AC4
+  - US-063: AC1, AC2, AC3
+  - US-064: AC1, AC2, AC3
+  - US-080: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
+  - US-081: AC1, AC2, AC3
+  - US-091: AC1, AC2, AC3, AC4
+  - US-092: AC1, AC2, AC3
 
 ## Retired
 - none

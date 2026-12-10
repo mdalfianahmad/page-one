@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "test": "vitest run --reporter=dot",
     "e2e": "npm run build && playwright test",
-    "fixtures": "node scripts/make-fixture.mjs"
+    "fixtures": "node scripts/make-fixture.mjs",
+    "test:all": "npm run typecheck && npm run lint && npm test && npm run e2e && cargo test --manifest-path src-tauri/Cargo.toml -p fileio -p launch"
   },
   "browserslist": [
     "safari >= 15.4",

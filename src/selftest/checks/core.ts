@@ -36,9 +36,9 @@ const core: CheckDef = {
 
     const lsScenes = scenes(lateShift, lsLayout);
     const perBeat = beats(lateShift, lsLayout).map((b) => b.sceneIds.length).join(',');
-    const empty = emptyBeatCount(lateShift).label;
-    if (lsScenes.length !== 6 || perBeat !== '1,0,2,1,1,1,0' || empty !== '2 of 7 beats have no scenes yet') {
-      throw new Error(`late-shift derived data differs: ${lsScenes.length} scenes, per beat ${perBeat}, "${empty}"`);
+    const { empty, total } = emptyBeatCount(lateShift);
+    if (lsScenes.length !== 6 || perBeat !== '1,0,2,1,1,1,0' || empty !== 2 || total !== 7) {
+      throw new Error(`late-shift derived data differs: ${lsScenes.length} scenes, per beat ${perBeat}, ${empty} of ${total} empty beats`);
     }
 
     const { default: featureText } = await import('../../../fixtures/feature-120.fountain?raw');
