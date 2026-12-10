@@ -17,7 +17,7 @@ export function FocusBar({ focus }: { focus: FocusStore | null }) {
         {' · '}
         {info.page}
       </span>
-      <button type="button" className="focus-exit" aria-label="Exit focus">
+      <button type="button" className="focus-exit" aria-label="Exit focus" onClick={() => void focus.exit()}>
         <kbd>Esc</kbd> Exit focus
       </button>
     </section>

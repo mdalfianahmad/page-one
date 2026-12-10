@@ -60,3 +60,28 @@ test('US-062-AC3: Enter, Tab, Shift+Tab, and autocomplete behave in focus mode a
   expect(focused).toEqual(normal);
   expect(normal).toHaveLength(4);
 });
+
+test('US-063-AC2: in focus mode Esc closes an open autocomplete list first; a second Esc exits focus mode (real keys)', async ({ page }) => {
+  await open(page);
+  await load(page, SPEECH);
+  await page.getByRole('button', { name: 'Focus', exact: true }).click();
+  const bar = page.getByRole('region', { name: 'Focus bar' });
+  await expect(bar).toBeVisible();
+  await clickLine(page, 3);
+  await page.keyboard.press('Enter'); // Dialog -> Character
+  await page.keyboard.type('m');
+  const list = page.getByRole('listbox', { name: 'Suggestions' });
+  await expect(list).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.dataset.focus)).toBe('on');
+  expect(await page.evaluate(() => window.__pageOne!.ctx.platform.window.isFullscreen())).toBe(true);
+  expect((await lines(page))[(await cursor(page)).line]).toEqual(['character', 'M']);
+
+  await page.keyboard.press('Escape');
+  await expect(bar).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.dataset.focus)).toBeUndefined();
+  expect(await page.evaluate(() => window.__pageOne!.ctx.platform.window.isFullscreen())).toBe(false);
+  await expect(page.locator('header.topbar')).toBeVisible();
+});
