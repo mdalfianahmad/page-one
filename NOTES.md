@@ -126,3 +126,8 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - The S1 config test now accepts `pub (async )?fn` for commands.
 - Not covered natively: a second launch with a script while the app runs on Windows (needs a single-instance plugin, i.e. a dependency); on macOS a cold "Open With" arrives as an event that may precede the webview's listener. Both belong to the owner's US-011-MC1 check.
 - Type-checked here with `cargo check --target x86_64-pc-windows-msvc` in a scratch copy without the updater; the macOS branch could not be checked here (objc build script needs the SDK). Real build, WebKit e2e, and appearance: CI / owner only.
+
+## S6 · Outside changes (plan, written before code)
+- Order: US-073 (detector wiring, paragraph-level apply, cursor, scroll, one undo step, self-save, focus re-check, the three event shapes) → US-027-AC3/AC4 → US-074 (merge with unsaved edits, recovery file before the change, notice) → US-075 → US-007-AC1 → US-076 (snapshot before apply, periodic snapshot at save, prune, names, open folder command) → US-077 (guide asset, command, real-reader test).
+- Files: `src/features/outside/{index,apply,snapshots,guide}.ts`, `src/commands/outside.ts`, `src/assets/PAGE-ONE-FORMAT.md`; connection points in `src/features/files/controller.ts`.
+- Tests: `tests/features/outside/*.test.tsx` (jsdom, real App on fakes, fake clock; a recording wrapper is the fs call log), `tests/e2e/outside/scroll.spec.ts` (US-073-AC3, needs real layout).
