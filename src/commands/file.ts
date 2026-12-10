@@ -13,6 +13,14 @@ const fileCommands: CommandDef[] = [
     enabled: (ctx) => filesFor(ctx).state().path !== null,
     run: (ctx) => filesFor(ctx).saveNow(),
   },
+  {
+    id: 'file.save-copy',
+    label: 'Save a copy as…',
+    menu: 'file',
+    order: 30,
+    enabled: (ctx) => filesFor(ctx).state().path !== null,
+    run: (ctx) => filesFor(ctx).saveCopyAs(),
+  },
 ];
 
 export default fileCommands;
