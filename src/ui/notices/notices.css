@@ -1,0 +1,68 @@
+.notice-region {
+  position: fixed;
+  right: 16px;
+  bottom: 40px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: 380px;
+  pointer-events: none;
+}
+.notice,
+.notice-more {
+  pointer-events: auto;
+}
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  background: var(--chrome);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.notice-error {
+  border-left: 3px solid var(--accent);
+}
+.notice-text {
+  flex: 1;
+}
+.notice button {
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.notice-action {
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+}
+.notice-close {
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  color: var(--muted) !important;
+}
+.notice-more {
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.notice button:focus-visible,
+.notice-more:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

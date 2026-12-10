@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - '*.md'
+      - 'design/**'
+      - 'docs/**'
+      - 'briefs/**'
+      - 'notes/**'
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'design/**'
+      - 'docs/**'
+      - 'briefs/**'
+      - 'notes/**'
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web (typecheck, lint, unit, build, compat scan, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # The build runs the compatibility scan (npm run compat) and fails on newer syntax or APIs.
+      - run: npm run build
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Install Playwright browsers
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps webkit chromium
+      - name: Install Playwright system dependencies
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps webkit chromium
+      # e2e runs Playwright WebKit and Chromium against the production build in dist/.
+      - run: npx playwright test
+      - name: Coverage checksum (report only)
+        if: always()
+        run: python3 scripts/coverage_check.py PRD.md tests src src-tauri || true

@@ -1,0 +1,47 @@
+import type { Platform } from '../types';
+import { createLog } from '../log';
+import { createFakeClock, type FakeClock } from './clock';
+import { createFakeFs, type FakeFs } from './fs';
+import {
+  createFakeDialog,
+  createFakeShell,
+  createFakeUpdater,
+  createFakeWindow,
+  type FakeDialog,
+  type FakeShell,
+  type FakeUpdater,
+  type FakeWindow,
+} from './drivers';
+
+export * from './clock';
+export * from './fs';
+export * from './drivers';
+
+export interface FakePlatform extends Platform {
+  kind: 'fake';
+  fs: FakeFs;
+  dialog: FakeDialog;
+  window: FakeWindow;
+  updater: FakeUpdater;
+  shell: FakeShell;
+  clock: FakeClock;
+}
+
+/** Every driver in memory. Unit and browser tests use this; the in-app self-test uses the real drivers. */
+export function createFakePlatform(opts: { wall?: number } = {}): FakePlatform {
+  const fs = createFakeFs();
+  const clock = createFakeClock({ wall: opts.wall ?? 0 });
+  const dialog = createFakeDialog();
+  // A dialog grants the chosen path, as the native module does.
+  dialog.onGrant = (p) => fs.putScript(p, fs.textOf(p) ?? '');
+  return {
+    kind: 'fake',
+    fs,
+    clock,
+    dialog,
+    window: createFakeWindow(),
+    updater: createFakeUpdater(),
+    shell: createFakeShell(),
+    log: createLog({ fs, clock }),
+  };
+}
