@@ -5,6 +5,7 @@ import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
 import { cardDrag, MoveMenu, rowDrop, type MoveActions } from '../outline-moves';
 import { NO_STORYLINE_ACTIONS, StorylineLabel, storylineNames, Storylines, type StorylineActions } from '../storylines';
+import { StoryShape } from '../storyshape';
 import { TEMPLATES } from '../templates';
 import { outlineActions, type OutlineActions } from './actions';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
@@ -194,6 +195,7 @@ export function Outline({ store, actions: bound, moves, storylines }: OutlinePro
             </fieldset>
           )}
         </div>
+        {store && <StoryShape rows={snap.rows} names={extras.names} />}
         {store && <Storylines names={extras.names} storylines={extras.storylines} />}
         <div className="outline-rows">
           {snap.rows.map((r) => (

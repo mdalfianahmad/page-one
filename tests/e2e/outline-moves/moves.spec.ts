@@ -24,3 +24,22 @@ test('US-055-AC1: a real drag of scene 4 onto scene 2 moves it there and renumbe
   await expect.poll(() => headings(page)).toEqual([before[0], before[3], before[1], before[2], before[4], before[5]]);
   await expect(page.locator('.scene-card .card-number')).toHaveText(['1', '2', '3', '4', '5', '6']);
 });
+
+test('US-057-AC1: block widths are proportional to scene lengths in eighths', async ({ page }) => {
+  await openLateOutline(page);
+  const sizes = await page.locator('.shape-scene').evaluateAll((els) =>
+    els.map((e) => ({ w: e.getBoundingClientRect().width, grow: Number((e as HTMLElement).style.flexGrow) })),
+  );
+  expect(sizes).toHaveLength(6);
+  const perEighth = sizes.map((s) => s.w / s.grow);
+  for (const p of perEighth) expect(Math.abs(p - perEighth[0]!)).toBeLessThan(1);
+});
+
+test('US-057-AC4: clicking a block in the strip scrolls that scene\'s card into view', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await openLateOutline(page);
+  const target = page.getByRole('article', { name: 'Scene 6' });
+  await expect(target).not.toBeInViewport();
+  await page.locator('.shape-scene').nth(5).click();
+  await expect(target).toBeInViewport();
+});
