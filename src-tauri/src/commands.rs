@@ -155,14 +155,103 @@ pub async fn dialog_save_script(app: AppHandle, suggested_name: String) -> CmdRe
 
 #[tauri::command]
 pub fn shell_open_folder(target: serde_json::Value) -> CmdResult<()> {
-    let _ = target;
-    Err(FileError::not_implemented("shell_open_folder"))
+    // `FolderTarget` (CONTRACTS.md section 4). The folder is resolved here, never taken from the webview:
+    // log and settings are the app folders; a script's folder and its snapshot folder (US-076-AC4, named
+    // as in US-076-AC7) only for a script granted this run (US-079). A missing app folder is created, then
+    // the folder is shown in the system file manager. Anything else is refused and nothing is opened.
+    let invalid = || FileError::new(ErrorKind::InvalidName, "not a folder target", None);
+    let area = target.get("area").and_then(|a| a.as_str()).ok_or_else(invalid)?;
+    let script = || -> CmdResult<std::path::PathBuf> {
+        let given = target.get("scriptPath").and_then(|p| p.as_str()).ok_or_else(invalid)?;
+        fileio::snapshot_list(given)?; // the grant check every fileio_* command makes; reads only
+        let p = std::path::Path::new(given);
+        let resolved = match std::fs::canonicalize(p) {
+            Ok(c) => c,
+            Err(_) => match (p.parent().map(std::fs::canonicalize), p.file_name()) {
+                (Some(Ok(dir)), Some(name)) => dir.join(name),
+                _ => return Err(FileError::new(ErrorKind::NotFound, "the script's folder is gone", Some(given))),
+            },
+        };
+        // As the path is shown to the webview: without the Windows `\\?\` prefix on drive paths.
+        let shown = resolved.to_string_lossy();
+        Ok(std::path::PathBuf::from(match shown.strip_prefix(r"\\?\") {
+            Some(rest) if rest.as_bytes().get(1) == Some(&b':') => rest.to_string(),
+            _ => shown.into_owned(),
+        }))
+    };
+    // The same folders the fileio crate resolves for this platform (the app never overrides them).
+    let platform = if cfg!(target_os = "macos") {
+        fileio::Platform::MacOs
+    } else if cfg!(windows) {
+        fileio::Platform::Windows
+    } else {
+        fileio::Platform::Linux
+    };
+    let folders = || fileio::resolve_folders(platform, |k| std::env::var(k).ok());
+    let dir = match area {
+        "log" => std::path::PathBuf::from(folders()?.log),
+        "settings" => std::path::PathBuf::from(folders()?.settings),
+        "snapshots" => {
+            let s = script()?;
+            let name = s.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let hash = fileio::sha256_hex(s.to_string_lossy().as_bytes());
+            std::path::PathBuf::from(folders()?.snapshots).join(format!("{name}-{}", &hash[..8]))
+        }
+        "script" => script()?.parent().map(|d| d.to_path_buf()).ok_or_else(invalid)?,
+        _ => return Err(invalid()),
+    };
+    let shown = dir.to_string_lossy().into_owned();
+    std::fs::create_dir_all(&dir).map_err(|e| FileError::new(ErrorKind::Io, e.to_string(), Some(&shown)))?;
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    // Spawned, not awaited here (sync commands run on the main thread); a thread reaps it.
+    let mut child = std::process::Command::new(opener)
+        .arg(&dir)
+        .spawn()
+        .map_err(|e| FileError::new(ErrorKind::Io, e.to_string(), Some(&shown)))?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 #[tauri::command]
 pub fn shell_open_release_page(version: String) -> CmdResult<()> {
-    let _ = version;
-    Err(FileError::not_implemented("shell_open_release_page"))
+    // Opens only `https://github.com/mdalfianahmad/page-one/releases/tag/v<version>` (US-009-AC2) in the
+    // default browser. `version` must be a plain version (`1.2.3`, optionally `-rc.1`), so nothing else
+    // can reach the URL or the opener's command line.
+    let (core, pre) = match version.split_once('-') {
+        Some((c, p)) => (c, Some(p)),
+        None => (version.as_str(), None),
+    };
+    let numeric = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let ident = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    let core_ok = core.split('.').count() == 3 && core.split('.').all(numeric);
+    if !core_ok || !pre.map_or(true, |p| p.split('.').all(ident)) {
+        return Err(FileError::new(ErrorKind::InvalidName, "not a version", None));
+    }
+    let url = format!("https://github.com/mdalfianahmad/page-one/releases/tag/v{version}");
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else if cfg!(windows) {
+        "explorer"
+    } else {
+        "xdg-open"
+    };
+    // Spawned, not awaited here (sync commands run on the main thread); a thread reaps it.
+    let mut child = std::process::Command::new(opener)
+        .arg(&url)
+        .spawn()
+        .map_err(|e| FileError::new(ErrorKind::Io, e.to_string(), None))?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 // ---- app_* and selftest_* ----------------------------------------------------------
