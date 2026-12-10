@@ -51,3 +51,30 @@ test('US-010-AC1: the dialog commands keep their names and stay registered', () 
   expect(lib).toContain('commands::dialog_open_script,');
   expect(lib).toContain('commands::dialog_save_script,');
 });
+
+// The native halves of drop and launch (src-tauri/src/lib.rs). Same proxy as above: the source is read,
+// the CI `app` job compiles it, and a person checks drop and launch in the built app (US-011-MC1).
+test('US-011-AC1: Open works from drag-and-drop onto the window: lib.rs grants a dropped .fountain file and emits app://file-drop {path}', () => {
+  // The window's native drop event is handled natively.
+  expect(lib).toMatch(/WindowEvent::DragDrop\(\s*DragDropEvent::Drop\s*\{\s*paths/);
+  // Only `.fountain` files; each is granted (and added to recent) before the webview hears of it.
+  const drop = lib.slice(lib.indexOf('fn on_drop'));
+  expect(drop).toMatch(/extension\(\)[^\n]*"fountain"/);
+  expect(drop).toMatch(/fileio::grant_script\(/);
+  expect(drop.indexOf('fileio::grant_script(')).toBeLessThan(drop.indexOf('.emit('));
+  expect(drop).toMatch(/\.emit\("app:\/\/file-drop", FileDrop \{ path \}\)/);
+  expect(lib).toMatch(/struct FileDrop \{\s*path: String,?\s*\}/);
+  // A file the operating system hands over while running (macOS "Open With") goes the same way.
+  expect(lib).toMatch(/RunEvent::Opened \{ urls \}/);
+});
+
+test('US-011-AC1: Open works from a path handed over by the operating system at launch: lib.rs grants the launch-argument script before the webview reads it', () => {
+  const run = lib.slice(lib.indexOf('pub fn run()'));
+  // The script argument is granted natively and replaced by its canonical path; a refused grant keeps the
+  // original path so the webview's open reports the missing file (US-013) instead of the app failing.
+  expect(run).toMatch(/grant_launch_script\(&mut parsed\)/);
+  expect(run.indexOf('grant_launch_script(&mut parsed)')).toBeLessThan(run.indexOf('.manage(Launch(parsed))'));
+  const grant = lib.slice(lib.indexOf('fn grant_launch_script'));
+  expect(grant).toMatch(/fileio::grant_script\(/);
+  expect(grant).toMatch(/if let Ok\(canonical\)/);
+});
