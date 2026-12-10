@@ -1,0 +1,20 @@
+/* Start screen (DESIGN.md section 4): a quiet centre column on --bg. */
+.view-start { display: flex; justify-content: center; padding: 64px 16px; background: var(--bg); min-height: 100%; box-sizing: border-box; }
+.start-column { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 16px; }
+.start-brand { display: flex; align-items: center; gap: 10px; }
+.start-name { font-size: 24px; margin: 0; color: var(--text); }
+.start-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.start-actions button, .start-form button { height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--chrome); color: var(--text); font: inherit; }
+.start-actions button.primary, .start-form button.primary { background: var(--accent); border-color: var(--accent); color: var(--on); }
+.section-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 16px 0 0; }
+.recent-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.recent-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.recent-row button.recent-open { border: 0; background: none; padding: 0; font: inherit; color: var(--text); cursor: pointer; text-align: left; }
+.recent-folder, .recent-empty, .recent-missing { color: var(--muted); font-size: 12px; }
+.recent-missing { color: var(--accent); }
+.start-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--chrome); }
+.start-form fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
+.file-notes-button { border: 0; background: none; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.file-notes-panel { position: fixed; right: 16px; bottom: 36px; max-width: min(420px, calc(100vw - 32px)); max-height: 50vh; overflow: auto; background: var(--chrome); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.file-notes-panel ul { list-style: none; margin: 0; padding: 0; }
+.file-notes-panel button { border: 0; background: none; font: inherit; color: var(--text); text-align: left; padding: 4px; width: 100%; cursor: pointer; }
