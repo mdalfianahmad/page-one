@@ -3,6 +3,7 @@ import { newId } from '../model';
 import type { Doc, EncodingError } from '../model';
 import { decodeUtf8 } from './decode';
 import { detectEol, parse } from './reader';
+import { serialise } from './writer';
 
 /** Read Fountain text or UTF-8 bytes. Never throws; invalid UTF-8 gives an EncodingError. */
 export function read(input: string | Uint8Array): Doc | EncodingError {
@@ -27,6 +28,6 @@ export function read(input: string | Uint8Array): Doc | EncodingError {
 }
 
 /** Write a document as Fountain. Unedited blocks are written byte-for-byte from their source. */
-export function write(_doc: Doc): string {
-  throw new Error('not implemented');
+export function write(doc: Doc): string {
+  return serialise(doc);
 }
