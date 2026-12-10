@@ -51,6 +51,15 @@ export function StorylineLabel({ sceneId, number, storyline, names, storylines }
         className="storyline-select"
         aria-label={`Scene ${number} storyline`}
         value={storyline ?? NONE}
+        onKeyDown={(e) => {
+          // A picker has no undo of its own: the keys undo the script, as elsewhere in the Outline.
+          if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+          const key = e.key.toLowerCase();
+          if (key === 'z' && !e.shiftKey) storylines.undo();
+          else if ((key === 'z' && e.shiftKey) || key === 'y') storylines.redo();
+          else return;
+          e.preventDefault();
+        }}
         onChange={(e) => {
           const v = e.currentTarget.value;
           if (v === NEW) setNaming(true);
