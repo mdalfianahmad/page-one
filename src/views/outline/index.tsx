@@ -25,13 +25,25 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
     editorView.current = editor.view;
     filesFor(ctx).attach(editor);
     setStore(outlineStore);
+    // US-051-AC5: undo and redo of the script's one history, unless a text field has the keys.
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (t && (t.closest('input, textarea, select, [contenteditable="true"]') !== null))) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) actions.undo();
+      else if ((key === 'z' && e.shiftKey) || key === 'y') actions.redo();
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
     return () => {
+      document.removeEventListener('keydown', onKey);
       setStore(null);
       editorView.current = null;
       outlineStore.destroy();
       editor.destroy();
     };
-  }, [ctx]);
+  }, [ctx, actions]);
   return (
     <section className="view view-outline" aria-label="Outline">
       <Outline store={store} actions={actions} />

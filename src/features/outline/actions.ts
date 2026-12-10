@@ -1,10 +1,21 @@
 // What the Outline's controls do, bound to the editor of the open script.
 import type { EditorView } from 'prosemirror-view';
-import { applyTemplate } from './ops';
+import type { BlockId } from '../../core/model';
+import { applyTemplate, deleteBeat, insertBeat, moveBeat, redo, undo, updateBeat } from './ops';
 
 export interface OutlineActions {
   applyTemplate(templateId: string): void;
+  insertBeat(before: BlockId | null): void;
+  renameBeat(id: BlockId, title: string): void;
+  describeBeat(id: BlockId, description: string): void;
+  moveBeat(id: BlockId, direction: -1 | 1): void;
+  deleteBeat(id: BlockId): void;
+  undo(): void;
+  redo(): void;
 }
+
+/** A beat title, description, or scene summary is one line in the file: a line break becomes a space. */
+export const oneLine = (text: string): string => text.replace(/\r\n|\r|\n/g, ' ').trim();
 
 export function outlineActions(view: () => EditorView | null): OutlineActions {
   const run = (f: (v: EditorView) => void) => {
@@ -13,5 +24,12 @@ export function outlineActions(view: () => EditorView | null): OutlineActions {
   };
   return {
     applyTemplate: (id) => run((v) => applyTemplate(v, id)),
+    insertBeat: (before) => run((v) => insertBeat(v, before)),
+    renameBeat: (id, title) => run((v) => updateBeat(v, id, { title: oneLine(title) })),
+    describeBeat: (id, description) => run((v) => updateBeat(v, id, { description: oneLine(description) })),
+    moveBeat: (id, direction) => run((v) => moveBeat(v, id, direction)),
+    deleteBeat: (id) => run((v) => deleteBeat(v, id)),
+    undo: () => run((v) => void undo(v)),
+    redo: () => run((v) => void redo(v)),
   };
 }
