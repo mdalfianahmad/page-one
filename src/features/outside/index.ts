@@ -37,7 +37,6 @@ export interface Outside {
   dispose(): void;
 }
 
-const RECOVERY = false; // US-074, next story
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function createOutside(ctx: AppContext, host: OutsideHost): Outside {
@@ -99,7 +98,7 @@ export function createOutside(ctx: AppContext, host: OutsideHost): Outside {
     for (;;) {
       const ours = write(host.model());
       const merged = merge3(base ?? '', ours, theirs);
-      if (RECOVERY && merged.conflicts.length > 0 && ours !== recovered) {
+      if (merged.conflicts.length > 0 && ours !== recovered) {
         // US-074-AC2: the writer's version is on disk before the document changes.
         try {
           recoveryName = await writeRecovery(ours);
