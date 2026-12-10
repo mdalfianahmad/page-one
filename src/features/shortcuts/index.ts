@@ -16,10 +16,20 @@ const MAC_SYMBOL: Record<string, string> = { Ctrl: '⌃', Alt: '⌥', Shift: '�
 const PC_ORDER = ['Mod', 'Ctrl', 'Alt', 'Shift'] as const;
 const PC_NAME: Record<string, string> = { Mod: 'Ctrl', Ctrl: 'Ctrl', Alt: 'Alt', Shift: 'Shift' };
 
-/** `Mod+Shift+F` → `⇧⌘F` on macOS, `Ctrl+Shift+F` on Windows. Mod is Cmd on macOS, Ctrl elsewhere. */
+const KEY_NAME: Record<string, string> = { Escape: 'Esc' };
+
+/**
+ * `Mod+Shift+F` → `⇧⌘F` on macOS, `Ctrl+Shift+F` on Windows. Mod is Cmd on macOS, Ctrl elsewhere.
+ * Keys pressed one after the other are separated by a space: `Escape Tab` → `Esc then Tab`.
+ */
 export function formatShortcut(shortcut: string, os: OsName): string {
-  const parts = shortcut.split('+');
-  const key = parts[parts.length - 1]!;
+  return shortcut.split(' ').map((chord) => formatChord(chord, os)).join(' then ');
+}
+
+function formatChord(chord: string, os: OsName): string {
+  const parts = chord.split('+');
+  const last = parts[parts.length - 1]!;
+  const key = KEY_NAME[last] ?? last;
   const mods = new Set(parts.slice(0, -1));
   if (os === 'macos') return MAC_ORDER.filter((m) => mods.has(m)).map((m) => MAC_SYMBOL[m]).join('') + key;
   const names = PC_ORDER.filter((m) => mods.has(m)).map((m) => PC_NAME[m]!);
