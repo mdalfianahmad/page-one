@@ -37,6 +37,15 @@ test('US-092-AC1: on Script, Esc then Tab moves focus out of the editor, and for
   expect(all.filter((c) => !reached.includes(c))).toEqual([]);
 });
 
+test('US-092-AC1: a newly shown Script view holds the open script before any key or click, so the first click puts the caret in the editor', async ({ page }) => {
+  await openScreen(page, 'Script');
+  // No pointer or key event yet: the open script is already on the page.
+  expect((await lineTypes(page)).length).toBeGreaterThan(1);
+  await page.locator('.script-editor > p').last().click();
+  expect(await inEditor(page)).toBe(true);
+  expect(await page.evaluate(() => getSelection()?.anchorNode?.parentElement?.closest('.script-editor > p') === document.querySelector('.script-editor > p:last-of-type'))).toBe(true);
+});
+
 test('US-092-AC1: Tab in the editor still changes the element; only Esc then Tab leaves, and the shortcut list names that key', async ({ page }) => {
   await openScreen(page, 'Script');
   const editor = page.locator('.script-editor');

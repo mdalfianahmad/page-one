@@ -21,11 +21,11 @@ test('US-091-AC2: the audit itself reports a covered control, clipped text, and 
   await openScreen(page, 'Script');
   // A switcher button too narrow for its label (cut off).
   await page.addStyleTag({ content: '.switcher button:first-child { width: 14px; overflow: hidden; white-space: nowrap; }' });
-  // A bar laid over the top bar: its text overlaps the top bar's text and covers its controls.
+  // A bar laid over the top bar: its text, on the same line as the app name, overlaps it and covers the controls.
   await page.evaluate(() => {
     const cover = document.createElement('div');
     cover.textContent = 'Page One cover';
-    Object.assign(cover.style, { position: 'fixed', left: '0', top: '0', width: '100vw', height: '52px', zIndex: '9', background: 'white' });
+    Object.assign(cover.style, { position: 'fixed', left: '0', top: '0', width: '100vw', height: '52px', lineHeight: '52px', paddingLeft: '48px', boxSizing: 'border-box', zIndex: '9', background: 'white' });
     document.body.append(cover);
   });
   const kinds = new Set((await layoutAudit(page)).map((f) => f.kind));

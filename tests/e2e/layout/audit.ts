@@ -105,7 +105,19 @@ export function layoutAudit(page: Page): Promise<Finding[]> {
       if (el.closest('script, style, option')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      for (const r of Array.from(range.getClientRects())) if (r.width > 0.5 && r.height > 0.5) boxes.push({ el, r, text });
+      // Only the part of the text inside every scrolling or clipping ancestor is on screen; text scrolled
+      // out of a scroll container is not drawn, so it cannot overlap anything.
+      for (const raw of Array.from(range.getClientRects())) {
+        let l = raw.left, t = raw.top, rr = raw.right, bb = raw.bottom;
+        for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          if (cs.overflowX === 'visible' && cs.overflowY === 'visible') continue;
+          const ar = a.getBoundingClientRect();
+          if (cs.overflowX !== 'visible') { l = Math.max(l, ar.left); rr = Math.min(rr, ar.right); }
+          if (cs.overflowY !== 'visible') { t = Math.max(t, ar.top); bb = Math.min(bb, ar.bottom); }
+        }
+        if (rr - l > 0.5 && bb - t > 0.5) boxes.push({ el, r: new DOMRect(l, t, rr - l, bb - t), text });
+      }
       // Clipped by an ancestor that hides overflow (scroll containers are reachable, so not clipped).
       const all = range.getBoundingClientRect();
       for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {

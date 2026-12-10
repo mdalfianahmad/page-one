@@ -3,6 +3,7 @@ import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor, type ScriptEditor } from '../../features/editor';
 import { attachAutocomplete } from '../../features/autocomplete';
 import { attachFocus, FocusBar, type FocusStore } from '../../features/focus';
+import { filesFor } from '../../features/files/controller';
 import { attachFind, FindBar, type FindController } from '../../features/find';
 import { attachNavigator, Navigator, type NavigatorStore } from '../../features/navigator';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
@@ -51,6 +52,9 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
     const navigatorStore = attachNavigator(editor, { layout: () => pages.pagination().result });
     setNavigator(navigatorStore);
     if (fake) window.__pageOneEditor = editor;
+    // Hand the new editor the open script now (US-092-AC1). Waiting for the first click or key left the page
+    // blank until then, and that first click landed on lines being replaced under it, so WebKit placed no caret.
+    filesFor(ctx).attach(editor);
     return () => {
       if (window.__pageOneEditor === editor) delete window.__pageOneEditor;
       setNavigator(null);
