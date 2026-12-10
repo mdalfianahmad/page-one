@@ -1,0 +1,137 @@
+/* Title Page view (DESIGN.md: Title Page; design/Title.dc.html). */
+.view-title-page {
+  display: flex;
+  flex-wrap: wrap;
+  height: 100%;
+  padding: 0;
+}
+.title-form-panel {
+  flex: 1 1 320px;
+  max-width: 380px;
+  padding: 24px 20px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+.title-heading {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.title-hint {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+}
+.title-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.title-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.title-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.title-field input,
+.title-field textarea {
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--chrome);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.title-field input {
+  height: 40px;
+}
+.title-field textarea {
+  padding: 10px 12px;
+  line-height: 20px;
+  resize: vertical;
+}
+.title-field input:focus-visible,
+.title-field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+.title-preview-scroll {
+  flex: 999 1 560px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 28px 24px 0;
+  background: var(--bg);
+}
+/* The preview: a US Letter page at 100%, as design/Title.dc.html draws it. */
+.title-preview {
+  width: 100%;
+  max-width: 816px;
+  min-height: 1056px;
+  margin: 0 auto;
+  padding: 96px 96px 96px 144px;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-family: 'Courier Prime', 'Courier New', monospace;
+  font-size: 16px;
+  line-height: 16px;
+}
+.title-preview-main {
+  margin-top: 256px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.title-preview-title {
+  text-decoration: underline;
+}
+.title-preview-byline {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.title-preview-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.title-preview-contact {
+  white-space: pre-line;
+}
+
+/* US-060-AC5: on a narrow window (the smallest is 1024×640) the form and the preview stack, and the
+   view scrolls as one column. */
+@media (max-width: 1099px) {
+  .view-title-page {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    height: auto;
+    min-height: 100%;
+  }
+  .title-form-panel {
+    flex: none;
+    max-width: none;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .title-preview-scroll {
+    flex: none;
+    overflow: visible;
+    padding-bottom: 28px;
+  }
+}
