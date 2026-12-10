@@ -9,11 +9,12 @@ export function StartScreen({ ctx }: { ctx: AppContext }) {
   const [recent, setRecent] = useState<RecentEntry[]>([]);
   const [asking, setAsking] = useState(false);
   const [source, setSource] = useState('free');
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     let live = true;
     void files.recent().then((r) => live && setRecent(r));
     return () => void (live = false);
-  }, [files]);
+  }, [files, version]);
   return (
     <section className="view view-start" aria-label="Start">
       <div className="start-column">
@@ -25,7 +26,9 @@ export function StartScreen({ ctx }: { ctx: AppContext }) {
           <button type="button" className="primary" aria-expanded={asking} onClick={() => setAsking(true)}>
             New script
           </button>
-          <button type="button">Open</button>
+          <button type="button" onClick={() => void files.openDialog()}>
+            Open
+          </button>
         </div>
         {asking && (
           <form className="start-form" aria-label="New script" onSubmit={(e) => (e.preventDefault(), void files.newScript(source))}>
@@ -44,8 +47,23 @@ export function StartScreen({ ctx }: { ctx: AppContext }) {
         <ul className="recent-list" aria-label="Recent scripts">
           {recent.map((r) => (
             <li key={r.path} className="recent-row">
-              <span className="recent-name">{fileName(r.path)}</span>
-              <span className="recent-folder">{folderOf(r.path)}</span>
+              {r.missing ? (
+                <>
+                  <span className="recent-name">{fileName(r.path)}</span>
+                  <span className="recent-missing">File not found</span>
+                  <span className="recent-folder">{r.path}</span>
+                  <button type="button" onClick={() => void files.removeRecent(r.path).then(() => setVersion((v) => v + 1))}>
+                    Remove from recent
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className="recent-open recent-name" onClick={() => void files.openRecent(r.path)}>
+                    {fileName(r.path)}
+                  </button>
+                  <span className="recent-folder">{folderOf(r.path)}</span>
+                </>
+              )}
             </li>
           ))}
         </ul>

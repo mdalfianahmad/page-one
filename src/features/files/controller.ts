@@ -3,6 +3,7 @@
 // Every write of the script goes through the session's save scheduler (src/core/sync).
 import { TextSelection } from 'prosemirror-state';
 import type { AppContext } from '../../app/types';
+import { DriverError } from '../../platform/types';
 import { read, write } from '../../core/fountain';
 import { beat, doc, isEncodingError, newId, type Doc } from '../../core/model';
 import { createSaveScheduler } from '../../core/sync';
@@ -30,6 +31,14 @@ export interface Files {
   recent(): Promise<RecentEntry[]>;
   /** Asks for a file name and folder, creates the script from a beat template, and opens it. */
   newScript(templateId: string): Promise<void>;
+  /** Once per window: listens for dropped files and opens a script handed over at launch. */
+  start(): void;
+  /** Opens the system dialog and opens the chosen script. */
+  openDialog(): Promise<void>;
+  /** Opens a script by path (a dropped file, a launch argument, or a granted path). */
+  openPath(path: string): Promise<void>;
+  openRecent(path: string): Promise<void>;
+  removeRecent(path: string): Promise<void>;
   /** Hands the open script to the editor now on screen (a no-op for the editor it already has). */
   attach(editor: ScriptEditor | null): void;
 }
@@ -68,6 +77,7 @@ function createFiles(ctx: AppContext): Files {
   const listeners = new Set<() => void>();
   let state: FilesState = { path: null };
   let session: Session | null = null;
+  let started = false;
 
   const setState = (next: FilesState) => {
     state = next;
@@ -137,6 +147,38 @@ function createFiles(ctx: AppContext): Files {
     }
   }
 
+  /** A recent entry exists when it can be granted and has a file behind it. */
+  async function exists(path: string): Promise<boolean> {
+    try {
+      await fs.grantRecent(path);
+      return (await fs.stat(path)) !== null;
+    } catch (e) {
+      return !(e instanceof DriverError && e.kind === 'not_found');
+    }
+  }
+
+  async function failOpen(path: string, e: unknown) {
+    const error = message(e);
+    await log.event({ type: 'error', area: 'fs', error: `open ${path}: ${error}` });
+    ctx.notices.show({ key: 'files-open', tone: 'error', text: `Could not open ${path}: ${error}` });
+  }
+
+  async function openPath(path: string): Promise<void> {
+    let bytes: Uint8Array;
+    try {
+      bytes = await fs.read(path);
+    } catch (e) {
+      await failOpen(path, e);
+      return;
+    }
+    const d = read(bytes);
+    if (isEncodingError(d)) return;
+    const s = makeSession(path, d, write(d), false);
+    ctx.notices.dismissKey('files-open');
+    await log.event({ type: 'script_opened', path, count: d.diagnostics.length });
+    show(s);
+  }
+
   return {
     state: () => state,
     subscribe(listener) {
@@ -145,8 +187,29 @@ function createFiles(ctx: AppContext): Files {
     },
     async recent() {
       const paths = (await fs.recentList()).slice(0, RECENT_SHOWN);
-      return paths.map((path) => ({ path, missing: false }));
+      return Promise.all(paths.map(async (path) => ({ path, missing: !(await exists(path)) })));
     },
+    start() {
+      if (started) return;
+      started = true;
+      ctx.platform.window.onFileDrop((path) => void openPath(path));
+      void ctx.platform.window.launchArgs().then((a) => (a.scriptPath ? openPath(a.scriptPath) : undefined));
+    },
+    async openDialog() {
+      const path = await dialog.openScript();
+      if (path) await openPath(path);
+    },
+    openPath,
+    async openRecent(path) {
+      try {
+        await fs.grantRecent(path);
+      } catch (e) {
+        await failOpen(path, e);
+        return;
+      }
+      await openPath(path);
+    },
+    removeRecent: (path) => fs.recentRemove(path),
     async newScript(templateId) {
       const path = await dialog.saveScript('Untitled.fountain');
       if (!path) return;

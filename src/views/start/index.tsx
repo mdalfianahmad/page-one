@@ -10,6 +10,7 @@ import './start.css';
 function StartView({ ctx }: { ctx: AppContext }) {
   const files = filesFor(ctx);
   const { path } = useSyncExternalStore(files.subscribe, files.state);
+  useEffect(() => files.start(), [files]);
   // Runs after the Script view below has made its editor.
   useEffect(() => files.attach(activeEditor()), [files, path]);
   if (path === null) return <StartScreen ctx={ctx} />;

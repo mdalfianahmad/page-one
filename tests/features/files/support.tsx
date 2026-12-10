@@ -1,5 +1,6 @@
 // Shared setup for the opening, creating, and saving tests: the real App on the fake drivers.
 import { act, render } from '@testing-library/react';
+import { TextSelection } from 'prosemirror-state';
 import { vi } from 'vitest';
 import { App } from '../../../src/app/App';
 import { boot } from '../../../src/app/boot';
@@ -46,8 +47,15 @@ export function placeAtEnd(index: number): void {
   let pos = 0;
   for (let i = 0; i < index; i++) pos += v.state.doc.child(i).nodeSize;
   const end = pos + v.state.doc.child(index).nodeSize - 1;
-  v.dispatch(v.state.tr.setSelection((v.state.selection.constructor as any).near(v.state.doc.resolve(end))));
+  v.dispatch(v.state.tr.setSelection(TextSelection.near(v.state.doc.resolve(end))));
 }
 
 export const logText = async (p: FakePlatform) => (await p.fs.appData.read('log', 'app.log')) ?? '';
 export const noticeTexts = (ctx: { notices: { list(): readonly { text: string }[] } }) => ctx.notices.list().map((n) => n.text);
+
+/** Every line of the editor as [element type or block kind, text]. */
+export const editorLines = () => {
+  const out: [string, string][] = [];
+  editor().view.state.doc.forEach((n) => out.push([n.type.name === 'element' ? (n.attrs.type as string) : 'opaque', n.textContent]));
+  return out;
+};
