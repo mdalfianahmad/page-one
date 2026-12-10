@@ -1,0 +1,24 @@
+// What the storyline controls do, bound to the editor of the open script.
+import type { EditorView } from 'prosemirror-view';
+import type { BlockId } from '../../core/model';
+import { deleteStoryline, renameStoryline, setStoryline } from './ops';
+
+export interface StorylineActions {
+  assign(sceneId: BlockId, name: string | null): void;
+  rename(from: string, to: string): void;
+  remove(name: string): void;
+}
+
+export function storylineActions(view: () => EditorView | null): StorylineActions {
+  const run = (f: (v: EditorView) => void) => {
+    const v = view();
+    if (v && v.editable) f(v);
+  };
+  return {
+    assign: (id, name) => run((v) => setStoryline(v, id, name)),
+    rename: (from, to) => run((v) => renameStoryline(v, from, to)),
+    remove: (name) => run((v) => deleteStoryline(v, name)),
+  };
+}
+
+export const NO_STORYLINE_ACTIONS: StorylineActions = { assign: () => {}, rename: () => {}, remove: () => {} };
