@@ -122,14 +122,35 @@ pub fn appdata_remove(area: AppDataArea, name: String) -> CmdResult<()> {
 // ---- dialog_* and shell_* (bodies: W-D and later sessions) -------------------------
 
 #[tauri::command]
-pub fn dialog_open_script() -> CmdResult<Option<String>> {
-    Err(FileError::not_implemented("dialog_open_script"))
+pub async fn dialog_open_script(app: AppHandle) -> CmdResult<Option<String>> {
+    // The system open dialog, filtered to `.fountain`. `null` when cancelled; otherwise the chosen file
+    // is granted for this run, put at the top of the recent list, and returned as its canonical path.
+    // Async (and the app handle injected by Tauri) so the blocking dialog never runs on the main thread.
+    use tauri_plugin_dialog::DialogExt;
+    let Some(chosen) = app.dialog().file().add_filter("Fountain", &["fountain"]).blocking_pick_file() else {
+        return Ok(None);
+    };
+    let chosen = chosen.into_path().map_err(|e| FileError::new(ErrorKind::Io, e.to_string(), None))?;
+    let Some(path) = chosen.to_str() else {
+        return Err(FileError::new(ErrorKind::InvalidName, "the path is not valid Unicode", None));
+    };
+    fileio::grant_script(path).map(Some)
 }
 
 #[tauri::command]
-pub fn dialog_save_script(suggested_name: String) -> CmdResult<Option<String>> {
-    let _ = suggested_name;
-    Err(FileError::not_implemented("dialog_save_script"))
+pub async fn dialog_save_script(app: AppHandle, suggested_name: String) -> CmdResult<Option<String>> {
+    // The system save dialog with `suggested_name`, filtered to `.fountain`. Its own replace confirmation
+    // is the only one (US-010-AC5). `null` when cancelled; otherwise the chosen path is granted for this
+    // run, put at the top of the recent list, and returned canonical. Nothing is written here.
+    use tauri_plugin_dialog::DialogExt;
+    let Some(chosen) = app.dialog().file().set_file_name(suggested_name).add_filter("Fountain", &["fountain"]).blocking_save_file() else {
+        return Ok(None);
+    };
+    let chosen = chosen.into_path().map_err(|e| FileError::new(ErrorKind::Io, e.to_string(), None))?;
+    let Some(path) = chosen.to_str() else {
+        return Err(FileError::new(ErrorKind::InvalidName, "the path is not valid Unicode", None));
+    };
+    fileio::grant_script(path).map(Some)
 }
 
 #[tauri::command]
