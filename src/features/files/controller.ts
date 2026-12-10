@@ -11,6 +11,7 @@ import { createSaveScheduler, merge3 } from '../../core/sync';
 import { activeEditor, type ScriptEditor } from '../editor';
 import { createOutside, type Outside } from '../outside';
 import { applyOutside } from '../outside/apply';
+import { snapshotsFor } from '../outside/snapshots';
 import { schema } from '../editor/schema';
 import { blockLines } from '../filenotes/lines';
 import { template } from '../templates';
@@ -250,11 +251,17 @@ function createFiles(ctx: AppContext): Files {
     ctx.notices.dismissKey('files-missing');
     const disk = read(bytes);
     const theirs = isEncodingError(disk) ? null : write(disk);
-    const ours = write(modelOf(s));
     if (theirs === s.lastWritten) {
-      if (ours !== theirs) s.scheduler.changed();
+      if (write(modelOf(s)) !== theirs) s.scheduler.changed();
       return;
     }
+    // US-076-AC1: the previous version is stored before the reappeared file changes anything (S6).
+    if (theirs !== null && s.lastWritten !== null) {
+      await snapshotsFor(ctx)
+        .store(s.path, s.lastWritten)
+        .catch((e) => log.event({ type: 'error', area: 'snapshot', error: `${s.path}: ${message(e)}` }));
+    }
+    const ours = write(modelOf(s));
     const merged = theirs === null ? null : merge3(s.lastWritten ?? '', ours, theirs);
     if (!merged || merged.conflicts.length > 0) {
       s.held = true;

@@ -142,11 +142,12 @@ test('US-073-AC7: the app does not react to its own save', async () => {
   const v = editor().view;
   const doc = v.state.doc;
   const sel = v.state.selection;
+  const callsBefore = app.calls.length;
   // The native watcher reports the app's own write.
   await outsideWrite(app, saved);
   expect(v.state.doc).toBe(doc);
   expect(v.state.selection.eq(sel)).toBe(true);
-  expect(app.calls.filter((c) => c.op !== 'writeAtomic')).toEqual([]);
+  expect(app.calls.slice(callsBefore)).toEqual([]); // no snapshot, no recovery file, no write
   expect(await logText(app.platform)).not.toContain('outside_change_applied');
 });
 
