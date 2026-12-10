@@ -38,4 +38,16 @@ Uninstalling never touches your scripts. Page One runs no background service, he
 
 ## Folders
 
-Filled in by W-D.
+Page One keeps its own data in these per-user folders, never inside the app. To remove everything after uninstalling, delete them by hand. Your scripts are never stored here.
+
+**macOS**
+- Settings: `~/Library/Application Support/com.mdalfianahmad.pageone`
+- Snapshots: `~/Library/Application Support/com.mdalfianahmad.pageone/snapshots`
+- Log: `~/Library/Logs/com.mdalfianahmad.pageone`
+
+**Windows**
+- Settings: `%APPDATA%\com.mdalfianahmad.pageone`
+- Snapshots: `%APPDATA%\com.mdalfianahmad.pageone\snapshots`
+- Log: `%LOCALAPPDATA%\com.mdalfianahmad.pageone\logs`
+
+In Finder, use **Go → Go to Folder** and paste the path. In Windows, paste the path into the File Explorer address bar.
