@@ -44,3 +44,7 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 ## Owner decision · folders move to W-D (after second S2 BLOCKED)
 - US-004-AC3 and US-005-AC1 need the app to resolve its settings, snapshots, and log folders. That is native code, so both moved from S2 to W-D.
 - S2 writes `docs/INSTALL.md` with a `## Folders` placeholder. W-D resolves the folders in one `fileio` function, wires it through `src-tauri/src/commands.rs` (no signature change), fills that section, and tests the document against the function.
+
+## Owner decision · US-071-AC3 split (after W-D STOPPED)
+- US-071-AC3 needs both native and app code. W-D closes the native half: the `fileio` write error carries the operating system's text and the path, the file stays unchanged, and a retry succeeds.
+- S5 closes the app half: the document stays editable, a notice shows the error text and path, and saving retries every 10 seconds through the `clock` driver.
