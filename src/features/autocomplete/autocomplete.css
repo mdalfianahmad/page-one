@@ -1,0 +1,27 @@
+/* Autocomplete list (US-025): a popover under the cursor. DESIGN.md → tokens; popovers use --chrome. */
+.autocomplete-list {
+  position: fixed;
+  z-index: 20;
+  min-width: 160px;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  font-family: 'Courier Prime', monospace;
+  font-size: 13px;
+  color: var(--text);
+}
+.autocomplete-list [role='option'] {
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.autocomplete-list [role='option'][aria-selected='true'] {
+  background: var(--soft);
+  color: var(--accent);
+}

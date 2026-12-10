@@ -1,6 +1,9 @@
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor, type ScriptEditor } from '../../features/editor';
+import { attachAutocomplete } from '../../features/autocomplete';
+import { attachFind, FindBar, type FindController } from '../../features/find';
+import { attachNavigator, Navigator, type NavigatorStore } from '../../features/navigator';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
 import './script.css';
 
@@ -24,13 +27,26 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
   const position = useRef<HTMLSpanElement>(null);
   const paper = useRef<HTMLSpanElement>(null);
   const fake = ctx.platform.kind === 'fake';
+  const [find, setFind] = useState<FindController | null>(null);
+  const [navigator, setNavigator] = useState<NavigatorStore | null>(null);
+  const [navOpen, setNavOpen] = useState(false);
   const zoom = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get<number>(ZOOM_SETTING));
   useEffect(() => {
     const editor = createScriptEditor(mount.current!, { toolbar: toolbar.current!, hints: hints.current! });
     const pages = attachPages(editor, ctx, (s) => showStatus(position.current, paper.current, s));
+    const detachAutocomplete = attachAutocomplete(editor.view, { layout: () => pages.pagination().result });
+    const findController = attachFind(editor.view);
+    setFind(findController);
+    const navigatorStore = attachNavigator(editor, { layout: () => pages.pagination().result });
+    setNavigator(navigatorStore);
     if (fake) window.__pageOneEditor = editor;
     return () => {
       if (window.__pageOneEditor === editor) delete window.__pageOneEditor;
+      setNavigator(null);
+      navigatorStore.destroy();
+      setFind(null);
+      findController.destroy();
+      detachAutocomplete();
       pages.destroy();
       editor.destroy();
     };
@@ -41,7 +57,24 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
     <section className="view view-script" aria-label="Script">
       <h1 className="visually-hidden">Script</h1>
       <div className="script-toolbar" role="toolbar" aria-label="Formatting">
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-label="Show scenes"
+          aria-expanded={navOpen}
+          aria-controls="scene-navigator"
+          onClick={() => setNavOpen((o) => !o)}
+        >
+          Scenes
+        </button>
         <div className="script-format" ref={toolbar} />
+        <button type="button" className="find-button" onClick={() => find?.open()}>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          Find
+        </button>
         <label className="zoom-control">
           <span className="visually-hidden">Zoom</span>
           <select
@@ -55,12 +88,16 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
           </select>
         </label>
       </div>
-      <div className="script-scroll">
-        <div className="page script-page" style={frameStyle} ref={mount} />
-        {fake && (
-          // Test probe kept for the shell's notice test (US-094-AC1); never shown with the real drivers.
-          <textarea className="probe-editor" data-testid="probe-editor" aria-label="Test probe" spellCheck={false} />
-        )}
+      <FindBar find={find} />
+      <div className="script-body">
+        <Navigator store={navigator} open={navOpen} onClose={() => setNavOpen(false)} />
+        <div className="script-scroll">
+          <div className="page script-page" style={frameStyle} ref={mount} />
+          {fake && (
+            // Test probe kept for the shell's notice test (US-094-AC1); never shown with the real drivers.
+            <textarea className="probe-editor" data-testid="probe-editor" aria-label="Test probe" spellCheck={false} />
+          )}
+        </div>
       </div>
       <div className="script-status">
         <div className="page-position">

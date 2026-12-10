@@ -1,0 +1,94 @@
+/* Scene navigator (US-031). DESIGN.md → Script: 264px side panel on --panel; current scene on --soft with
+   an --accent number. DESIGN.md → Layout rules: below 1100px wide it collapses to a button. */
+.script-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.navigator {
+  flex: 0 0 264px;
+  width: 264px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 8px;
+}
+.nav-label,
+.nav-beat-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nav-count { font-size: 12px; color: var(--muted); }
+.nav-beats,
+.nav-scenes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nav-beat { padding: 0 8px; }
+.nav-beat-title { padding: 12px 8px 4px; }
+.nav-empty {
+  margin: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.nav-scene {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.nav-scene[aria-current='true'] { background: var(--soft); }
+.nav-number {
+  width: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.nav-scene[aria-current='true'] .nav-number { color: var(--accent); }
+.nav-text { flex: 1; min-width: 0; }
+.nav-heading { display: block; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
+.nav-summary { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.nav-page { font-size: 12px; color: var(--muted); }
+.nav-toggle {
+  display: none;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--chrome);
+  color: var(--text);
+  font-size: 13px;
+}
+@media (max-width: 1099.98px) {
+  .nav-toggle { display: inline-flex; align-items: center; }
+  .navigator { display: none; }
+  .navigator.navigator-open {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 15;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 18%);
+  }
+}
