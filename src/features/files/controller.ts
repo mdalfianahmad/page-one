@@ -49,6 +49,8 @@ export interface Files {
   openPath(path: string): Promise<void>;
   openRecent(path: string): Promise<void>;
   removeRecent(path: string): Promise<void>;
+  /** Saves now if anything is unsaved (Ctrl/Cmd+S). Shows nothing. */
+  saveNow(): Promise<void>;
   /** Scrolls the editor to the line of a file note and puts the cursor there. */
   reveal(note: FileNote): void;
   /** Hands the open script to the editor now on screen (a no-op for the editor it already has). */
@@ -245,7 +247,12 @@ function createFiles(ctx: AppContext): Files {
     v.focus();
   }
 
+  async function saveNow() {
+    await finishPending();
+  }
+
   return {
+    saveNow,
     reveal,
     state: () => state,
     subscribe(listener) {
@@ -260,6 +267,16 @@ function createFiles(ctx: AppContext): Files {
       if (started) return;
       started = true;
       ctx.platform.window.onFileDrop((path) => void openPath(path));
+      // Closing or quitting completes the pending save first; there is no "save changes?" prompt.
+      ctx.lifecycle.registerBeforeQuit('save script', async () => {
+        if (session) await session.scheduler.flush();
+      });
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          void saveNow();
+        }
+      });
       void ctx.platform.window.launchArgs().then((a) => (a.scriptPath ? openPath(a.scriptPath) : undefined));
     },
     async openDialog() {
