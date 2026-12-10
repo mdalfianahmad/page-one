@@ -1,0 +1,115 @@
+/* Script view: DESIGN.md → Script; columns from PRD → Page layout (one character = 9.6px). */
+.view-script {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+}
+.script-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+}
+.element-bar,
+.emphasis-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.toolbar-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line);
+}
+.el-button,
+.mark-button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--muted);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.el-button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.mark-button {
+  width: 32px;
+  padding: 0;
+  color: var(--text);
+}
+.mark-bold { font-weight: 700; }
+.mark-italic { font-style: italic; }
+.mark-underline { text-decoration: underline; }
+.script-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+  background: var(--bg);
+}
+.script-page .script-editor {
+  min-height: 864px;
+  outline: none;
+  color: var(--ink);
+  font-family: 'Courier Prime', monospace;
+  font-size: 16px;
+  line-height: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.script-editor .el {
+  margin: 16px 0 0;
+  width: 576px;
+  min-height: 16px;
+}
+.script-editor > :first-child { margin-top: 0; }
+.script-editor .el-scene_heading,
+.script-editor .el-shot,
+.script-editor .el-character,
+.script-editor .el-transition {
+  text-transform: uppercase;
+}
+.script-editor .el-scene_heading { background: var(--slug); }
+.script-editor .el-character { margin-left: 192px; width: 384px; }
+.script-editor .el-dialog { margin-top: 0; margin-left: 96px; width: 336px; }
+.script-editor .el-parenthetical { margin-top: 0; margin-left: 144px; width: 288px; }
+.script-editor .el-transition { text-align: right; }
+.script-editor .opaque {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 12px;
+}
+.key-hints {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding: 4px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--chrome);
+  border-top: 1px solid var(--line);
+}
+.key-hints kbd {
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.view-script .probe-editor {
+  display: block;
+  width: 816px;
+  min-height: 32px;
+  margin: 16px auto 0;
+}
