@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import type { AppContext } from '../../app/types';
 import { filesFor, type RecentEntry } from '../../features/files/controller';
 import { fileName, folderOf } from '../../features/files/paths';
+import { TEMPLATES } from '../../features/templates';
 
 export function StartScreen({ ctx }: { ctx: AppContext }) {
   const files = filesFor(ctx);
   const [recent, setRecent] = useState<RecentEntry[]>([]);
+  const [asking, setAsking] = useState(false);
+  const [source, setSource] = useState('free');
   useEffect(() => {
     let live = true;
     void files.recent().then((r) => live && setRecent(r));
@@ -19,9 +22,24 @@ export function StartScreen({ ctx }: { ctx: AppContext }) {
           <h1 className="start-name">Page One</h1>
         </div>
         <div className="start-actions">
-          <button type="button" className="primary">New script</button>
+          <button type="button" className="primary" aria-expanded={asking} onClick={() => setAsking(true)}>
+            New script
+          </button>
           <button type="button">Open</button>
         </div>
+        {asking && (
+          <form className="start-form" aria-label="New script" onSubmit={(e) => (e.preventDefault(), void files.newScript(source))}>
+            <fieldset>
+              <legend className="section-label">Beats</legend>
+              {TEMPLATES.map((t) => (
+                <label key={t.id}>
+                  <input type="radio" name="beat-source" value={t.id} checked={source === t.id} onChange={() => setSource(t.id)} /> {t.label}
+                </label>
+              ))}
+            </fieldset>
+            <button type="submit" className="primary">Choose name and folder</button>
+          </form>
+        )}
         <h2 className="section-label" id="recent-label">Recent</h2>
         <ul className="recent-list" aria-label="Recent scripts">
           {recent.map((r) => (
