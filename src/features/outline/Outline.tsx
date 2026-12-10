@@ -4,15 +4,16 @@ import { useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
 import { TEMPLATES } from '../templates';
-import type { OutlineActions } from './actions';
+import { outlineActions, type OutlineActions } from './actions';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
+const NO_ACTIONS = outlineActions(() => null);
 const noStore = { subscribe: () => () => {}, snapshot: () => EMPTY_OUTLINE };
 
 export interface OutlineProps {
   store: OutlineStore | null;
-  actions: OutlineActions;
+  actions: OutlineActions | null;
 }
 
 function SceneCard({ scene }: { scene: SceneInfo }) {
@@ -112,8 +113,9 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
   );
 }
 
-export function Outline({ store, actions }: OutlineProps) {
+export function Outline({ store, actions: bound }: OutlineProps) {
   const s = store ?? noStore;
+  const actions = bound ?? NO_ACTIONS;
   const snap = useSyncExternalStore(s.subscribe, s.snapshot);
   return (
     <div className="outline-scroll">
