@@ -200,3 +200,6 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
   2. US-061-AC2: the settings store throws on unregistered keys, so the panel's collapsed state and height need a setting file. Needs: `src/settings/scratchpad.ts` in "Creates".
   3. US-064-AC1: no settings screen or theme control exists, and the theme must be applied at launch on every view (start screen included). Needs: `src/startup/theme.ts` and `src/commands/theme*.ts` in "Creates" (a View menu choice), or `src/app/App.tsx` in "May edit" for the top-bar theme button.
 - Nothing else is blocked: US-061-AC1/AC3, US-062, US-063, US-064-AC2 fit the scope (focus hides `.topbar`/`.statusbar` from `src/features/focus` CSS; Focus button mounted in `src/views/script`).
+## Owner decision · S11 scope (after S11 BLOCKED)
+- US-060 is built in the existing `src/views/title/**` view (S0's empty Title Page). Adding a second view with the same id would break startup.
+- S11 creates `src/settings/scratchpad.ts` (US-061-AC2), plus `src/startup/theme.ts` and `src/commands/theme*.ts` (US-064-AC1), through the registries. `src/app/App.tsx` stays untouched.
