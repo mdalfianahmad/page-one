@@ -122,3 +122,6 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - Smallest brief change: allow `dialog_open_script`/`dialog_save_script` to be `async` with an injected `app: AppHandle` (IPC arguments unchanged), and allow S5 to change only the regex at `tests/config/tauri-config.test.ts:106` to accept `pub (async )?fn`.
 - Also unassigned, needed by US-011-AC1 in the built app: the native `app://file-drop` event (lib.rs) and granting the launch-argument script (`app_launch_args` or lib.rs). App code handles both and is tested on fakes; natively nothing emits or grants them yet.
 - Gate evidence so far: typecheck and lint clean; unit 304/305 (the S1 config test above); Chromium e2e 52/52; cargo fileio+launch 34 passed; coverage 153/283, no S5 criterion uncovered. WebKit, the built app, and appearance not verified.
+## Owner decision · S5 native wiring (after second S5 STOPPED)
+- The dialog commands run off the main thread and need an `AppHandle`, so `dialog_open_script` and `dialog_save_script` may become `pub async fn` with an injected `AppHandle`. IPC arguments are unchanged, and the S1 config test's pattern accepts `pub (async )?fn`.
+- No session owned the native `app://file-drop` event or the launch-argument grant. S5 now wires both in `src-tauri/src/lib.rs`, because US-011-AC1 needs them in the built app.
