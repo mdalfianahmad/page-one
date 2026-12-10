@@ -1,0 +1,14 @@
+{
+  "case": "builder-short-a4",
+  "paper": "a4",
+  "pageCount": 6,
+  "firstLines": [
+    "INT. PLACE 1 - NIGHT",
+    "JO (CONT'D)",
+    "INT. PLACE 5 - DAY",
+    "CLOSE ON LIGHT ECHO RAIN G",
+    "CLOSE ON LIGHT ECHO RAIN GLASS N",
+    "EXT. PLACE 12 - DAY"
+  ],
+  "sha256": "9848c531edf638e2bba9d82a59d39b044befb3496bf26210fa2137507ed1f2ad"
+}

@@ -1,0 +1,14 @@
+{
+  "case": "builder-short-letter",
+  "paper": "letter",
+  "pageCount": 6,
+  "firstLines": [
+    "INT. PLACE 1 - NIGHT",
+    "JO (CONT'D)",
+    "INT. PLACE 5 - DAY",
+    "CLOSE ON NEON QUIET DOOR STREETS",
+    "light echo rain glass night diner coffee neon quiet door",
+    "MAYA"
+  ],
+  "sha256": "2eaec6742fd81afb11897c6afa5e43a05f8bddef896c71238327f1fca03caa43"
+}
