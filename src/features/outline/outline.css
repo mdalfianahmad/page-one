@@ -1,0 +1,268 @@
+/* Outline: DESIGN.md section 4 (Outline) and section 5 (status chips); design/Cards.dc.html. */
+.view-outline {
+  height: 100%;
+  padding: 0;
+}
+.outline-scroll {
+  height: 100%;
+  overflow: auto;
+  padding: 28px 32px 40px;
+}
+.outline-content {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.outline-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.outline-head .view-title {
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.outline-intro {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--muted);
+}
+.outline-count {
+  color: var(--text);
+  font-weight: 600;
+}
+.outline-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.outline-controls button,
+.beat-actions button,
+.add-beats button {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--chrome);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.beat-actions button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.beat-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.outline-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.beat-column {
+  flex: 1 1 260px;
+  max-width: 300px;
+  min-width: 0;
+}
+.beat-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.beat-title {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.beat-description,
+.card-summary {
+  display: block;
+  width: 100%;
+  margin: 6px 0 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 4px;
+  background: transparent;
+  resize: vertical;
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--text);
+}
+.beat-title:hover,
+.beat-description:hover,
+.card-summary:hover,
+.beat-title:focus,
+.beat-description:focus,
+.card-summary:focus {
+  border-color: var(--line);
+  background: var(--chrome);
+}
+.beat-meta {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  color: var(--text);
+}
+.status-no_scenes {
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+}
+.status-done {
+  border-color: transparent;
+  background: var(--soft);
+  color: var(--accent);
+}
+.status-done::before {
+  content: '\2713';
+}
+.beat-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.beat-actions {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.card-grid {
+  flex: 999 1 320px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  align-content: start;
+}
+.scene-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 132px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--page);
+  border: 1px solid var(--line);
+}
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.card-number {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #64748b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.card-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: 'Courier Prime', monospace;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.card-summary {
+  margin: 0;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.card-summary::placeholder {
+  color: var(--muted);
+}
+.card-foot {
+  margin-top: auto;
+  display: flex;
+  justify-content: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+}
+.beat-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  min-height: 84px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  border: 1px dashed var(--muted);
+  font-size: 14px;
+  color: var(--muted);
+}
+.beat-empty .primary {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 0;
+  background: var(--accent);
+  color: var(--on);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.add-beats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}

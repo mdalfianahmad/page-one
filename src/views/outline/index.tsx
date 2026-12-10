@@ -1,9 +1,51 @@
-import type { ViewDef } from '../../app/types';
+// The Outline view. It edits the open script through a script editor of its own, which the files
+// controller hands the open script to, exactly as it does for the Script view: one document, one
+// undo history, and no copy of scenes or beats here. The editor itself is not shown.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { AppContext, ViewDef } from '../../app/types';
+import { createScriptEditor } from '../../features/editor';
+import { filesFor } from '../../features/files/controller';
+import { attachOutline, Outline, outlineActions, writeThisBeat, type OutlineActions, type OutlineStore } from '../../features/outline';
+import { isPaper, PAPER_SETTING } from '../../features/pages';
 
-function OutlineView() {
+function OutlineView({ ctx }: { ctx: AppContext }) {
+  const mount = useRef<HTMLDivElement>(null);
+  const files = filesFor(ctx);
+  const open = useSyncExternalStore(files.subscribe, () => files.state().path !== null);
+  const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions } | null>(null);
+  useEffect(() => {
+    const chrome = { toolbar: document.createElement('div'), hints: document.createElement('div') };
+    const editor = createScriptEditor(mount.current!, chrome);
+    const paper = () => {
+      const d = ctx.settings.get(PAPER_SETTING);
+      return isPaper(d) ? d : 'letter';
+    };
+    const outlineStore = attachOutline(editor, { paper });
+    const actions = outlineActions(() => editor.view, (beatId) => writeThisBeat(ctx, beatId));
+    filesFor(ctx).attach(editor);
+    setBound({ store: outlineStore, actions });
+    // US-051-AC5: undo and redo of the script's one history, unless a text field has the keys.
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (t && (t.closest('input, textarea, select, [contenteditable="true"]') !== null))) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) actions.undo();
+      else if ((key === 'z' && e.shiftKey) || key === 'y') actions.redo();
+      else return;
+      e.preventDefault();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      setBound(null);
+      outlineStore.destroy();
+      editor.destroy();
+    };
+  }, [ctx]);
   return (
     <section className="view view-outline" aria-label="Outline">
-      <h1 className="view-title">Outline</h1>
+      <Outline store={open ? (bound?.store ?? null) : null} actions={open ? (bound?.actions ?? null) : null} />
+      <div className="outline-editor" ref={mount} hidden aria-hidden="true" />
     </section>
   );
 }
