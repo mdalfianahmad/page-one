@@ -1,0 +1,10 @@
+/* Scene moves: drag affordance and the card's Move menu. */
+.scene-card[draggable='true'] { cursor: grab; }
+.move-menu { position: relative; }
+.move-button { height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--chrome); color: var(--text); font-size: 12px; }
+.move-list { position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 5; min-width: 220px; max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; background: var(--chrome); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 4px 16px rgba(16, 24, 40, 0.12); }
+.move-list button { text-align: left; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: 13px; }
+.move-list button:hover:not(:disabled), .move-list button:focus-visible { background: var(--soft); color: var(--accent); }
+.move-list button:disabled { color: var(--muted); }
+.move-group-label { padding: 6px 10px 2px; border-top: 1px solid var(--line); margin-top: 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.move-beats { display: flex; flex-direction: column; }

@@ -1,0 +1,29 @@
+/* Storylines: colour swatches (always beside the name), the card picker, and the Storylines panel. */
+.storyline-c1 { --sl: #0F766E; --sl-on: #FFFFFF; }
+.storyline-c2 { --sl: #B7791F; --sl-on: #1B1F26; }
+.storyline-c3, .storyline-none { --sl: #64748B; --sl-on: #FFFFFF; }
+.storyline-c4 { --sl: #9F3A52; --sl-on: #FFFFFF; }
+.storyline-c5 { --sl: #4D7C3A; --sl-on: #FFFFFF; }
+.storyline-c6 { --sl: #8A5A2B; --sl-on: #FFFFFF; }
+:root[data-theme='dark'] .storyline-c1 { --sl: #0F766E; --sl-on: #FFFFFF; }
+:root[data-theme='dark'] .storyline-c2 { --sl: #F2A93B; --sl-on: #1B1F26; }
+:root[data-theme='dark'] .storyline-c3, :root[data-theme='dark'] .storyline-none { --sl: #64748B; --sl-on: #FFFFFF; }
+:root[data-theme='dark'] .storyline-c4 { --sl: #C04D69; --sl-on: #FFFFFF; }
+:root[data-theme='dark'] .storyline-c5 { --sl: #4D7C3A; --sl-on: #FFFFFF; }
+:root[data-theme='dark'] .storyline-c6 { --sl: #9C6530; --sl-on: #FFFFFF; }
+
+.storyline-swatch { display: inline-block; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--sl); }
+.storyline-pick { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); }
+.storyline-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The native picker sits over the label, so the label is what shows and the picker is what is clicked or focused. */
+.storyline-select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 12px; }
+.storyline-pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.storyline-new { height: 24px; min-width: 0; width: 140px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--page); color: var(--text); font-size: 12px; }
+
+.storylines { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.storylines h2 { margin: 0; }
+.storylines-empty { margin: 0; font-size: 12px; color: var(--muted); }
+.storyline-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.storyline-item { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 6px 0 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--chrome); }
+.storyline-name { width: 12ch; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 13px; }
+.storyline-item button { height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; }

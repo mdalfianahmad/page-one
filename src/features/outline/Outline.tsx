@@ -1,8 +1,12 @@
 // The Outline view's content: the empty-beat count, one row per beat with its status, and the beat's
 // scenes as cards. It renders the store's snapshot; every edit goes to the script's editor.
-import { useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
+import { Fragment, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
+import { ActInsert, ActRow, ActToggle, type ActActions, type ActInfo, type ActsStore } from '../acts';
+import { cardDrag, MoveMenu, rowDrop, type MoveActions } from '../outline-moves';
+import { NO_STORYLINE_ACTIONS, StorylineLabel, storylineNames, Storylines, type StorylineActions } from '../storylines';
+import { StoryShape } from '../storyshape';
 import { TEMPLATES } from '../templates';
 import { outlineActions, type OutlineActions } from './actions';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
@@ -10,15 +14,34 @@ import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
 const NO_ACTIONS = outlineActions(() => null);
 const noStore = { subscribe: () => () => {}, snapshot: () => EMPTY_OUTLINE };
+const NO_MOVES: MoveActions = { moveScene: () => {}, step: () => {} };
 
 export interface OutlineProps {
   store: OutlineStore | null;
   actions: OutlineActions | null;
+  /** S10 mount point: scene moves (drag and the Move menu). */
+  moves?: MoveActions | null;
+  /** S10 mount point: storylines. */
+  storylines?: StorylineActions | null;
+  /** S10 mount point: act breaks. */
+  acts?: { store: ActsStore; actions: ActActions } | null;
 }
 
-function SceneCard({ scene, actions }: { scene: SceneInfo; actions: OutlineActions }) {
+const NO_ACTS: ActInfo[] = [];
+const noActs = { subscribe: () => () => {}, snapshot: () => NO_ACTS };
+
+/** S10: what the cards need besides their scene (moves, storylines). */
+interface CardExtras {
+  moves: MoveActions;
+  rows: OutlineRow[];
+  storylines: StorylineActions;
+  names: string[];
+}
+
+function SceneCard({ scene, actions, extras }: { scene: SceneInfo; actions: OutlineActions; extras: CardExtras }) {
+  const { moves, rows } = extras;
   return (
-    <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`}>
+    <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`} {...cardDrag(scene.id, moves.moveScene)}>
       <div className="card-top">
         <span className="card-number">{scene.number}</span>
         <span className="card-heading">{scene.heading}</span>
@@ -32,7 +55,9 @@ function SceneCard({ scene, actions }: { scene: SceneInfo; actions: OutlineActio
         onCommit={(v) => actions.setSummary(scene.id, v)}
       />
       <div className="card-foot">
+        <StorylineLabel sceneId={scene.id} number={scene.number} storyline={scene.storyline} names={extras.names} storylines={extras.storylines} />
         <span className="card-length">{`${formatEighths(scene.eighths)} pages`}</span>
+        <MoveMenu sceneId={scene.id} number={scene.number} rows={rows} moves={moves} />
       </div>
     </article>
   );
@@ -66,7 +91,8 @@ function Field(props: { className: string; label: string; value: string; placeho
   return props.multiline ? <textarea key={props.value} rows={2} {...common} /> : <input key={props.value} type="text" {...common} />;
 }
 
-function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: OutlineActions; first: boolean; last: boolean }) {
+function BeatRow(props: { row: OutlineRow; actions: OutlineActions; extras: CardExtras; first: boolean; last: boolean }) {
+  const { row, actions, extras, first, last } = props;
   const b = row.beat;
   const label = b ? `Beat ${b.number}` : 'Unassigned';
   return (
@@ -119,9 +145,9 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
           <div className="beat-label section-label">Unassigned</div>
         )}
       </div>
-      <div className="card-grid">
+      <div className="card-grid" {...rowDrop(b?.id ?? null, extras.moves.moveScene)}>
         {row.scenes.map((s) => (
-          <SceneCard key={s.id} scene={s} actions={actions} />
+          <SceneCard key={s.id} scene={s} actions={actions} extras={extras} />
         ))}
         {b && row.scenes.length === 0 && (
           <div className="beat-empty">
@@ -136,10 +162,34 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
   );
 }
 
-export function Outline({ store, actions: bound }: OutlineProps) {
+export function Outline({ store, actions: bound, moves, storylines, acts }: OutlineProps) {
   const s = store ?? noStore;
   const actions = bound ?? NO_ACTIONS;
   const snap = useSyncExternalStore(s.subscribe, s.snapshot);
+  const [actsOn, setActsOn] = useState(false);
+  const actStore = acts?.store ?? noActs;
+  const actList = useSyncExternalStore(actStore.subscribe, actStore.snapshot);
+  // US-059: off for a script without acts until the writer turns them on; a script with acts opens
+  // with them on (AC4), and they stay on while it has any.
+  const actsShown = actsOn || actList.length > 0;
+  // Removing an act keeps act breaks on, even when it was the last one.
+  const actActions: ActActions | null = acts
+    ? {
+        ...acts.actions,
+        remove(id) {
+          setActsOn(true);
+          acts.actions.remove(id);
+        },
+      }
+    : null;
+  const actRows = (beforeBeat: string | null) =>
+    actsShown && actActions ? actList.filter((a) => a.beforeBeat === beforeBeat).map((a) => <ActRow key={a.id} act={a} acts={actActions} />) : null;
+  const extras: CardExtras = {
+    moves: moves ?? NO_MOVES,
+    rows: snap.rows,
+    storylines: storylines ?? NO_STORYLINE_ACTIONS,
+    names: storylineNames(snap.rows.flatMap((r) => r.scenes).sort((a, b) => a.number - b.number)),
+  };
   return (
     <div className="outline-scroll">
       <div className="outline-content">
@@ -156,6 +206,7 @@ export function Outline({ store, actions: bound }: OutlineProps) {
               <button type="button" aria-label="Add beat at the end" onClick={() => actions.insertBeat(null)}>
                 + Beat
               </button>
+              <ActToggle on={actsShown} locked={actList.length > 0} onChange={setActsOn} />
             </div>
           )}
           {snap.beatCount === 0 && store && (
@@ -169,16 +220,17 @@ export function Outline({ store, actions: bound }: OutlineProps) {
             </fieldset>
           )}
         </div>
+        {store && <StoryShape rows={snap.rows} names={extras.names} />}
+        {store && <Storylines names={extras.names} storylines={extras.storylines} />}
         <div className="outline-rows">
           {snap.rows.map((r) => (
-            <BeatRow
-              key={r.beat?.id ?? 'unassigned'}
-              row={r}
-              actions={actions}
-              first={r.beat?.number === 1}
-              last={r.beat?.number === snap.beatCount}
-            />
+            <Fragment key={r.beat?.id ?? 'unassigned'}>
+              {r.beat && actRows(r.beat.id)}
+              {r.beat && r.beat.number > 1 && actsShown && acts && <ActInsert beatId={r.beat.id} position={r.beat.number} acts={acts.actions} />}
+              <BeatRow row={r} actions={actions} extras={extras} first={r.beat?.number === 1} last={r.beat?.number === snap.beatCount} />
+            </Fragment>
           ))}
+          {actRows(null)}
         </div>
       </div>
     </div>
