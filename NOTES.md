@@ -48,3 +48,6 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 ## Owner decision · US-071-AC3 split (after W-D STOPPED)
 - US-071-AC3 needs both native and app code. W-D closes the native half: the `fileio` write error carries the operating system's text and the path, the file stays unchanged, and a retry succeeds.
 - S5 closes the app half: the document stays editable, a notice shows the error text and path, and saving retries every 10 seconds through the `clock` driver.
+
+## S3 · Core integration
+Plan (written before code): US-096-AC1..AC8 (`src/core/derive/index.ts`; tests `tests/core/derive/derive.test.ts`, source scan `tests/core/derive/scan.test.ts`), then US-040-AC4 and US-041-AC4 (fixture goldens `tests/golden/fixtures/*.json`; Node tests `tests/core/integration/fixtures.test.ts`; self-test check `src/selftest/checks/core.ts`; browser tests through that check in `tests/e2e/core-integration.spec.ts`), then the `test:all` script, NOTES.md merge of `notes/*`, LEDGER.md regeneration.
