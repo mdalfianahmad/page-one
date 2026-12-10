@@ -103,7 +103,7 @@ test('config: every native command in CONTRACTS.md is defined and registered', (
   const commands = read('src-tauri/src/commands.rs');
   const lib = read('src-tauri/src/lib.rs');
   for (const n of names) {
-    expect(commands, n).toMatch(new RegExp(`#\\[tauri::command\\]\\npub fn ${n}\\(`));
+    expect(commands, n).toMatch(new RegExp(`#\\[tauri::command\\]\\npub (async )?fn ${n}\\(`));
     expect(lib, n).toContain(`commands::${n},`);
   }
 });
