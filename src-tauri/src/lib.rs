@@ -3,14 +3,49 @@
 
 mod commands;
 
+use std::path::PathBuf;
 use std::time::Duration;
+
+use serde::Serialize;
+use tauri::{AppHandle, DragDropEvent, Emitter, Manager, WindowEvent};
 
 /// Launch arguments parsed once at startup and handed to the webview by `app_launch_args`.
 pub struct Launch(pub launch::LaunchArgs);
 
+/// Payload of the `app://file-drop` event (CONTRACTS.md, Events).
+#[derive(Clone, Serialize)]
+struct FileDrop {
+    path: String,
+}
+
+/// Grants the launch-argument script for this run (and puts it at the top of the recent list), replacing
+/// it with its canonical path. A refused grant (say, a missing file) keeps the argument as given, so the
+/// webview's open reports it instead of the app failing to start.
+fn grant_launch_script(parsed: &mut launch::LaunchArgs) {
+    if let Some(given) = parsed.script_path.as_deref() {
+        if let Ok(canonical) = fileio::grant_script(given) {
+            parsed.script_path = Some(canonical);
+        }
+    }
+}
+
+/// A file dropped on the window, or handed over by the operating system while running: each `.fountain`
+/// file is granted, then announced to the webview as `app://file-drop {path}`. Anything else is ignored.
+fn on_drop(app: &AppHandle, paths: &[PathBuf]) {
+    for p in paths {
+        if p.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("fountain")) != Some(true) {
+            continue;
+        }
+        let Some(given) = p.to_str() else { continue };
+        if let Ok(path) = fileio::grant_script(given) {
+            let _ = app.emit("app://file-drop", FileDrop { path });
+        }
+    }
+}
+
 pub fn run() {
     let argv: Vec<String> = std::env::args().collect();
-    let parsed = match launch::parse_args(&argv) {
+    let mut parsed = match launch::parse_args(&argv) {
         Ok(parsed) => parsed,
         Err(message) => {
             eprintln!("page-one: {message}");
@@ -18,6 +53,7 @@ pub fn run() {
         }
     };
     let self_test = parsed.self_test.clone();
+    grant_launch_script(&mut parsed);
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -34,6 +70,11 @@ pub fn run() {
                 });
             }
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+                on_drop(window.app_handle(), paths);
+            }
         })
         .invoke_handler(tauri::generate_handler![
             commands::fileio_read,
@@ -65,6 +106,15 @@ pub fn run() {
             commands::app_exit,
             commands::selftest_finish,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Page One");
+        .build(tauri::generate_context!())
+        .expect("error while running Page One")
+        .run(|app, event| {
+            // macOS hands a file over by event ("Open With", or a double-click while running), not by argument.
+            #[cfg(any(target_os = "macos", target_os = "ios"))]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                let paths: Vec<PathBuf> = urls.iter().filter_map(|u| u.to_file_path().ok()).collect();
+                on_drop(app, &paths);
+            }
+            let _ = (app, event);
+        });
 }

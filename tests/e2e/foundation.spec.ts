@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import type {} from '../../src/app/boot'; // declares window.__pageOne
+import { open as openScript } from './editor/support';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -8,6 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('US-094-AC1: typing continues into the editor while a notice appears', async ({ page }) => {
+  await openScript(page); // the editor is shown once a script is open (the start screen comes first, US-003-AC1)
   const editor = page.getByTestId('probe-editor');
   await editor.click();
   await page.keyboard.type('FADE IN');
