@@ -1,8 +1,8 @@
 # Build ledger
 
-Regenerated from `python3 scripts/coverage_check.py PRD.md tests src src-tauri` by S0, S3, and S13, and whenever the owner asks "are we done?". Never maintained by hand.
+Regenerated from `python3 scripts/coverage_check.py PRD.md tests src src-tauri` by S0, S3, and LEDGER, and whenever the owner asks "are we done?". Never maintained by hand.
 
-Checksum after S3: 96/283 automated criteria covered, 187 uncovered. 21 manual checks tracked in `MANUAL.md`.
+Checksum after S13 (LEDGER: final, on `main` at e7b40c9): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
 
 ## Covered
 - `US-093-AC1` → `tests/platform/log.test.ts:30`
@@ -12,7 +12,7 @@ Checksum after S3: 96/283 automated criteria covered, 187 uncovered. 21 manual c
 - `US-094-AC1` → `tests/ui/notices.test.tsx:21`
 - `US-094-AC2` → `tests/ui/notices.test.tsx:36`
 - `US-094-AC3` → `tests/ui/notices.test.tsx:53`
-- `US-094-AC4` → `tests/e2e/foundation.spec.ts:25`
+- `US-094-AC4` → `tests/e2e/foundation.spec.ts:27`
 - `US-095-AC1` → `tests/config/tauri-entry.test.ts:2`
 - `US-095-AC2` → `tests/config/selftest-verify.test.ts:25`
 - `US-095-AC3` → `tests/selftest/registry.test.ts:8`
@@ -85,9 +85,9 @@ Checksum after S3: 96/283 automated criteria covered, 187 uncovered. 21 manual c
 - `US-097-AC12` → `tests/core/sync/recovery.test.ts:5`
 - `US-071-AC1` → `src-tauri/crates/fileio/tests/saving.rs:16`
 - `US-071-AC2` → `src-tauri/crates/fileio/tests/forced_termination.rs:1`
-- `US-071-AC3` → `src-tauri/crates/fileio/tests/saving.rs:55`
+- `US-071-AC3` → `tests/features/files/failure.test.tsx:46`
 - `US-071-AC4` → `src-tauri/crates/fileio/tests/saving.rs:91`
-- `US-071-AC5` → `src-tauri/crates/fileio/tests/saving.rs:155`
+- `US-071-AC5` → `src-tauri/crates/fileio/tests/saving.rs:158`
 - `US-079-AC1` → `src-tauri/crates/fileio/src/recent.rs:4`
 - `US-079-AC2` → `src-tauri/crates/fileio/src/appdata.rs:3`
 - `US-079-AC3` → `src-tauri/crates/fileio/tests/config.rs:1`
@@ -100,56 +100,242 @@ Checksum after S3: 96/283 automated criteria covered, 187 uncovered. 21 manual c
 - `US-096-AC6` → `tests/core/derive/derive.test.ts:170`
 - `US-096-AC7` → `tests/core/derive/derive.test.ts:194`
 - `US-096-AC8` → `tests/core/derive/scan.test.ts:5`
+- `US-020-AC1` → `tests/features/editor/transitions.test.ts:20`
+- `US-020-AC2` → `tests/features/editor/transitions.test.ts:48`
+- `US-020-AC3` → `tests/features/editor/transitions.test.ts:62`
+- `US-020-AC4` → `tests/e2e/editor/keys.spec.ts:20`
+- `US-021-AC1` → `tests/features/editor/element-bar.test.ts:9`
+- `US-021-AC2` → `tests/features/editor/element-bar.test.ts:19`
+- `US-021-AC3` → `tests/features/editor/element-bar.test.ts:31`
+- `US-021-AC4` → `tests/e2e/editor/chrome.spec.ts:41`
+- `US-022-AC1` → `tests/features/editor/hints.test.ts:9`
+- `US-022-AC2` → `tests/features/editor/hints.test.ts:15`
+- `US-023-AC1` → `tests/features/editor/upper-case.test.ts:16`
+- `US-023-AC2` → `tests/features/editor/upper-case.test.ts:33`
+- `US-023-AC3` → `tests/features/editor/upper-case.test.ts:43`
+- `US-023-AC4` → `tests/features/editor/upper-case.test.ts:51`
+- `US-024-AC1` → `tests/features/editor/parenthetical.test.ts:7`
+- `US-024-AC2` → `tests/features/editor/parenthetical.test.ts:17`
+- `US-024-AC3` → `tests/features/editor/parenthetical.test.ts:26`
+- `US-026-AC1` → `tests/features/editor/emphasis.test.ts:14`
+- `US-026-AC2` → `tests/features/editor/emphasis.test.ts:39`
+- `US-026-AC3` → `tests/features/editor/emphasis.test.ts:57`
+- `US-027-AC1` → `tests/features/editor/undo.test.ts:8`
+- `US-027-AC2` → `tests/features/editor/undo.test.ts:8`
+- `US-027-AC3` → `tests/features/outside/us027.test.tsx:2`
+- `US-027-AC4` → `tests/features/outside/us027.test.tsx:10`
+- `US-027-AC5` → `tests/features/outline-moves/undo-outline.test.tsx:2`
+- `US-028-AC1` → `tests/features/editor/clipboard.test.ts:7`
+- `US-028-AC2` → `tests/features/editor/clipboard.test.ts:24`
+- `US-028-AC3` → `tests/features/editor/clipboard.test.ts:33`
+- `US-003-AC1` → `tests/features/files/start.test.tsx:10`
+- `US-003-AC2` → `tests/e2e/files/start.spec.ts:3`
+- `US-003-AC3` → `tests/features/files/start.test.tsx:30`
+- `US-010-AC1` → `tests/features/files/native-dialog.test.ts:50`
+- `US-010-AC2` → `tests/features/files/new.test.tsx:39`
+- `US-010-AC3` → `tests/features/files/new.test.tsx:54`
+- `US-010-AC4` → `tests/features/files/new.test.tsx:72`
+- `US-010-AC5` → `tests/features/files/native-dialog.test.ts:35`
+- `US-010-AC6` → `tests/features/files/new.test.tsx:90`
+- `US-011-AC1` → `tests/features/files/native-dialog.test.ts:21`
+- `US-011-AC2` → `tests/features/files/open.test.tsx:49`
+- `US-011-AC3` → `tests/features/files/open.test.tsx:65`
+- `US-011-AC4` → `tests/features/files/open.test.tsx:79`
+- `US-011-AC5` → `tests/features/files/open.test.tsx:92`
+- `US-012-AC1` → `tests/features/files/imperfect.test.tsx:35`
+- `US-012-AC2` → `tests/features/files/imperfect.test.tsx:42`
+- `US-012-AC3` → `tests/features/files/imperfect.test.tsx:51`
+- `US-012-AC4` → `tests/features/files/imperfect.test.tsx:69`
+- `US-012-AC5` → `tests/features/files/imperfect.test.tsx:80`
+- `US-012-AC6` → `tests/features/files/imperfect.test.tsx:102`
+- `US-013-AC1` → `tests/features/files/switch.test.tsx:20`
+- `US-013-AC2` → `tests/features/files/switch.test.tsx:41`
+- `US-013-AC3` → `tests/features/files/switch.test.tsx:51`
+- `US-070-AC1` → `tests/features/files/autosave.test.tsx:25`
+- `US-070-AC2` → `tests/features/files/autosave.test.tsx:38`
+- `US-070-AC3` → `tests/features/files/autosave.test.tsx:54`
+- `US-070-AC4` → `tests/features/files/autosave.test.tsx:76`
+- `US-078-AC1` → `tests/features/files/failure.test.tsx:74`
+- `US-078-AC2` → `tests/features/files/failure.test.tsx:99`
+- `US-078-AC3` → `tests/features/files/failure.test.tsx:135`
+- `US-078-AC4` → `tests/features/files/failure.test.tsx:69`
+- `US-007-AC1` → `tests/features/outside/us007.test.tsx:2`
+- `US-007-AC2` → `tests/features/files/failure.test.tsx:173`
 - `US-007-AC3` → `tests/config/release/bundle.test.ts:99`
+- `US-073-AC1` → `tests/features/outside/us073.test.tsx:28`
+- `US-073-AC2` → `tests/features/outside/us073.test.tsx:62`
+- `US-073-AC3` → `tests/e2e/outside/scroll.spec.ts:31`
+- `US-073-AC4` → `tests/features/outside/us073.test.tsx:82`
+- `US-073-AC5` → `tests/features/outside/us073.test.tsx:95`
+- `US-073-AC6` → `tests/features/outside/us073.test.tsx:123`
+- `US-073-AC7` → `tests/features/outside/us073.test.tsx:135`
+- `US-073-AC8` → `tests/features/outside/us073.test.tsx:154`
+- `US-074-AC1` → `tests/features/outside/us074.test.tsx:14`
+- `US-074-AC2` → `tests/features/outside/us074.test.tsx:30`
+- `US-074-AC3` → `tests/features/outside/us074.test.tsx:73`
+- `US-074-AC4` → `tests/features/outside/us074.test.tsx:87`
+- `US-075-AC1` → `tests/features/outside/us075.test.tsx:24`
+- `US-075-AC2` → `tests/features/outside/us075.test.tsx:30`
+- `US-076-AC1` → `tests/features/outside/us076.test.tsx:22`
+- `US-076-AC2` → `tests/features/outside/us076.test.tsx:43`
+- `US-076-AC3` → `tests/features/outside/us076.test.tsx:57`
+- `US-076-AC4` → `tests/features/outside/us076.test.tsx:67`
+- `US-076-AC5` → `tests/features/outside/us076.test.tsx:75`
+- `US-076-AC6` → `tests/features/outside/us076.test.tsx:88`
+- `US-076-AC7` → `tests/features/outside/us076.test.tsx:105`
+- `US-077-AC1` → `tests/features/outside/us077.test.tsx:24`
+- `US-077-AC2` → `tests/features/outside/us077.test.tsx:45`
+- `US-077-AC3` → `tests/features/outside/us077.test.tsx:85`
+- `US-077-AC4` → `tests/features/outside/us077.test.tsx:95`
+- `US-042-AC1` → `tests/features/pages/repagination.test.ts:33`
+- `US-042-AC2` → `tests/features/pages/breaks.test.ts:28`
+- `US-042-AC3` → `tests/features/pages/status.test.tsx:20`
+- `US-043-AC1` → `tests/features/pages/paper.test.tsx:46`
+- `US-043-AC2` → `tests/features/pages/paper.test.tsx:74`
+- `US-043-AC3` → `tests/features/pages/paper.test.tsx:94`
+- `US-030-AC1` → `tests/features/pages/zoom.test.tsx:29`
+- `US-030-AC2` → `tests/features/pages/zoom.test.tsx:54`
+- `US-030-AC3` → `tests/e2e/pages/pages.spec.ts:108`
+- `US-025-AC1` → `tests/features/autocomplete/autocomplete.test.tsx:27`
+- `US-025-AC2` → `tests/features/autocomplete/autocomplete.test.tsx:56`
+- `US-025-AC3` → `tests/features/autocomplete/autocomplete.test.tsx:63`
+- `US-025-AC4` → `tests/features/autocomplete/autocomplete.test.tsx:90`
+- `US-025-AC5` → `tests/features/autocomplete/autocomplete.test.tsx:102`
+- `US-025-AC6` → `tests/features/autocomplete/autocomplete.test.tsx:143`
+- `US-025-AC7` → `tests/features/autocomplete/autocomplete.test.tsx:172`
+- `US-029-AC1` → `tests/features/find/find.test.tsx:42`
+- `US-029-AC2` → `tests/features/find/find.test.tsx:84`
+- `US-029-AC3` → `tests/features/find/find.test.tsx:98`
+- `US-031-AC1` → `tests/features/navigator/navigator.test.tsx:36`
+- `US-031-AC2` → `tests/features/navigator/navigator.test.tsx:60`
+- `US-031-AC3` → `tests/features/navigator/navigator.test.tsx:75`
+- `US-031-AC4` → `tests/e2e/navigate/navigator.spec.ts:48`
+- `US-050-AC1` → `tests/features/outline/plan.test.tsx:9`
+- `US-050-AC2` → `tests/features/outline/plan.test.tsx:25`
+- `US-050-AC3` → `tests/features/outline/plan.test.tsx:30`
+- `US-050-AC4` → `tests/e2e/outline/outline.spec.ts:33`
+- `US-051-AC1` → `tests/features/outline/beats.test.tsx:18`
+- `US-051-AC2` → `tests/features/outline/beats.test.tsx:34`
+- `US-051-AC3` → `tests/features/outline/beats.test.tsx:45`
+- `US-051-AC4` → `tests/features/outline/beats.test.tsx:71`
+- `US-051-AC5` → `tests/features/outline/beats.test.tsx:86`
+- `US-052-AC1` → `tests/features/outline/done.test.tsx:14`
+- `US-052-AC2` → `tests/features/outline/done.test.tsx:28`
+- `US-052-AC3` → `tests/features/outline/done.test.tsx:44`
+- `US-053-AC1` → `tests/features/outline/write-beat.test.tsx:17`
+- `US-053-AC2` → `tests/features/outline/write-beat.test.tsx:32`
+- `US-053-AC3` → `tests/features/outline/write-beat.test.tsx:44`
+- `US-054-AC1` → `tests/features/outline/summary.test.tsx:13`
+- `US-054-AC2` → `tests/features/outline/summary.test.tsx:23`
+- `US-054-AC3` → `tests/features/outline/summary.test.tsx:31`
+- `US-056-AC1` → `tests/features/outline/unassigned.test.tsx:13`
+- `US-056-AC2` → `tests/features/outline/unassigned.test.tsx:21`
+- `US-056-AC3` → `tests/features/outline/unassigned.test.tsx:30`
+- `US-055-AC1` → `tests/features/outline-moves/drag.test.tsx:12`
+- `US-055-AC2` → `tests/features/outline-moves/drag.test.tsx:25`
+- `US-055-AC3` → `tests/features/outline-moves/menu.test.tsx:2`
+- `US-055-AC4` → `tests/features/outline-moves/undo.test.tsx:2`
+- `US-055-AC5` → `tests/features/outline-moves/preface.test.tsx:2`
+- `US-057-AC1` → `tests/features/storyshape/shape.test.tsx:14`
+- `US-057-AC2` → `tests/features/storyshape/shape.test.tsx:27`
+- `US-057-AC3` → `tests/features/storyshape/shape.test.tsx:51`
+- `US-057-AC4` → `tests/features/storyshape/shape.test.tsx:62`
+- `US-058-AC1` → `tests/features/storylines/manage.test.tsx:11`
+- `US-058-AC2` → `tests/features/storylines/assign.test.tsx:2`
+- `US-058-AC3` → `tests/features/storylines/rename.test.tsx:2`
+- `US-058-AC4` → `tests/features/storylines/rename.test.tsx:29`
+- `US-058-AC5` → `tests/features/storylines/colours.test.tsx:2`
+- `US-058-AC6` → `tests/features/storylines/reload.test.tsx:2`
+- `US-059-AC1` → `tests/features/acts/acts.test.tsx:15`
+- `US-059-AC2` → `tests/features/acts/acts.test.tsx:24`
+- `US-059-AC3` → `tests/features/acts/acts.test.tsx:43`
+- `US-059-AC4` → `tests/features/acts/acts.test.tsx:61`
+- `US-059-AC5` → `tests/features/acts/acts.test.tsx:81`
+- `US-060-AC1` → `tests/e2e/titlepage/titlepage.spec.ts:21`
+- `US-060-AC2` → `tests/e2e/titlepage/titlepage.spec.ts:62`
+- `US-060-AC3` → `tests/e2e/titlepage/titlepage.spec.ts:83`
+- `US-060-AC4` → `tests/e2e/titlepage/titlepage.spec.ts:105`
+- `US-060-AC5` → `tests/e2e/titlepage/titlepage.spec.ts:126`
+- `US-061-AC1` → `tests/features/scratchpad/save.test.tsx:2`
+- `US-061-AC2` → `tests/features/scratchpad/panel.test.tsx:2`
+- `US-061-AC3` → `tests/features/scratchpad/escape.test.tsx:2`
+- `US-061-AC4` → `tests/features/export/pdf-scratchpad.test.ts:6`
+- `US-062-AC1` → `tests/features/focus/enter.test.tsx:2`
+- `US-062-AC2` → `tests/e2e/titlepage/focus.spec.ts:7`
+- `US-062-AC3` → `tests/e2e/titlepage/focus.spec.ts:49`
+- `US-062-AC4` → `tests/features/focus/bar.test.tsx:2`
+- `US-063-AC1` → `tests/features/focus/exit.test.tsx:2`
+- `US-063-AC2` → `tests/e2e/titlepage/focus.spec.ts:64`
+- `US-063-AC3` → `tests/features/focus/relaunch.test.tsx:2`
+- `US-064-AC1` → `tests/features/theme/theme.test.tsx:2`
+- `US-064-AC2` → `tests/features/theme/contrast.test.ts:1`
+- `US-064-AC3` → `tests/features/export/pdf-colours.test.ts:8`
+- `US-080-AC1` → `tests/features/export/command.test.tsx:65`
+- `US-080-AC2` → `tests/features/export/pdf-pages.test.ts:12`
+- `US-080-AC3` → `tests/features/export/pdf-pages.test.ts:14`
+- `US-080-AC4` → `tests/features/export/pdf-fonts.test.ts:7`
+- `US-080-AC5` → `tests/e2e/export/export.spec.ts:9`
+- `US-080-AC6` → `tests/features/export/pdf-speed.test.ts:7`
+- `US-080-AC7` → `tests/features/export/command.test.tsx:86`
+- `US-080-AC8` → `tests/features/export/command.test.tsx:115`
+- `US-081-AC1` → `tests/features/export/text.test.ts:8`
+- `US-081-AC2` → `tests/features/export/text.test.ts:35`
+- `US-081-AC3` → `tests/features/export/selftest-eol.test.ts:13`
+- `US-091-AC1` → `tests/features/window/window-size.test.ts:16`
+- `US-091-AC2` → `tests/e2e/layout/sizes.spec.ts:10`
+- `US-091-AC3` → `tests/e2e/layout/page.spec.ts:4`
+- `US-091-AC4` → `tests/features/window/window-size.test.ts:30`
+- `US-092-AC1` → `tests/e2e/keyboard/reach.spec.ts:20`
+- `US-092-AC2` → `tests/e2e/keyboard/focus.spec.ts:5`
+- `US-092-AC3` → `tests/features/shortcuts/panel.test.tsx:8`
 
 ## Open items
-- 187 automated criteria, by story:
-  - US-020: AC1, AC2, AC3, AC4
-  - US-021: AC1, AC2, AC3, AC4
-  - US-022: AC1, AC2
-  - US-023: AC1, AC2, AC3, AC4
-  - US-024: AC1, AC2, AC3
-  - US-026: AC1, AC2, AC3
-  - US-027: AC1, AC2, AC3, AC4, AC5
-  - US-028: AC1, AC2, AC3
-  - US-003: AC1, AC2, AC3
-  - US-010: AC1, AC2, AC3, AC4, AC5, AC6
-  - US-011: AC1, AC2, AC3, AC4, AC5
-  - US-012: AC1, AC2, AC3, AC4, AC5, AC6
-  - US-013: AC1, AC2, AC3
-  - US-070: AC1, AC2, AC3, AC4
-  - US-078: AC1, AC2, AC3, AC4
-  - US-007: AC1, AC2
-  - US-073: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
-  - US-074: AC1, AC2, AC3, AC4
-  - US-075: AC1, AC2
-  - US-076: AC1, AC2, AC3, AC4, AC5, AC6, AC7
-  - US-077: AC1, AC2, AC3, AC4
-  - US-042: AC1, AC2, AC3
-  - US-043: AC1, AC2, AC3
-  - US-030: AC1, AC2, AC3
-  - US-025: AC1, AC2, AC3, AC4, AC5, AC6, AC7
-  - US-029: AC1, AC2, AC3
-  - US-031: AC1, AC2, AC3, AC4
-  - US-050: AC1, AC2, AC3, AC4
-  - US-051: AC1, AC2, AC3, AC4, AC5
-  - US-052: AC1, AC2, AC3
-  - US-053: AC1, AC2, AC3
-  - US-054: AC1, AC2, AC3
-  - US-056: AC1, AC2, AC3
-  - US-055: AC1, AC2, AC3, AC4, AC5
-  - US-057: AC1, AC2, AC3, AC4
-  - US-058: AC1, AC2, AC3, AC4, AC5, AC6
-  - US-059: AC1, AC2, AC3, AC4, AC5
-  - US-060: AC1, AC2, AC3, AC4, AC5
-  - US-061: AC1, AC2, AC3, AC4
-  - US-062: AC1, AC2, AC3, AC4
-  - US-063: AC1, AC2, AC3
-  - US-064: AC1, AC2, AC3
-  - US-080: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8
-  - US-081: AC1, AC2, AC3
-  - US-091: AC1, AC2, AC3, AC4
-  - US-092: AC1, AC2, AC3
+- 0 automated criteria uncovered.
+
+### Native commands still `not_implemented` (from NOTES.md)
+- `app_relaunch` (`src-tauri/src/commands.rs`): never assigned to a session; its body still returns `not_implemented`. tauri-plugin-process is registered. Nothing in the app depends on it today.
+- `dialog_*` and `shell_*`: implemented (S5 and S6). The module comment at the top of `src-tauri/src/commands.rs` still says they return `not_implemented`; it is out of date.
+
+### Covered by a proxy rather than the behaviour itself
+The checker records the first file that names a criterion. These are covered by configuration or structure tests, not by running the behaviour; the real behaviour is checked in CI (self-test, release build) or by the owner (manual checks below).
+- `US-095-AC1`: `tests/config/tauri-entry.test.ts`: checks the self-test entry wiring; the run itself happens only in the built app in CI.
+- `US-095-AC2`: `tests/config/selftest-verify.test.ts`: checks the verifier script; the deliberate failing run happens only in CI.
+- `US-095-AC4`: `tests/config/ci.test.ts`: asserts the CI workflow runs the self-test on macOS and Windows; not run here.
+- `US-001-AC1`, `US-002-AC1`, `US-005-AC2`, `US-006-AC7`, `US-007-AC3`: `tests/config/release/bundle.test.ts`: asserts bundle configuration, not an installed app.
+- `US-001-AC2`, `US-002-AC2`: `tests/config/release/workflow.test.ts`: asserts the release workflow; a real `.dmg`/installer is produced only by a release run (owner, `docs/RELEASING.md`).
+- `US-079-AC3`, `US-079-AC4`: `src-tauri/crates/fileio/tests/config.rs`: asserts the capabilities file and content security policy, not a running webview.
+- `US-071-AC5`: `src-tauri/crates/fileio/tests/saving.rs`: the real-lock test is `cfg(windows)`, so it runs only on the Windows CI runner. Not verified in the built app (NOTES.md, W-D).
+- `US-004-AC3`, `US-005-AC1`, `US-079-AC1`, `US-079-AC2`: listed above against a module comment in `src-tauri/crates/fileio/src/`; each also has a real test in `src-tauri/crates/fileio/tests/` (`folders.rs`, `access.rs`, `appdata_confinement.rs`).
+
+### Not verified in WKWebView, WebView2, or the built app (from NOTES.md)
+- Every session verified in Chromium and, from S13 on, Playwright WebKit on Linux. None verified in WKWebView (macOS), WebView2 (Windows), or the built app; the built app is covered by the CI self-test only.
+- Windows: a second launch with a script while the app runs (needs a single-instance plugin, a new dependency); macOS: a cold "Open With" event may precede the webview listener. Both fall to `US-011-MC1`.
+- Windows NSIS updater: whether the app relaunches after install (with the script argument) is undocumented. Check during `US-006-MC2`.
+- S13 audit findings still open: story-shape scene blocks show the storyline by colour on screen, the name only in tooltip, accessible name and legend; focus mode swallows a `getBounds` failure without a log line (`src/features/focus/store.ts`); Tab wrap-around and the Esc-then-Tab exit key not checked in WKWebView/WebView2.
+- Appearance of every view has not been checked by a person (QA pass in `SESSIONS.md`).
+
+### Manual checks (owner only, see `MANUAL.md`): 21
+- `US-001-MC1` — The `.dmg` opens and shows the app and an Applications shortcut. Owner checks on his Mac before each release.
+- `US-001-MC2` — After the documented unblock step, the app launches on the owner's Apple silicon Mac. Owner records the macOS version in the release notes, before each release.
+- `US-001-MC3` — `docs/INSTALL.md` shows the macOS unblock step with screenshots taken on a named macOS version. Owner checks before first public release.
+- `US-001-MC4` — No administrator password is requested during install. Owner checks before first public release.
+- `US-002-MC1` — After "More info" then "Run anyway", installation completes on the owner's Windows machine without administrator rights. Owner records the Windows version in the release notes, before each release.
+- `US-002-MC2` — With WebView2 missing and no internet connection, the installer stops with a message that names WebView2. Owner checks once if a clean Windows machine is available; otherwise recorded as not checked.
+- `US-002-MC3` — Installing does not take `.fountain` files away from another app already set as their default. Owner checks once on Windows and once on macOS.
+- `US-004-MC1` — After an automatic update from dummy version 0.0.1 to 0.0.2, theme, recent files, and snapshots are intact, on the owner's Mac and Windows machine. Owner checks during S1.
+- `US-004-MC2` — After that automatic update, the app launches without a new operating system warning on the owner's Mac and Windows machine. Owner checks during S1 and again before first public release. A platform that fails this uses US-009.
+- `US-005-MC1` — Uninstalling removes the app and leaves every script file untouched. Owner checks once per platform.
+- `US-005-MC2` — No process of the app remains after uninstall. Owner checks once per platform.
+- `US-006-MC1` — If the process is terminated during install, the next launch runs either complete 1.0.0 or complete 1.0.1. Owner checks on both platforms before first public release.
+- `US-006-MC2` — End to end: an installed dummy version 0.0.1 updates itself to 0.0.2 from a real GitHub Release on the owner's Mac and Windows machine. Owner checks during S1.
+- `US-009-MC1` — `docs/INSTALL.md` states which platforms, if any, use the fallback. Owner checks at each release.
+- `US-011-MC1` — Double-clicking a `.fountain` file opens it in the app when the app is the file type's default. Owner checks once per platform.
+- `US-007-MC1` — After the computer sleeps and wakes with a script open, typing works and autosave still writes. Owner checks on both platforms before each release.
+- `US-073-MC1` — With Claude Code editing the open script, the change appears within 1 second with no click, on the owner's Mac and Windows machine. Owner checks before first public release.
+- `US-042-MC1` — Typing at a page boundary in `feature-120.fountain` shows the new page break with no visible lag on the owner's Mac and Windows machine. Owner checks before first public release.
+- `US-063-MC1` — The operating system's own full-screen exit (green button on macOS, F11-style behaviour on Windows) also restores the normal view. Owner checks on both platforms before each release.
+- `US-064-MC1` — With match-system, changing the operating system theme changes the app without a restart. Owner checks on both platforms.
+- `US-080-MC1` — Exporting `feature-120.fountain` takes under 5 seconds and the PDF opens in the system PDF viewer, on the owner's Mac and Windows machine. Owner checks before first public release.
 
 ## Retired
 - none
