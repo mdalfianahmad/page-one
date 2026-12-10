@@ -11,8 +11,6 @@ import type { ScriptEditor } from '../editor';
 export interface OutlineRow {
   /** The beat, or null for the Unassigned row (scenes above the first beat). */
   beat: BeatInfo | null;
-  /** The beat's done flag as written in the file (it shows only while the beat has a scene). */
-  doneFlag: boolean;
   scenes: SceneInfo[];
 }
 
@@ -36,15 +34,13 @@ export function outlineOf(model: Doc, paper: Paper): OutlineSnapshot {
   const sceneList = scenes(model, l);
   const beatList = beats(model, l);
   const byId = new Map(sceneList.map((s) => [s.id, s]));
-  const flags = new Map(model.blocks.flatMap((b) => (b.kind === 'beat' ? [[b.id, b.done] as const] : [])));
   const rows: OutlineRow[] = beatList.map((b) => ({
     beat: b,
-    doneFlag: flags.get(b.id) ?? false,
     scenes: b.sceneIds.map((id) => byId.get(id)!).filter(Boolean),
   }));
   // US-056: scenes above the first beat, or every scene when there are no beats, are never hidden.
   const unassigned = sceneList.filter((s) => s.beatId === null);
-  if (unassigned.length || beatList.length === 0) rows.unshift({ beat: null, doneFlag: false, scenes: unassigned });
+  if (unassigned.length || beatList.length === 0) rows.unshift({ beat: null, scenes: unassigned });
   return { rows, beatCount: beatList.length, emptyLabel: emptyBeatCount(model).label };
 }
 

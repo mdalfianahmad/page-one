@@ -78,6 +78,16 @@ function BeatRow({ row, actions, first, last }: { row: OutlineRow; actions: Outl
             />
             <div className="beat-meta">
               <span className={`status-chip status-${b.status}`}>{STATUS_LABEL[b.status]}</span>
+              <label className="beat-done">
+                <input
+                  type="checkbox"
+                  aria-label={`${label} done`}
+                  checked={b.status === 'done'}
+                  disabled={b.sceneIds.length === 0}
+                  onChange={(e) => actions.setDone(b, e.currentTarget.checked)}
+                />
+                Done
+              </label>
               <span className="beat-counts">{`${b.sceneIds.length} ${b.sceneIds.length === 1 ? 'scene' : 'scenes'} · ${formatEighths(b.eighths)}`}</span>
             </div>
             <div className="beat-actions">
