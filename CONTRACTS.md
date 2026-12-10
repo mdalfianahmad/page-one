@@ -167,7 +167,10 @@ interface FsDriver {
 interface DialogDriver {
   openScript(): Promise<string | null>;                 // granted natively; null = cancelled
   saveScript(suggestedName: string): Promise<string | null>;
+  exportFile(scriptPath: string, ext: ExportExt): Promise<string | null>; // S12: opens in the script's folder with '<stem>.<ext>'; granted for writing, not added to recent; null = cancelled
 }
+type ExportExt = 'pdf' | 'txt';
+type OsName = 'macos' | 'windows' | 'linux';           // S12: the `os` field of `app_build_info`
 
 interface WindowBounds { width: number; height: number; x: number; y: number }
 interface LaunchArgs { scriptPath: string | null; selfTest: { resultPath: string; forceFail: boolean } | null }
@@ -183,6 +186,7 @@ interface WindowDriver {
   close(): Promise<void>;
   launchArgs(): Promise<LaunchArgs>;
   finishSelfTest(results: SelfTestResult[]): Promise<void>; // writes JSON, exits 0 only if all passed
+  os(): Promise<OsName>;                                 // S12: from `app_build_info` (US-081-AC3)
 }
 
 interface UpdateOffer { version: string; notes: string }
@@ -206,7 +210,7 @@ interface LogDriver { event(e: LogEvent): Promise<void> }  // never throws; see 
 interface Platform { kind: 'tauri' | 'fake'; fs; dialog; window; updater; shell; log; clock }
 ```
 
-Fakes add test controls: `FakeClock.advance(ms)`, `.setWall(ms)`, `.pendingTimers()`; `FakeFs.putScript(path, text)` (grants), `.outsideWrite(path, text)`, `.outsideRemove(path)`, `.textOf(path)`, `.failNext(op, kind, message?)`, `.appDataNames(area)`, `.recent`; `FakeDialog.answers`; `FakeWindow.focus(bool)`, `.drop(path)`, `.requestClose()`, `.args`, `.selfTestResults`, `.closed`; `FakeUpdater.offer`, `.downloadError`, `.version`, `.fallback`, `.requests`, `.downloaded`, `.installed`; `FakeShell.calls`.
+Fakes add test controls: `FakeClock.advance(ms)`, `.setWall(ms)`, `.pendingTimers()`; `FakeFs.putScript(path, text)` (grants), `.outsideWrite(path, text)`, `.outsideRemove(path)`, `.textOf(path)`, `.failNext(op, kind, message?)`, `.appDataNames(area)`, `.recent`; `FakeDialog.answers`, `.exports` (S12: `{scriptPath, ext, defaultPath}` per export dialog); `FakeWindow.osName` (S12, default `'macos'`); `FakeWindow.focus(bool)`, `.drop(path)`, `.requestClose()`, `.args`, `.selfTestResults`, `.closed`; `FakeUpdater.offer`, `.downloadError`, `.version`, `.fallback`, `.requests`, `.downloaded`, `.installed`; `FakeShell.calls`.
 
 ### Lifecycle — `src/platform/lifecycle.ts`
 ```ts
@@ -255,10 +259,11 @@ The Tauri drivers convert it to `DriverError`. Until W-D, every `fileio_*` and `
 | `appdata_remove` | `{area, name}` | `null` |
 | `dialog_open_script` | `{}` | `string \| null`; grants and adds to recent |
 | `dialog_save_script` | `{suggestedName}` | `string \| null`; grants and adds to recent |
+| `dialog_export` | `{scriptPath, ext}` | S12. `string \| null`. `scriptPath` must be granted; `ext` is `pdf` or `txt` (else `invalid_name`). Opens in the script's folder with `<stem>.<ext>`, filtered to `ext`; grants the chosen path for writing this run; the recent list is left as it was |
 | `shell_open_folder` | `{target: FolderTarget}` | `null`; folder resolved natively |
 | `shell_open_release_page` | `{version}` | `null`; opens `https://github.com/mdalfianahmad/page-one/releases/tag/v<version>` only |
 | `app_launch_args` | `{}` | `LaunchArgs`; a script argument is granted natively |
-| `app_build_info` | `{}` | `{fallback: boolean}` from the build configuration |
+| `app_build_info` | `{}` | `{fallback: boolean, os: 'macos' \| 'windows' \| 'linux'}`; `fallback` from the build configuration, `os` is `std::env::consts::OS` (S12) |
 | `app_relaunch` | `{args: string[]}` | does not return |
 | `app_exit` | `{code}` | does not return |
 | `selftest_finish` | `{results: SelfTestResult[]}` | does not return; writes `{results}` JSON to the `--self-test` path, exits 0 only if every result passed |

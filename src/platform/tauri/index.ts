@@ -14,6 +14,7 @@ import {
   type FileStat,
   type FsDriver,
   type LaunchArgs,
+  type OsName,
   type Platform,
   type SelfTestResult,
   type ShellDriver,
@@ -73,12 +74,14 @@ function createDialog(): DialogDriver {
   return {
     openScript: () => call<string | null>('dialog_open_script'),
     saveScript: (suggestedName) => call<string | null>('dialog_save_script', { suggestedName }),
+    exportFile: (scriptPath, ext) => call<string | null>('dialog_export', { scriptPath, ext }),
   };
 }
 
 /** Bounds are logical pixels (independent of the display's scale factor). */
 function createWindow(): WindowDriver {
   const win = () => getCurrentWindow();
+  let os: Promise<OsName> | null = null;
   return {
     isFullscreen: () => win().isFullscreen(),
     setFullscreen: (on) => win().setFullscreen(on),
@@ -107,6 +110,7 @@ function createWindow(): WindowDriver {
     close: () => win().destroy(),
     launchArgs: () => call<LaunchArgs>('app_launch_args'),
     finishSelfTest: (results: SelfTestResult[]) => call<void>('selftest_finish', { results }),
+    os: () => (os ??= call<{ os: OsName }>('app_build_info').then((info) => info.os)),
   };
 }
 

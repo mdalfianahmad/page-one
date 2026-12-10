@@ -98,6 +98,7 @@ pub fn run() {
             commands::appdata_remove,
             commands::dialog_open_script,
             commands::dialog_save_script,
+            commands::dialog_export,
             commands::shell_open_folder,
             commands::shell_open_release_page,
             commands::app_launch_args,
