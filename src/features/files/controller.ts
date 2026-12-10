@@ -1,7 +1,7 @@
 // The open script: one per window. Holds the document, its path, and the save wiring.
 // Views and commands reach it through `filesFor(ctx)`; nothing else keeps file state.
 // Every write of the script goes through the session's save scheduler (src/core/sync).
-import { TextSelection } from 'prosemirror-state';
+import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { AppContext } from '../../app/types';
 import { DriverError } from '../../platform/types';
 import { read, write } from '../../core/fountain';
@@ -9,6 +9,7 @@ import { beat, doc, isEncodingError, newId, type Doc } from '../../core/model';
 import { createSaveScheduler } from '../../core/sync';
 import type { ScriptEditor } from '../editor';
 import { schema } from '../editor/schema';
+import { blockLines } from '../filenotes/lines';
 import { template } from '../templates';
 import { folderOf, stemOf } from './paths';
 
@@ -19,9 +20,18 @@ export interface RecentEntry {
   missing: boolean;
 }
 
+export interface FileNote {
+  line: number;
+  reason: string;
+  /** The block read from that line, if any. */
+  blockId: string | null;
+}
+
 export interface FilesState {
   /** Null while the start screen is shown. */
   path: string | null;
+  readOnly: boolean;
+  notes: readonly FileNote[];
 }
 
 export interface Files {
@@ -39,6 +49,8 @@ export interface Files {
   openPath(path: string): Promise<void>;
   openRecent(path: string): Promise<void>;
   removeRecent(path: string): Promise<void>;
+  /** Scrolls the editor to the line of a file note and puts the cursor there. */
+  reveal(note: FileNote): void;
   /** Hands the open script to the editor now on screen (a no-op for the editor it already has). */
   attach(editor: ScriptEditor | null): void;
 }
@@ -50,6 +62,9 @@ interface Session {
   /** The text last written to (or read from) the file; a save with the same text writes nothing. */
   lastWritten: string | null;
   scheduler: ReturnType<typeof createSaveScheduler>;
+  /** Not valid UTF-8: shown, never saved. */
+  readOnly: boolean;
+  notes: FileNote[];
   /** Created this run: the editor puts the cursor in an empty Scene Heading. */
   fresh: boolean;
 }
@@ -75,7 +90,7 @@ export function newScriptText(path: string, templateId: string): string {
 function createFiles(ctx: AppContext): Files {
   const { fs, dialog, clock, log } = ctx.platform;
   const listeners = new Set<() => void>();
-  let state: FilesState = { path: null };
+  let state: FilesState = { path: null, readOnly: false, notes: [] };
   let session: Session | null = null;
   let started = false;
 
@@ -85,19 +100,23 @@ function createFiles(ctx: AppContext): Files {
   };
   const modelOf = (s: Session): Doc => (s.editor ? s.editor.model() : s.doc);
 
-  function makeSession(path: string, d: Doc, lastWritten: string | null, fresh: boolean): Session {
+  function makeSession(path: string, d: Doc, lastWritten: string | null, fresh: boolean, readOnly = false): Session {
+    const toBlock = blockLines(d);
     const s: Session = {
       path,
       doc: d,
       editor: null,
       lastWritten,
       fresh,
+      readOnly,
+      notes: d.diagnostics.map((n) => ({ ...n, blockId: toBlock(n.line) })),
       scheduler: createSaveScheduler({ clock, save: () => save(s) }),
     };
     return s;
   }
 
   async function save(s: Session): Promise<void> {
+    if (s.readOnly) return;
     const text = write(modelOf(s));
     if (text === s.lastWritten) return;
     await fs.writeAtomic(s.path, text);
@@ -107,7 +126,7 @@ function createFiles(ctx: AppContext): Files {
   function show(s: Session) {
     session = s;
     ctx.lifecycle.setCurrentScriptPath(s.path);
-    setState({ path: s.path });
+    setState({ path: s.path, readOnly: s.readOnly, notes: s.notes });
   }
 
   /** Puts the cursor in the first empty Scene Heading, adding one after the first beat when there is none. */
@@ -136,9 +155,10 @@ function createFiles(ctx: AppContext): Files {
     s.editor = ed;
     ed.load(s.doc);
     ed.view.setProps({
+      editable: () => !s.readOnly,
       dispatchTransaction(tr) {
         ed.view.updateState(ed.view.state.apply(tr));
-        if (tr.docChanged && session === s) s.scheduler.changed();
+        if (tr.docChanged && session === s && !s.readOnly) s.scheduler.changed();
       },
     });
     if (s.fresh) {
@@ -171,15 +191,42 @@ function createFiles(ctx: AppContext): Files {
       await failOpen(path, e);
       return;
     }
-    const d = read(bytes);
-    if (isEncodingError(d)) return;
-    const s = makeSession(path, d, write(d), false);
-    ctx.notices.dismissKey('files-open');
+    const strict = read(bytes);
+    let s: Session;
+    if (isEncodingError(strict)) {
+      // Shown with replacement characters, read-only, so the file is never rewritten in another encoding.
+      const shown = read(new TextDecoder().decode(bytes)) as Doc;
+      s = makeSession(path, shown, null, false, true);
+      await log.event({ type: 'error', area: 'fs', error: `encoding ${path}: ${strict.message}` });
+      ctx.notices.show({ key: 'files-open', tone: 'error', text: `${path}: ${strict.message} Opened read-only; nothing will be saved.` });
+    } else {
+      s = makeSession(path, strict, write(strict), false);
+      ctx.notices.dismissKey('files-open');
+    }
+    const d = s.doc;
     await log.event({ type: 'script_opened', path, count: d.diagnostics.length });
     show(s);
   }
 
+  function reveal(note: FileNote) {
+    const ed = session?.editor;
+    if (!ed || !note.blockId) return;
+    const v = ed.view;
+    let at = -1;
+    v.state.doc.forEach((n, off) => {
+      const id = n.type === schema.nodes.element ? n.attrs.id : (n.attrs.block as { id?: string } | null)?.id;
+      if (at < 0 && id === note.blockId) at = off;
+    });
+    if (at < 0) return;
+    const node = v.state.doc.nodeAt(at)!;
+    const sel = node.isTextblock ? TextSelection.create(v.state.doc, at + 1) : NodeSelection.create(v.state.doc, at);
+    v.dispatch(v.state.tr.setSelection(sel));
+    (v.nodeDOM(at) as HTMLElement | null)?.scrollIntoView({ block: 'center' });
+    v.focus();
+  }
+
   return {
+    reveal,
     state: () => state,
     subscribe(listener) {
       listeners.add(listener);
