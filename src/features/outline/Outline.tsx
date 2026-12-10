@@ -1,8 +1,8 @@
 // The Outline view's content: the empty-beat count, one row per beat with its status, and the beat's
 // scenes as cards. It renders the store's snapshot; every edit goes to the script's editor.
 import { useSyncExternalStore } from 'react';
-import { formatEighths, type BeatStatus } from '../../core/derive';
-import type { SceneInfo } from '../../core/model';
+import { formatEighths } from '../../core/derive';
+import type { BeatStatus, SceneInfo } from '../../core/model';
 import { TEMPLATES } from '../templates';
 import type { OutlineActions } from './actions';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
