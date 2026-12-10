@@ -111,3 +111,7 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - Decisions: a path the OS hands over while the app runs arrives through the window driver's file-drop event, because no other driver event exists. "Bring the window forward" has no driver method, so opening the script that is already open does nothing. US-070-AC2 is read as "every change is on disk within 5 s" (W-C scheduler). US-007-AC2 holds when typing pauses; during continuous typing the bound is 5 s. At quit, a missing script is written back to its last known path. A conflicting reappearance is held (never saved over) with a notice.
 - Native gap: `dialog_*` are still `not_implemented` in `src-tauri`, so in the built app New and Open show an error notice until a native session fills them in.
 - Not verified: Playwright WebKit, the built app, and appearance of the start screen and File notes.
+## Owner decision · S5 scope (after S5 STOPPED)
+- US-003-AC1 makes the start screen the first view, so the shared editor e2e setup and the US-094-AC1 test must open a script through it. S5 may edit `tests/e2e/editor/support.ts` and `tests/e2e/foundation.spec.ts` for that only, and may create `src/startup/files.ts`.
+- No brief implemented the native `dialog_*` commands. S5 implements the bodies of `dialog_open_script` and `dialog_save_script` in `src-tauri/src/commands.rs` (no signature change).
+- Still unassigned: `shell_*` and `app_relaunch` bodies. Whichever later session first needs one implements it; the ledger must list any left `not_implemented`.
