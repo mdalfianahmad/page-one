@@ -1,0 +1,38 @@
+// Edit menu: the script editor's own keys (US-026, US-027), registered so the menus and the shortcut list
+// (US-092-AC3) show the keys the editor really binds (src/features/editor/commands.ts `editorKeymap`).
+// The editor handles the key presses itself; these commands run the same editor commands from the menu.
+// "Leave the script editor" has no menu: it documents Esc then Tab (US-092-AC1) in the shortcut list.
+import type { CommandDef } from '../app/types';
+import { activeEditor, canRedo, canUndo, EMPHASIS, leaveEditor, LEAVE_EDITOR_KEYS, redoScript, undoScript } from '../features/editor';
+import type { Command } from 'prosemirror-state';
+
+function inEditor(cmd: Command): () => void {
+  return () => {
+    const editor = activeEditor();
+    if (!editor) return;
+    cmd(editor.view.state, editor.view.dispatch);
+    editor.view.focus();
+  };
+}
+
+const hasEditor = () => activeEditor() !== null;
+
+const editorKeyCommands: CommandDef[] = [
+  { id: 'edit.undo', label: 'Undo', menu: 'edit', order: 10, shortcut: 'Mod+Z', enabled: () => { const e = activeEditor(); return !!e && canUndo(e.view.state); }, run: inEditor(undoScript) },
+  { id: 'edit.redo', label: 'Redo', menu: 'edit', order: 11, shortcut: 'Mod+Shift+Z', enabled: () => { const e = activeEditor(); return !!e && canRedo(e.view.state); }, run: inEditor(redoScript) },
+  { id: 'edit.bold', label: 'Bold', menu: 'edit', order: 20, shortcut: 'Mod+B', enabled: hasEditor, run: inEditor(EMPHASIS.bold) },
+  { id: 'edit.italic', label: 'Italic', menu: 'edit', order: 21, shortcut: 'Mod+I', enabled: hasEditor, run: inEditor(EMPHASIS.italic) },
+  { id: 'edit.underline', label: 'Underline', menu: 'edit', order: 22, shortcut: 'Mod+U', enabled: hasEditor, run: inEditor(EMPHASIS.underline) },
+  {
+    id: 'edit.leave-editor',
+    label: 'Leave the script editor',
+    shortcut: LEAVE_EDITOR_KEYS,
+    enabled: hasEditor,
+    run: () => {
+      const editor = activeEditor();
+      if (editor) leaveEditor(editor.view);
+    },
+  },
+];
+
+export default editorKeyCommands;
