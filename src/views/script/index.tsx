@@ -1,7 +1,8 @@
-import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor, type ScriptEditor } from '../../features/editor';
 import { attachAutocomplete } from '../../features/autocomplete';
+import { attachFind, FindBar, type FindController } from '../../features/find';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
 import './script.css';
 
@@ -25,14 +26,19 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
   const position = useRef<HTMLSpanElement>(null);
   const paper = useRef<HTMLSpanElement>(null);
   const fake = ctx.platform.kind === 'fake';
+  const [find, setFind] = useState<FindController | null>(null);
   const zoom = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get<number>(ZOOM_SETTING));
   useEffect(() => {
     const editor = createScriptEditor(mount.current!, { toolbar: toolbar.current!, hints: hints.current! });
     const pages = attachPages(editor, ctx, (s) => showStatus(position.current, paper.current, s));
     const detachAutocomplete = attachAutocomplete(editor.view, { layout: () => pages.pagination().result });
+    const findController = attachFind(editor.view);
+    setFind(findController);
     if (fake) window.__pageOneEditor = editor;
     return () => {
       if (window.__pageOneEditor === editor) delete window.__pageOneEditor;
+      setFind(null);
+      findController.destroy();
       detachAutocomplete();
       pages.destroy();
       editor.destroy();
@@ -45,6 +51,13 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
       <h1 className="visually-hidden">Script</h1>
       <div className="script-toolbar" role="toolbar" aria-label="Formatting">
         <div className="script-format" ref={toolbar} />
+        <button type="button" className="find-button" onClick={() => find?.open()}>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          Find
+        </button>
         <label className="zoom-control">
           <span className="visually-hidden">Zoom</span>
           <select
@@ -58,6 +71,7 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
           </select>
         </label>
       </div>
+      <FindBar find={find} />
       <div className="script-scroll">
         <div className="page script-page" style={frameStyle} ref={mount} />
         {fake && (

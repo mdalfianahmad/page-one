@@ -1,0 +1,54 @@
+/* Find (US-029). Tokens from DESIGN.md. Matches use --soft; the current match uses --accent. */
+.find-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.find-bar input {
+  height: 32px;
+  width: 240px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--chrome);
+  color: var(--text);
+  font: inherit;
+}
+.find-bar button {
+  height: 32px;
+  min-width: 32px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--chrome);
+  color: var(--text);
+}
+.find-status {
+  min-width: 72px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.script-editor .find-match {
+  background: var(--soft);
+  box-shadow: 0 1px 0 var(--accent);
+}
+.script-editor .find-current {
+  background: var(--accent);
+  color: var(--on);
+}
+.find-button {
+  height: 32px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--chrome);
+  color: var(--muted);
+  font-size: 13px;
+}
