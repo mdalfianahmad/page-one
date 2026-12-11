@@ -1,6 +1,7 @@
 // The Outline view. It edits the open script through a script editor of its own, which the files
 // controller hands the open script to, exactly as it does for the Script view: one document, one
-// undo history, and no copy of scenes or beats here. The editor itself is not shown.
+// undo history, and no copy of scenes or beats here. The editor itself is not shown. It is mounted only
+// while a script is open (needsScript).
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { actActions, attachActs, type ActActions, type ActsStore } from '../../features/acts';
@@ -10,12 +11,13 @@ import { attachOutline, Outline, outlineActions, writeThisBeat, type OutlineActi
 import { moveActions, type MoveActions } from '../../features/outline-moves';
 import { isPaper, PAPER_SETTING } from '../../features/pages';
 import { storylineActions, type StorylineActions } from '../../features/storylines';
+import { needsScript } from '../start/NoScript';
 
 function OutlineView({ ctx }: { ctx: AppContext }) {
   const mount = useRef<HTMLDivElement>(null);
   const files = filesFor(ctx);
+  // Fields hold what they showed when made; a new script makes them again.
   const path = useSyncExternalStore(files.subscribe, () => files.state().path);
-  const open = path !== null;
   const [bound, setBound] = useState<{ store: OutlineStore; actions: OutlineActions; moves: MoveActions; storylines: StorylineActions; acts: { store: ActsStore; actions: ActActions } } | null>(null);
   useEffect(() => {
     const chrome = { toolbar: document.createElement('div'), hints: document.createElement('div') };
@@ -58,16 +60,16 @@ function OutlineView({ ctx }: { ctx: AppContext }) {
     <section className="view view-outline" aria-label="Outline">
       <Outline
         key={path ?? ''}
-        store={open ? (bound?.store ?? null) : null}
-        actions={open ? (bound?.actions ?? null) : null}
-        moves={open ? (bound?.moves ?? null) : null}
-        storylines={open ? (bound?.storylines ?? null) : null}
-        acts={open ? (bound?.acts ?? null) : null}
+        store={bound?.store ?? null}
+        actions={bound?.actions ?? null}
+        moves={bound?.moves ?? null}
+        storylines={bound?.storylines ?? null}
+        acts={bound?.acts ?? null}
       />
       <div className="outline-editor" ref={mount} hidden aria-hidden="true" />
     </section>
   );
 }
 
-const view: ViewDef = { id: 'outline', label: 'Outline', order: 20, inSwitcher: true, Component: OutlineView };
+const view: ViewDef = { id: 'outline', label: 'Outline', order: 20, inSwitcher: true, Component: needsScript(OutlineView, 'Outline') };
 export default view;

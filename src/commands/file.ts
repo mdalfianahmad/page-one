@@ -1,4 +1,4 @@
-// File menu: open, save now, save a copy as. New script starts from the start screen.
+// File menu: open, save now, save a copy as. New script… is in new-script.ts.
 import type { CommandDef } from '../app/types';
 import { filesFor } from '../features/files/controller';
 

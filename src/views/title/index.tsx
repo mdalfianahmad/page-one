@@ -7,6 +7,7 @@ import { createScriptEditor } from '../../features/editor';
 import { filesFor } from '../../features/files/controller';
 import { FIELDS, valueOf } from './fields';
 import { attachTitlePage, type TitlePageStore } from './store';
+import { needsScript } from '../start/NoScript';
 import './title.css';
 
 const NONE = () => () => {};
@@ -84,5 +85,5 @@ function TitlePageView({ ctx }: { ctx: AppContext }) {
   );
 }
 
-const view: ViewDef = { id: 'title', label: 'Title Page', order: 30, inSwitcher: true, Component: TitlePageView };
+const view: ViewDef = { id: 'title', label: 'Title Page', order: 30, inSwitcher: true, Component: needsScript(TitlePageView, 'Title Page') };
 export default view;

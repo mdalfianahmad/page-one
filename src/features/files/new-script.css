@@ -1,0 +1,8 @@
+/* File > New script… panel: same quiet surface as the shortcut list (DESIGN.md sections 3 and 4). */
+.new-script-panel { position: fixed; left: 16px; bottom: 40px; z-index: 40; min-width: 280px; padding: 12px 16px; background: var(--chrome); color: var(--text); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+.new-script-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.new-script-head h2 { font-size: 14px; margin: 0; }
+.new-script-head button { height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--chrome); color: var(--text); font: inherit; }
+.new-script-panel .start-form { padding: 0; border: 0; }
+.new-script-panel .start-form button.primary { height: 36px; padding: 0 16px; border-radius: 8px; background: var(--accent); border: 1px solid var(--accent); color: var(--on); font: inherit; }
+.new-script-panel .start-form fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 16px; }
