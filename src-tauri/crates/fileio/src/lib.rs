@@ -10,6 +10,7 @@ mod appdata;
 mod atomic;
 mod folders;
 mod recent;
+mod shell;
 mod sha256;
 mod snapshots;
 mod state;
@@ -17,6 +18,7 @@ mod watch;
 
 pub use folders::{install_paths, resolve_folders, Folders, Platform, IDENTIFIER};
 pub use sha256::sha256_hex;
+pub use shell::{export_start, open_folder, open_release_page, opener_command, release_page_url, relaunch_args, OpenTarget, Opener};
 pub use state::init;
 
 use serde::{Deserialize, Serialize};
@@ -128,7 +130,7 @@ pub fn stat(path: &str) -> Result<Option<FileStat>> {
     }
 }
 pub fn write_atomic(path: &str, text: &str) -> Result<()> {
-    let p = access::file(path)?;
+    let p = access::writable(path)?;
     atomic::write_single_flight(&p, path, text)
 }
 pub fn watch(path: &str, on_event: EventSink) -> Result<u32> {
@@ -146,6 +148,11 @@ pub fn grant_script(path: &str) -> Result<String> {
     let s = access::display(&p);
     recent::add(&s)?;
     Ok(s)
+}
+/// Grants the export dialog's chosen path for writing this run (US-080-AC1), without the recent list:
+/// see `access::grant_export`. Not a command: only `dialog_export` calls it. Returns the canonical path.
+pub fn grant_export(path: &str) -> Result<String> {
+    access::grant_export(path).map(|p| access::display(&p))
 }
 pub fn grant_recent(path: &str) -> Result<()> {
     if !recent::list()?.iter().any(|r| r == path) {

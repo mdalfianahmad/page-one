@@ -7,7 +7,7 @@ use crate::atomic::{map_io_error, write_file};
 use crate::{sha256::sha256_hex, state, Result, SnapshotEntry};
 use std::path::{Path, PathBuf};
 
-fn folder(script: &Path) -> Result<PathBuf> {
+pub(crate) fn folder(script: &Path) -> Result<PathBuf> {
     let full = display(script);
     let name = script.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     Ok(state::snapshots_dir()?.join(format!("{name}-{}", &sha256_hex(full.as_bytes())[..8])))

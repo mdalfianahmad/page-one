@@ -11,6 +11,8 @@ pub(crate) struct State {
     pub folders: Option<Folders>,
     /// Canonical script paths granted this run.
     pub grants: HashSet<PathBuf>,
+    /// Canonical export destinations granted this run: written by `write_atomic`, nothing else.
+    pub export_grants: HashSet<PathBuf>,
 }
 
 fn cell() -> &'static Mutex<State> {

@@ -259,12 +259,12 @@ The Tauri drivers convert it to `DriverError`. Until W-D, every `fileio_*` and `
 | `appdata_remove` | `{area, name}` | `null` |
 | `dialog_open_script` | `{}` | `string \| null`; grants and adds to recent |
 | `dialog_save_script` | `{suggestedName}` | `string \| null`; grants and adds to recent |
-| `dialog_export` | `{scriptPath, ext}` | S12. `string \| null`. `scriptPath` must be granted; `ext` is `pdf` or `txt` (else `invalid_name`). Opens in the script's folder with `<stem>.<ext>`, filtered to `ext`; grants the chosen path for writing this run; the recent list is left as it was |
-| `shell_open_folder` | `{target: FolderTarget}` | `null`; folder resolved natively |
+| `dialog_export` | `{scriptPath, ext}` | S12. `string \| null`. `scriptPath` must be granted; `ext` is `pdf` or `txt` (else `invalid_name`). Opens in the script's folder with `<stem>.<ext>`, filtered to `ext`; grants the chosen path for writing this run; the recent list is left as it was. The export grant (fileio `grant_export`) is write-only, for that one path, and only for a `.pdf` or `.txt` name (else `invalid_name`); it is never written to the recent list |
+| `shell_open_folder` | `{target: FolderTarget}` | `null`; folder resolved natively; on Windows passed to `explorer.exe` as one double-quoted raw argument (commas and spaces safe) |
 | `shell_open_release_page` | `{version}` | `null`; opens `https://github.com/mdalfianahmad/page-one/releases/tag/v<version>` only |
 | `app_launch_args` | `{}` | `LaunchArgs`; a script argument is granted natively |
 | `app_build_info` | `{}` | `{fallback: boolean, os: 'macos' \| 'windows' \| 'linux'}`; `fallback` from the build configuration, `os` is `std::env::consts::OS` (S12) |
-| `app_relaunch` | `{args: string[]}` | does not return |
+| `app_relaunch` | `{args: string[]}` | does not return; `args` is `[]` or the one script granted this run (else `invalid_name` / `not_granted`, and no restart); the app restarts with exactly those arguments |
 | `app_exit` | `{code}` | does not return |
 | `selftest_finish` | `{results: SelfTestResult[]}` | does not return; writes `{results}` JSON to the `--self-test` path, exits 0 only if every result passed |
 
@@ -272,6 +272,7 @@ Events (Rust → webview): `app://file-drop` `{path}` (after granting; `.fountai
 
 **As built in S1** (what the framework forced or the skeleton fixed):
 - Crates: `src-tauri` is a Cargo workspace. `crates/fileio` (file operations, `FileError {kind, message, path?}`) and `crates/launch` (argument parsing, self-test result file) have no Tauri dependency; `cargo test -p fileio -p launch` runs anywhere. The Tauri commands in `src-tauri/src/commands.rs` only adapt them.
+- Fix (native gaps): `app_relaunch` is implemented; no native command returns `not_implemented` any more. The testable bodies of `shell_*`, the export dialog's rules, and the relaunch arguments live in `crates/fileio` (`src/shell.rs`; tests `tests/shell.rs`, `tests/export.rs`, `tests/relaunch.rs`), so CI's `-p fileio` runs them.
 - Still `not_implemented` after S1: every `fileio_*`, `appdata_*`, `dialog_*`, `shell_*`, and `app_relaunch`. Implemented: `app_launch_args`, `app_build_info`, `app_exit`, `selftest_finish`.
 - Launch: `--self-test` with no path exits 2 before the window opens. A self-test with zero results fails. If the webview does not call `selftest_finish` within 180 s, the native side writes a failing `selftest-timeout` result and exits 1.
 - `app_build_info.fallback` is `true` only when the app was compiled with the environment variable `PAGE_ONE_UPDATE_FALLBACK` set to `1`.
