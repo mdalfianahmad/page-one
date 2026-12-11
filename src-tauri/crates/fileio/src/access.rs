@@ -51,6 +51,37 @@ pub(crate) fn grant(path: &str) -> Result<PathBuf> {
     Ok(c)
 }
 
+/// Grants an export destination chosen in the system save dialog (US-080-AC1): write only, that one
+/// path, and only a `.pdf` or `.txt` file (any letter case). It is not a script grant, so it reads
+/// nothing, allows no siblings or snapshots, and never touches the recent list.
+pub(crate) fn grant_export(path: &str) -> Result<PathBuf> {
+    let c = canonical(path)?;
+    let ext = c.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
+    if !matches!(ext.as_deref(), Some("pdf" | "txt")) || path.contains(['\n', '\r']) {
+        return Err(FileError::new(ErrorKind::InvalidName, "not an export file name", Some(path)));
+    }
+    if c.is_dir() {
+        return Err(not_granted(path));
+    }
+    state::lock().export_grants.insert(c.clone());
+    Ok(c)
+}
+
+/// A path `write_atomic` may replace: anything `file` allows, or an export destination.
+pub(crate) fn writable(path: &str) -> Result<PathBuf> {
+    match file(path) {
+        Ok(c) => Ok(c),
+        Err(e) => {
+            let c = canonical(path)?;
+            if state::lock().export_grants.contains(&c) {
+                Ok(c)
+            } else {
+                Err(e)
+            }
+        }
+    }
+}
+
 pub(crate) fn revoke(p: &Path) {
     state::lock().grants.remove(p);
 }
