@@ -153,13 +153,16 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 12px;
 }
+/* The view's status bar has a fixed height (DESIGN.md: about 28px) so the notice region can sit just above it. */
 .script-status {
   display: flex;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 4px 16px;
+  height: 28px;
+  padding: 0 16px;
   font-size: 12px;
   color: var(--muted);
   background: var(--chrome);
@@ -173,6 +176,11 @@
   display: flex;
   justify-content: flex-end;
   gap: 16px;
+  white-space: nowrap;
+}
+/* Notices (bottom-right, fixed) sit above this status bar as well as the app's 28px one, never over the key hints. */
+.app:has(.script-status) .notice-region {
+  bottom: calc(28px + 28px + 12px);
 }
 .key-hints kbd {
   font: inherit;

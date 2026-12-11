@@ -120,7 +120,17 @@ export function emptyBeatCount(doc: Doc): { empty: number; total: number; label:
   const withScenes = new Set(sceneSpans(doc).map((s) => s.beatId));
   const beatIds = doc.blocks.filter((b) => b.kind === 'beat').map((b) => b.id);
   const empty = beatIds.filter((id) => !withScenes.has(id)).length;
-  return { empty, total: beatIds.length, label: `${empty} of ${beatIds.length} beats have no scenes yet` };
+  return { empty, total: beatIds.length, label: emptyBeatLabel(empty, beatIds.length) };
+}
+
+/**
+ * US-096-AC5 wording, "<n> of <m> beats have no scenes yet", for two or more beats. With no beats there is
+ * nothing to count ("No beats yet"); with one beat the noun and verb are singular.
+ */
+function emptyBeatLabel(empty: number, total: number): string {
+  if (total === 0) return 'No beats yet';
+  if (total === 1) return `${empty} of 1 beat has no scenes yet`;
+  return `${empty} of ${total} beats have no scenes yet`;
 }
 
 /** Whitespace-separated words in script elements; summaries, beats, acts, notes, title page, scratchpad excluded. */

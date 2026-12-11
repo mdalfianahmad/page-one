@@ -151,6 +151,11 @@ button {
   text-align: left;
   cursor: pointer;
 }
+.menu-item kbd {
+  margin-left: 16px;
+  font: inherit;
+  color: var(--muted);
+}
 .menu-item:hover {
   background: var(--soft);
 }

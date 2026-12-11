@@ -21,7 +21,8 @@ test('US-094-AC1: typing continues into the editor while a notice appears', asyn
   const box = await page.getByTestId('notice-region').boundingBox();
   const vp = page.viewportSize()!;
   expect(box!.x + box!.width).toBeGreaterThan(vp.width - 40); // bottom-right corner
-  expect(box!.y + box!.height).toBeGreaterThan(vp.height - 60);
+  // Bottom edge just above the two 28px status bars (app and Script view), not over them.
+  expect(box!.y + box!.height).toBeGreaterThan(vp.height - 80);
 });
 
 test('US-094-AC4: the app shell has no modal surface', async ({ page }) => {
