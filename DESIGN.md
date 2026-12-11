@@ -23,16 +23,18 @@ The files in `design/` are the approved mockups, exported from a design canvas. 
 
 One accent only. No gradients. The script page is the brightest surface in light mode. Exported PDFs are always black on white.
 
-Storyline colours, assigned in order of first appearance, each always shown with the storyline's name:
+Storyline colours, assigned in order of first appearance, each always shown with the storyline's name. Each colour is at least 3:1 against the card (`--page`) and its text at least 4.5:1 on it, in both themes (PRD US-058-AC5). Light colour 2 and dark colours 4 and 6 differ between themes for that reason (S10); the app's values are in `src/features/storylines/colours.ts` and a test checks this table against them.
 
-| Order | Colour | Text on it |
-|---|---|---|
-| 1 | `#0F766E` | `#FFFFFF` |
-| 2 | `#F2A93B` | `#1B1F26` |
-| 3 | `#64748B` | `#FFFFFF` |
-| 4 | `#9F3A52` | `#FFFFFF` |
-| 5 | `#4D7C3A` | `#FFFFFF` |
-| 6 | `#8A5A2B` | `#FFFFFF` |
+| Order | Light | Text on it | vs card | Text contrast | Dark | Text on it | vs card | Text contrast |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `#0F766E` | `#FFFFFF` | 5.47:1 | 5.47:1 | `#0F766E` | `#FFFFFF` | 3.02:1 | 5.47:1 |
+| 2 | `#B7791F` | `#1B1F26` | 3.64:1 | 4.54:1 | `#F2A93B` | `#1B1F26` | 8.27:1 | 8.27:1 |
+| 3 | `#64748B` | `#FFFFFF` | 4.76:1 | 4.76:1 | `#64748B` | `#FFFFFF` | 3.47:1 | 4.76:1 |
+| 4 | `#9F3A52` | `#FFFFFF` | 6.56:1 | 6.56:1 | `#C04D69` | `#FFFFFF` | 3.54:1 | 4.66:1 |
+| 5 | `#4D7C3A` | `#FFFFFF` | 4.93:1 | 4.93:1 | `#4D7C3A` | `#FFFFFF` | 3.35:1 | 4.93:1 |
+| 6 | `#8A5A2B` | `#FFFFFF` | 5.87:1 | 5.87:1 | `#9C6530` | `#FFFFFF` | 3.39:1 | 4.86:1 |
+
+The original single list used `#F2A93B` for colour 2 (2.00:1 on the light card), `#9F3A52` for 4 (2.52:1 on the dark card) and `#8A5A2B` for 6 (2.81:1 on the dark card).
 
 After the sixth, the list repeats. A scene with no storyline uses colour 3's grey with the label "No storyline".
 

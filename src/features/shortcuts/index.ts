@@ -36,9 +36,22 @@ function formatChord(chord: string, os: OsName): string {
   return [...new Set(names), key].join('+');
 }
 
-/** Every command with a shortcut, in registry order. */
+/**
+ * Every command with a shortcut, in registry order. Commands with the same label are one action bound to
+ * several keys (Redo: Mod+Shift+Z and Mod+Y); they share one row, keys joined by " or ", menu from the first
+ * that has one.
+ */
 export function shortcutList(cmds: CommandDef[], os: OsName): ShortcutRow[] {
-  return cmds
-    .filter((c) => c.shortcut)
-    .map((c) => ({ label: c.label, keys: formatShortcut(c.shortcut!, os), menu: c.menu ?? null }));
+  const rows: ShortcutRow[] = [];
+  for (const c of cmds) {
+    if (!c.shortcut) continue;
+    const keys = formatShortcut(c.shortcut, os);
+    const row = rows.find((r) => r.label === c.label);
+    if (!row) rows.push({ label: c.label, keys, menu: c.menu ?? null });
+    else {
+      if (!row.keys.split(' or ').includes(keys)) row.keys += ` or ${keys}`;
+      row.menu ??= c.menu ?? null;
+    }
+  }
+  return rows;
 }

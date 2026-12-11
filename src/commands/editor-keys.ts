@@ -20,6 +20,9 @@ const hasEditor = () => activeEditor() !== null;
 const editorKeyCommands: CommandDef[] = [
   { id: 'edit.undo', label: 'Undo', menu: 'edit', order: 10, shortcut: 'Mod+Z', enabled: () => { const e = activeEditor(); return !!e && canUndo(e.view.state); }, run: inEditor(undoScript) },
   { id: 'edit.redo', label: 'Redo', menu: 'edit', order: 11, shortcut: 'Mod+Shift+Z', enabled: () => { const e = activeEditor(); return !!e && canRedo(e.view.state); }, run: inEditor(redoScript) },
+  // The editor also binds Mod+Y to redo (Ctrl+Y on Windows, Cmd+Y on macOS). A command has one shortcut, so
+  // the second key is its own menu-less command; the shortcut list shows both keys on the one Redo row.
+  { id: 'edit.redo-alt', label: 'Redo', shortcut: 'Mod+Y', enabled: () => { const e = activeEditor(); return !!e && canRedo(e.view.state); }, run: inEditor(redoScript) },
   { id: 'edit.bold', label: 'Bold', menu: 'edit', order: 20, shortcut: 'Mod+B', enabled: hasEditor, run: inEditor(EMPHASIS.bold) },
   { id: 'edit.italic', label: 'Italic', menu: 'edit', order: 21, shortcut: 'Mod+I', enabled: hasEditor, run: inEditor(EMPHASIS.italic) },
   { id: 'edit.underline', label: 'Underline', menu: 'edit', order: 22, shortcut: 'Mod+U', enabled: hasEditor, run: inEditor(EMPHASIS.underline) },

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generates fixtures/feature-120.fountain (seeded, about 120 US Letter pages) and fixtures/messy-ai.fountain.
+// Generates fixtures/feature-120.fountain (seeded, exactly 120 US Letter pages through src/core/layout) and fixtures/messy-ai.fountain.
 // Deterministic: the same seed always writes the same bytes. Run: npm run fixtures
 import { writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -10,8 +10,11 @@ const SEED = 120;
 const TARGET_PAGES = 120;
 const LINES_PER_PAGE = 52; // US Letter body lines (PRD: Page layout)
 const WIDTH = { scene_heading: 60, action: 60, character: 40, dialog: 35, parenthetical: 30, transition: 60 };
-// Page-break rules leave some lines unused; aim the estimate a little under the full page count.
-const FILL = 0.93;
+// Page-break rules leave some lines unused, so the line estimate below is not the page count.
+// FILL is tuned so that src/core/layout lays the result out to exactly TARGET_PAGES pages
+// (0.980-0.986 all give 120; 0.93 gave 114). tests/core/integration/fixtures.test.ts asserts 120,
+// so a change to this script or to the layout rules that moves the count fails there.
+const FILL = 0.983;
 
 function mulberry32(seed) {
   let a = seed >>> 0;

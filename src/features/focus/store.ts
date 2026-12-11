@@ -42,6 +42,8 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
   let on = false;
   let shown = true;
   let before: WindowBounds | null = null;
+  /** Whether the window has been seen full screen since focus mode began (US-063-MC1, see onResize). */
+  let seenFull = false;
   let hideTimer: TimerHandle | null = null;
   const clock = ctx.platform.clock;
   let busy: Promise<void> = Promise.resolve();
@@ -99,6 +101,7 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
           before = null;
         }
         await win.setFullscreen(true);
+        seenFull = await isFull();
       }),
     exit: () =>
       queue(async () => {
@@ -121,6 +124,7 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('keydown', onEscape, true);
       document.removeEventListener('mousemove', moved);
+      window.removeEventListener('resize', onResize);
       stopTimer();
       if (on) delete root.dataset.focus;
       on = false;
@@ -128,6 +132,31 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
       if (current === store) current = null;
     },
   };
+
+  const isFull = () => win.isFullscreen().catch(() => false);
+  /** Focus mode ended by the window leaving full screen on its own: the window is already normal. */
+  const left = () => {
+    on = false;
+    seenFull = false;
+    stopTimer();
+    delete root.dataset.focus;
+    before = null;
+    notify();
+  };
+  /**
+   * US-063-MC1: the operating system's own full-screen exit (green button, F11-style) resizes the webview.
+   * On a resize, the `window` driver says whether the window is still full screen. Only a change from full
+   * screen to not full screen ends focus mode, so resizes during the entry animation (when the window may
+   * not yet report full screen) do not. The window is left as the operating system put it.
+   */
+  function onResize() {
+    if (!on) return;
+    void queue(async () => {
+      if (!on) return;
+      if (await isFull()) seenFull = true;
+      else if (seenFull) left();
+    });
+  }
 
   /** US-063-AC2: an open autocomplete list takes Esc first; only the next Esc leaves focus mode. */
   const suggesting = () => document.querySelector('.autocomplete-list[role="listbox"]') !== null;
@@ -154,6 +183,7 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
   const unregisterQuit = ctx.lifecycle.registerBeforeQuit('focus', () => store.exit());
   document.addEventListener('keydown', onKey);
   document.addEventListener('mousemove', moved);
+  window.addEventListener('resize', onResize);
   current = store;
   return store;
 }

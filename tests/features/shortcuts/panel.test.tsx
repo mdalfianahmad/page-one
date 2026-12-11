@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
 import { commands } from '../../../src/app/registries';
-import { formatShortcut } from '../../../src/features/shortcuts';
+import { formatShortcut, shortcutList } from '../../../src/features/shortcuts';
 import { showShortcutList } from '../../../src/features/shortcuts/ShortcutList';
 import { testContext } from '../../support/context';
 
@@ -16,7 +16,9 @@ test('US-092-AC3: the list panel shows every registered shortcut for the platfor
     const region = document.querySelector<HTMLElement>('[role="region"][aria-label="Keyboard shortcuts"]')!;
     expect(region).not.toBeNull();
     const rows = Array.from(region.querySelectorAll('tr')).map((tr) => [tr.querySelector('th')!.textContent, tr.querySelector('kbd')!.textContent]);
-    expect(rows).toEqual(commands().filter((c) => c.shortcut).map((c) => [c.label, formatShortcut(c.shortcut!, os)]));
+    expect(rows).toEqual(shortcutList(commands(), os).map((r) => [r.label, r.keys]));
+    // Redo is bound to two keys; both are shown on its row.
+    expect(rows).toContainEqual(['Redo', `${formatShortcut('Mod+Shift+Z', os)} or ${formatShortcut('Mod+Y', os)}`]);
     expect(document.querySelector('[role="dialog"], [aria-modal="true"], dialog')).toBeNull();
     expect(document.activeElement?.textContent).toBe('Close');
     region.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

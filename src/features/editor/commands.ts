@@ -126,7 +126,8 @@ export const EMPHASIS = {
   underline: toggleEmphasis(schema.marks.underline),
 };
 
-export const editorKeymap = keymap({
+/** The editor's own key bindings (ProseMirror names). The shortcut list (US-092-AC3) must list every `Mod-` one. */
+export const EDITOR_KEY_BINDINGS: Readonly<Record<string, Command>> = {
   Enter: enter,
   Tab: tab,
   'Shift-Tab': shiftTab,
@@ -138,7 +139,9 @@ export const editorKeymap = keymap({
   'Mod-Shift-z': redoScript,
   'Mod-Shift-Z': redoScript,
   'Mod-y': redoScript,
-});
+};
+
+export const editorKeymap = keymap(EDITOR_KEY_BINDINGS);
 
 export const baseKeys = keymap(baseKeymap);
 

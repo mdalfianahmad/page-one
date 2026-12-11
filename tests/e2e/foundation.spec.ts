@@ -38,3 +38,13 @@ test('US-095-AC3: every registered self-test check passes in this engine on the 
   const failing = await page.evaluate(() => window.__pageOne!.runSelfTest(true));
   expect(failing.filter((r) => !r.pass).map((r) => r.name)).toEqual(['force-fail']);
 });
+
+test('US-095-AC2: in this engine, the self-test with the forced failure reports exactly the built-in check as failed, with its reason, and every other check still runs', async ({ page }) => {
+  const normal = await page.evaluate(() => window.__pageOne!.runSelfTest());
+  const failing = await page.evaluate(() => window.__pageOne!.runSelfTest(true));
+  expect(failing.map((r) => r.name)).toEqual(normal.map((r) => r.name));
+  const forced = failing.find((r) => r.name === 'force-fail');
+  expect(forced).toMatchObject({ pass: false, detail: expect.stringMatching(/on purpose/) });
+  expect(normal.find((r) => r.name === 'force-fail')).toMatchObject({ pass: true });
+  expect(failing.filter((r) => r.name !== 'force-fail' && !r.pass)).toEqual([]);
+});

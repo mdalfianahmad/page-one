@@ -47,6 +47,13 @@ describe('fixture goldens in Node', () => {
     expect(g.firstLinesSha256).toBe(createHash('sha256').update(g.firstLines.join('\n'), 'utf8').digest('hex'));
   });
 
+  test('US-041-AC4: feature-120.fountain lays out to exactly 120 US Letter pages through src/core/layout (PRD: Fixtures)', () => {
+    const d = fixture('feature-120');
+    expect(d.paper).toBe('letter');
+    expect(layout(d, { paper: 'letter' }).pages.length).toBe(120);
+    expect(golden('feature-120').pageCount).toBe(120);
+  });
+
   test('US-040-AC4: the core-integration self-test check reports the golden hash; US-041-AC4: and the golden page count and first lines', async () => {
     const check = checks().find((c) => c.name === 'core-integration');
     expect(check?.file).toBe('core.ts');

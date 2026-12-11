@@ -10,10 +10,11 @@ test('US-092-AC3: the shortcut list holds every registered command that has a sh
   expect(withKeys.length).toBeGreaterThan(3);
   for (const os of ['macos', 'windows'] as const) {
     const list = shortcutList(commands(), os);
-    expect(list.map((r) => r.label).sort()).toEqual(withKeys.map((c) => c.label).sort());
+    expect(list.map((r) => r.label).sort()).toEqual([...new Set(withKeys.map((c) => c.label))].sort());
     for (const row of list) {
-      const cmd = withKeys.find((c) => c.label === row.label)!;
-      expect(row.keys).toBe(formatShortcut(cmd.shortcut!, os));
+      // One row per action: every command with that label contributes its key (Redo has two).
+      const cmds = withKeys.filter((c) => c.label === row.label);
+      expect(row.keys).toBe([...new Set(cmds.map((c) => formatShortcut(c.shortcut!, os)))].join(' or '));
     }
   }
   // Mod is Cmd on macOS and Ctrl on Windows (CommandDef.shortcut).

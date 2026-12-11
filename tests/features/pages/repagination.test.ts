@@ -35,7 +35,7 @@ test('US-042-AC1: after a one-line edit on page 1 of feature-120.fountain, repag
   let state = createEditorState(d);
   const pagination = createPagination();
   const first = pagination.for(state.doc, 'letter');
-  expect(first.result.pages.length).toBe(114);
+  expect(first.result.pages.length).toBe(120);
   const page1 = new Set(first.result.pages[0]!.lines.map((l) => l.blockId).filter((id): id is string => !!id));
 
   // Warm the code paths once with an edit further down page 1, as a writer's earlier keystrokes would.
