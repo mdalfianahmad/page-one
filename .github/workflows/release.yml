@@ -1,12 +1,19 @@
 name: Release
 
-# A version tag (v1.2.3) runs the full CI, builds and self-tests the signed app on macOS (Apple silicon)
-# and Windows x64, and creates a DRAFT GitHub Release with the installers, the update packages, and
-# latest.json. Publishing the draft is a human step (docs/RELEASING.md).
+# Releases are automatic. A push to main that changes the version in package.json (or, for manual use,
+# pushing a version tag v1.2.3) runs the full CI, builds and self-tests the signed app on macOS (Apple
+# silicon) and Windows x64, and only if every job passed creates the tag v<version> on that commit and a
+# PUBLISHED GitHub Release (marked latest) with the installers, the update packages, and latest.json.
+# A push to main where the version did not change, or whose tag v<version> already exists, releases nothing.
 # A pull request that changes this file or the bundle configuration runs the same build and checks
-# unsigned, as a dry run that uploads nothing.
+# unsigned, as a dry run that tags and uploads nothing.
 on:
   push:
+    branches:
+      - main
+    # Path filters apply to the branch push only; tag pushes always run.
+    paths:
+      - 'package.json'
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   pull_request:
@@ -14,25 +21,78 @@ on:
       - '.github/workflows/release.yml'
       - 'src-tauri/tauri.conf.json'
 
+# Pull requests: one run per branch, newer replaces older. Pushes: one run per commit, never cancelled,
+# so a queued version bump is not dropped; the publish job below is also serialised per version.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
+  version:
+    name: Decide whether to release
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.decide.outputs.release }}
+      version: ${{ steps.decide.outputs.version }}
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Compare the version with the previous commit
+        id: decide
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "package.json version $version is not three numbers"; exit 1; }
+          tag="v$version"
+          release=true
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            # Manual route: the pushed tag must match the app version.
+            [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1; }
+          else
+            # Automatic route: compare with the commit main pointed to before this push (else the parent).
+            prev=""
+            if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+              git fetch --no-tags --depth=1 origin "$BEFORE" 2>/dev/null && prev="$BEFORE"
+            fi
+            [ -n "$prev" ] || prev="$(git rev-parse HEAD^)"
+            before_version="$(git show "$prev:package.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).version))")"
+            if [ "$before_version" = "$version" ]; then
+              echo "Version $version did not change; nothing to release."
+              release=false
+            elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+              echo "Tag $tag already exists; nothing to release."
+              release=false
+            else
+              echo "Version changed from $before_version to $version; releasing $tag."
+            fi
+          fi
+          {
+            echo "release=$release"
+            echo "version=$version"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
   ci:
     name: CI
-    if: github.event_name == 'push'
+    needs: version
+    if: github.event_name == 'push' && needs.version.outputs.release == 'true'
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
 
   bundle:
     name: Bundle and self-test (${{ matrix.name }})
-    needs: ci
-    if: ${{ !cancelled() && (needs.ci.result == 'success' || (github.event_name == 'pull_request' && needs.ci.result == 'skipped')) }}
+    needs: [version, ci]
+    if: ${{ !cancelled() && ((github.event_name == 'push' && needs.version.outputs.release == 'true' && needs.ci.result == 'success') || (github.event_name == 'pull_request' && needs.ci.result == 'skipped')) }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,13 +114,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Tag matches the app version
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "package.json version $version is not three numbers"; exit 1; }
-          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME does not match package.json version $version"; exit 1; }
       - name: Confirm Apple silicon runner
         if: runner.os == 'macOS'
         run: test "$(uname -m)" = arm64
@@ -152,11 +205,16 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Create draft release
-    needs: bundle
-    if: github.event_name == 'push'
+    name: Tag and publish the release
+    needs: [version, bundle]
+    # Runs only when the version job, CI and both platform builds and self-tests succeeded.
+    if: github.event_name == 'push' && needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # One publish per version at a time; a re-run finds the existing release instead of making another.
+    concurrency:
+      group: release-publish-${{ needs.version.outputs.tag }}
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -167,11 +225,12 @@ jobs:
           path: assets
       - name: Write latest.json
         env:
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
           REPO: ${{ github.repository }}
         run: |
-          VERSION="${TAG#v}" ASSETS="$PWD/assets" PUB_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          export VERSION ASSETS PUB_DATE
+          ASSETS="$PWD/assets" PUB_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          export ASSETS PUB_DATE
           cat > "$RUNNER_TEMP/latest.mjs" <<'EOF'
           import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
           import { join } from 'node:path';
@@ -196,8 +255,23 @@ jobs:
           EOF
           node "$RUNNER_TEMP/latest.mjs"
           cat assets/latest.json
-      - name: Create the draft release
+      - name: Create the tag and the published release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --draft --repo "$GITHUB_REPOSITORY" --title "Page One ${TAG#v}" --notes "Draft. Fill in the notes, run the manual checks, then publish." assets/*
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        shell: bash
+        run: |
+          if state="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            if [ "$state" = "false" ]; then
+              echo "Release $TAG is already published; nothing to do."
+              exit 0
+            fi
+            # A draft left by an interrupted earlier attempt: finish it instead of creating a second release.
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber assets/*
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          else
+            # Creates the tag on the tested commit (an existing tag from the manual route is kept as is).
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "Page One $VERSION" --notes "Page One $VERSION." assets/*
+          fi

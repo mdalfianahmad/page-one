@@ -31,21 +31,14 @@ The release workflow reads only these two secrets, only in its build step, and n
 
 ## 4. Release dummy version 0.0.1
 
-1. On a branch, set `"version": "0.0.1"` in `package.json` (the app reads its version from there). Merge it.
-2. Tag the merge commit and push the tag:
-   ```
-   git checkout main && git pull
-   git tag v0.0.1
-   git push origin v0.0.1
-   ```
-3. Open **Actions → Release**. Wait until it is green. It runs CI, builds and self-tests on macOS and Windows, then creates a **draft** release.
-4. Open **Releases → v0.0.1 (Draft)**. Check it has the `.dmg`, the `-setup.exe`, the `.app.tar.gz` with its `.sig`, the `-setup.exe.sig`, and `latest.json`.
-5. Click **Edit → Publish release**. Publishing is what makes it visible to the updater.
-6. Install 0.0.1 on your Mac and your Windows machine from that release (see `docs/INSTALL.md`). Open it. Change the theme, open a script so it is in recent files, and work long enough that a snapshot exists.
+1. On a branch, set `"version": "0.0.1"` in `package.json` (the app reads its version from there). Open a pull request and merge it after checks pass.
+2. Merging starts **Actions → Release** on its own: it sees that the version changed, runs CI, builds and self-tests on macOS and Windows, and only if all of that is green creates the tag `v0.0.1` and a **published** release marked latest. Nothing to tag or publish by hand.
+3. Open **Releases → v0.0.1**. Check it has the `.dmg`, the `-setup.exe`, the `.app.tar.gz` with its `.sig`, the `-setup.exe.sig`, and `latest.json`.
+4. Install 0.0.1 on your Mac and your Windows machine from that release (see `docs/INSTALL.md`). Open it. Change the theme, open a script so it is in recent files, and work long enough that a snapshot exists.
 
 ## 5. Release dummy version 0.0.2
 
-1. Repeat step 4.1 to 4.5 with `0.0.2` and tag `v0.0.2`.
+1. Repeat steps 4.1 to 4.3 with `0.0.2`.
 
 ## 6. Manual checks after the update
 
@@ -60,7 +53,11 @@ The release workflow reads only these two secrets, only in its build step, and n
 
 ## Every later release
 
-1. Set the new version in `package.json`, merge, tag `v<version>`, push the tag.
-2. Wait for the draft, fill in the notes, do the manual checks in `MANUAL.md`, then publish.
+1. On a branch, set the new version in `package.json` (three numbers, higher than the last). Open a pull request and merge it after checks pass. That is all.
+2. The merge starts **Actions → Release**. It runs CI, builds and self-tests on macOS and Windows, and only when every job is green creates the tag `v<version>` on the merge commit and a **published** release marked latest. The release goes live, and installed copies see the update, as soon as the self-tests pass; there is no draft to publish.
+3. If any job fails, nothing is tagged or published. For a one-off failure (a flaky runner), open the failed run and choose **Re-run failed jobs**. For a real problem, merge the fix, then either push the version tag by hand (below) or merge another version bump. A re-run never creates a second release.
+4. After the release is live, do the manual checks in `MANUAL.md` on the published build. If one fails, fix it and release a new version.
 
-Never publish a release whose workflow run was not green.
+Pushes to `main` that do not change the version (or whose tag `v<version>` already exists) release nothing. Pull requests that change the release workflow only run an unsigned dry run.
+
+**Alternative: release by tag.** You can still start a release by hand: with the version already merged in `package.json`, run `git checkout main && git pull && git tag v<version> && git push origin v<version>`. The tag must match the version. The same checks run, and the release is published automatically when they pass.
