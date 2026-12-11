@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NoticeRegion } from '../ui/notices/NoticeRegion';
 import { MenuBar } from './MenuBar';
 import { buildMenus } from './menus';
 import { commands, views } from './registries';
+import { onShowView } from './showView';
 import type { AppContext } from './types';
 
 export function App({ ctx }: { ctx: AppContext }) {
   const allViews = views();
   const [current, setCurrent] = useState(allViews[0]?.id ?? '');
   const View = allViews.find((v) => v.id === current)?.Component;
+  // The Start view already shows the Script view once a script is open, so a request for Script keeps it.
+  useEffect(() => onShowView((id) => setCurrent((c) => (c === 'start' && id === 'script' ? c : id))), []);
   return (
     <div className="app">
       <header className="topbar">

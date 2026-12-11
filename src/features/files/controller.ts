@@ -316,7 +316,9 @@ function createFiles(ctx: AppContext): Files {
     ed.load(s.doc);
     s.base = s.doc;
     bind(s, ed);
-    if (s.fresh) {
+    // The new-script cursor goes to an editor the writer can see (US-010-AC4), never to the hidden editor
+    // of the Outline or Title Page: it waits for the Script view's editor.
+    if (s.fresh && !ed.view.dom.closest('[hidden]')) {
       s.fresh = false;
       placeNewCursor(ed);
     }
