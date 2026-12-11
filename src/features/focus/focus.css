@@ -56,3 +56,7 @@
 :root[data-focus='on'] .app {
   grid-template-rows: minmax(0, 1fr);
 }
+/* Notices stay bottom-right but above the bar (20px from the bottom, about 46px high). */
+:root[data-focus='on'] .app .notice-region {
+  bottom: 80px;
+}

@@ -17,7 +17,7 @@ export interface OutlineRow {
 export interface OutlineSnapshot {
   rows: OutlineRow[];
   beatCount: number;
-  /** '<n> of <m> beats have no scenes yet' */
+  /** The empty-beat count from src/core/derive (US-096-AC5), or 'No beats yet'. */
   emptyLabel: string;
 }
 

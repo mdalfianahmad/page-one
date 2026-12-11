@@ -164,7 +164,16 @@ describe('US-096 derived story data', () => {
       total: 3,
       label: '2 of 3 beats have no scenes yet',
     });
-    expect(emptyBeatCount(doc(heading('INT. A - DAY'))).label).toBe('0 of 0 beats have no scenes yet');
+  });
+
+  test('US-096-AC5: with no beats the count reads "No beats yet"; with one beat it is singular', () => {
+    expect(emptyBeatCount(doc(heading('INT. A - DAY')))).toEqual({ empty: 0, total: 0, label: 'No beats yet' });
+    expect(emptyBeatCount(doc())).toEqual({ empty: 0, total: 0, label: 'No beats yet' });
+    expect(emptyBeatCount(doc(beat('One'))).label).toBe('1 of 1 beat has no scenes yet');
+    expect(emptyBeatCount(doc(beat('One'), heading('INT. A - DAY'))).label).toBe('0 of 1 beat has no scenes yet');
+    // Two or more beats keep the criterion's wording exactly.
+    expect(emptyBeatCount(doc(beat('One'), beat('Two'))).label).toBe('2 of 2 beats have no scenes yet');
+    expect(emptyBeatCount(doc(beat('One'), heading('INT. A - DAY'), beat('Two'))).label).toBe('1 of 2 beats have no scenes yet');
   });
 
   test("US-096-AC6: a scene's page is the page holding its heading line", () => {

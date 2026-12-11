@@ -2,7 +2,7 @@
 
 Regenerated from `python3 scripts/coverage_check.py PRD.md tests src src-tauri` by S0, S3, and LEDGER, and whenever the owner asks "are we done?". Never maintained by hand.
 
-Checksum after fix-web-gaps (branched from `main` at 49f31da): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
+Checksum after fix-ui-defects (branched from `main` at a1b27fe): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
 
 ## Covered
 - `US-093-AC1` → `tests/platform/log.test.ts:30`
@@ -12,7 +12,7 @@ Checksum after fix-web-gaps (branched from `main` at 49f31da): `283/283 criteria
 - `US-094-AC1` → `tests/ui/notices.test.tsx:21`
 - `US-094-AC2` → `tests/ui/notices.test.tsx:36`
 - `US-094-AC3` → `tests/ui/notices.test.tsx:53`
-- `US-094-AC4` → `tests/e2e/foundation.spec.ts:27`
+- `US-094-AC4` → `tests/e2e/foundation.spec.ts:28`
 - `US-095-AC1` → `tests/config/tauri-entry.test.ts:2`
 - `US-095-AC2` → `tests/config/selftest-verify.test.ts:25`
 - `US-095-AC3` → `tests/selftest/registry.test.ts:8`
@@ -97,8 +97,8 @@ Checksum after fix-web-gaps (branched from `main` at 49f31da): `283/283 criteria
 - `US-096-AC3` → `tests/core/derive/derive.test.ts:98`
 - `US-096-AC4` → `tests/core/derive/derive.test.ts:140`
 - `US-096-AC5` → `tests/core/derive/derive.test.ts:160`
-- `US-096-AC6` → `tests/core/derive/derive.test.ts:170`
-- `US-096-AC7` → `tests/core/derive/derive.test.ts:194`
+- `US-096-AC6` → `tests/core/derive/derive.test.ts:179`
+- `US-096-AC7` → `tests/core/derive/derive.test.ts:203`
 - `US-096-AC8` → `tests/core/derive/scan.test.ts:5`
 - `US-020-AC1` → `tests/features/editor/transitions.test.ts:20`
 - `US-020-AC2` → `tests/features/editor/transitions.test.ts:48`
@@ -282,7 +282,7 @@ Checksum after fix-web-gaps (branched from `main` at 49f31da): `283/283 criteria
 - `US-081-AC2` → `tests/features/export/text.test.ts:35`
 - `US-081-AC3` → `tests/features/export/selftest-eol.test.ts:13`
 - `US-091-AC1` → `tests/features/window/window-size.test.ts:16`
-- `US-091-AC2` → `tests/e2e/layout/sizes.spec.ts:10`
+- `US-091-AC2` → `tests/e2e/ui/smoke.spec.ts:72`
 - `US-091-AC3` → `tests/e2e/layout/page.spec.ts:4`
 - `US-091-AC4` → `tests/features/window/window-size.test.ts:30`
 - `US-092-AC1` → `tests/e2e/keyboard/reach.spec.ts:20`

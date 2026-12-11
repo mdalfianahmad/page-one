@@ -27,6 +27,19 @@ export interface FocusStore {
   destroy(): void;
 }
 
+/**
+ * Space kept clear below the cursor line in focus mode: the bar sits 20px from the bottom and is about 46px
+ * high (focus.css), so the editor scrolls the line being typed to stay above it rather than behind it.
+ */
+export const FOCUS_BAR_CLEARANCE_PX = 80;
+/** ProseMirror's defaults: scroll when the cursor leaves the view (threshold 0), leaving a 5px margin. */
+const DEFAULT_SCROLL = { scrollThreshold: 0, scrollMargin: 5 };
+/** In focus mode the cursor counts as out of view once it is behind the bar, and is scrolled to above it. */
+const FOCUS_SCROLL = {
+  scrollThreshold: { top: 0, left: 0, right: 0, bottom: FOCUS_BAR_CLEARANCE_PX },
+  scrollMargin: { top: 5, left: 5, right: 5, bottom: FOCUS_BAR_CLEARANCE_PX },
+};
+
 let current: FocusStore | null = null;
 /** Focus mode of the Script view on screen, for menu commands. */
 export const activeFocus = (): FocusStore | null => current;
@@ -94,6 +107,7 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
         on = true;
         shown = true;
         root.dataset.focus = 'on';
+        editor.view.setProps(FOCUS_SCROLL);
         notify();
         try {
           before = await win.getBounds();
@@ -109,6 +123,7 @@ export function attachFocus(ctx: AppContext, editor: ScriptEditor, page: () => s
         on = false;
         stopTimer();
         delete root.dataset.focus;
+        editor.view.setProps(DEFAULT_SCROLL);
         notify();
         await win.setFullscreen(false);
         if (before) await win.setBounds(before);

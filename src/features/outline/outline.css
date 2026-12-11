@@ -225,12 +225,26 @@
 .card-summary::placeholder {
   color: var(--muted);
 }
+/* Storyline on the left (DESIGN.md mockup), length and Move on the right, centred on one line with a gap;
+   on a narrow card the parts wrap instead of running together. */
 .card-foot {
   margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 6px 12px;
+  min-height: 24px;
   font-size: 12px;
+  line-height: 16px;
   color: var(--muted);
+}
+.card-foot > :first-child {
+  flex: 1 1 auto;
+  margin-right: auto;
+}
+.card-length {
+  white-space: nowrap;
 }
 .beat-empty {
   grid-column: 1 / -1;
