@@ -2,7 +2,7 @@
 
 Regenerated from `python3 scripts/coverage_check.py PRD.md tests src src-tauri` by S0, S3, and LEDGER, and whenever the owner asks "are we done?". Never maintained by hand.
 
-Checksum after S13 (LEDGER: final, on `main` at e7b40c9): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
+Checksum after fix-web-gaps (branched from `main` at 49f31da): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
 
 ## Covered
 - `US-093-AC1` → `tests/platform/log.test.ts:30`
@@ -91,7 +91,7 @@ Checksum after S13 (LEDGER: final, on `main` at e7b40c9): `283/283 criteria cove
 - `US-079-AC1` → `src-tauri/crates/fileio/src/recent.rs:4`
 - `US-079-AC2` → `src-tauri/crates/fileio/src/appdata.rs:3`
 - `US-079-AC3` → `src-tauri/crates/fileio/tests/config.rs:1`
-- `US-079-AC4` → `src-tauri/crates/fileio/tests/config.rs:1`
+- `US-079-AC4` → `tests/e2e/security/csp.spec.ts:1`
 - `US-096-AC1` → `tests/core/derive/derive.test.ts:34`
 - `US-096-AC2` → `tests/core/derive/derive.test.ts:74`
 - `US-096-AC3` → `tests/core/derive/derive.test.ts:98`
@@ -297,13 +297,17 @@ Checksum after S13 (LEDGER: final, on `main` at e7b40c9): `283/283 criteria cove
 - `dialog_*` and `shell_*`: implemented (S5 and S6). The module comment at the top of `src-tauri/src/commands.rs` still says they return `not_implemented`; it is out of date.
 
 ### Covered by a proxy rather than the behaviour itself
-The checker records the first file that names a criterion. These are covered by configuration or structure tests, not by running the behaviour; the real behaviour is checked in CI (self-test, release build) or by the owner (manual checks below).
-- `US-095-AC1`: `tests/config/tauri-entry.test.ts`: checks the self-test entry wiring; the run itself happens only in the built app in CI.
-- `US-095-AC2`: `tests/config/selftest-verify.test.ts`: checks the verifier script; the deliberate failing run happens only in CI.
-- `US-095-AC4`: `tests/config/ci.test.ts`: asserts the CI workflow runs the self-test on macOS and Windows; not run here.
-- `US-001-AC1`, `US-002-AC1`, `US-005-AC2`, `US-006-AC7`, `US-007-AC3`: `tests/config/release/bundle.test.ts`: asserts bundle configuration, not an installed app.
-- `US-001-AC2`, `US-002-AC2`: `tests/config/release/workflow.test.ts`: asserts the release workflow; a real `.dmg`/installer is produced only by a release run (owner, `docs/RELEASING.md`).
-- `US-079-AC3`, `US-079-AC4`: `src-tauri/crates/fileio/tests/config.rs`: asserts the capabilities file and content security policy, not a running webview.
+The checker records the first file that names a criterion. Reviewed in fix-web-gaps: for each criterion below, whether a behavioural test is possible without native code, and what exists.
+
+Behavioural tests exist (the checker happens to list a configuration file first):
+- `US-095-AC1`: `tests/platform/tauri/selftest.test.ts` runs every registered check through the Tauri platform with mocked IPC and checks the results reach `selftest_finish`; `src-tauri/crates/launch` tests the result file and exit code; `tests/e2e/foundation.spec.ts` runs every check in Playwright Chromium and WebKit. The run inside the built app's webview is CI only (self-test job).
+- `US-095-AC2`: the same Node test with `forceFail`, the `launch` crate's non-zero exit, and (new) `tests/e2e/foundation.spec.ts` "US-095-AC2: in this engine…" in both engines. The non-zero exit of the built app is CI only.
+- `US-079-AC4`: (new) `tests/e2e/security/csp.spec.ts` serves the production build with the CSP from `src-tauri/tauri.conf.json`; in Chromium and WebKit the app and the whole self-test run with no violation, and the engine refuses a remote script, frame and request. Tauri's run-time CSP additions (hashes for its own scripts) are not reproduced; `src-tauri/crates/fileio/tests/config.rs` still asserts the configuration.
+
+Only configuration or CI can test these (no behavioural test without the built app, an installer or a release run):
+- `US-001-AC1`, `US-002-AC1`, `US-005-AC2`, `US-006-AC7`, `US-007-AC3`, `US-079-AC3`: the criterion itself is "a test reads the configuration and asserts it" (bundle targets, NSIS mode, passive updater, no services or autostart, no file-system capability). What they configure only exists in an installed app (`US-001-MC*`, `US-002-MC*`, `US-005-MC*`).
+- `US-095-AC4`: what CI runs is the CI workflow file; `tests/config/ci.test.ts` asserts it and each pull request run shows it.
+- `US-001-AC2`, `US-002-AC2`: a `.dmg`/installer and its self-test exist only in a release run (`release.yml`, owner, `docs/RELEASING.md`).
 - `US-071-AC5`: `src-tauri/crates/fileio/tests/saving.rs`: the real-lock test is `cfg(windows)`, so it runs only on the Windows CI runner. Not verified in the built app (NOTES.md, W-D).
 - `US-004-AC3`, `US-005-AC1`, `US-079-AC1`, `US-079-AC2`: listed above against a module comment in `src-tauri/crates/fileio/src/`; each also has a real test in `src-tauri/crates/fileio/tests/` (`folders.rs`, `access.rs`, `appdata_confinement.rs`).
 
@@ -311,7 +315,7 @@ The checker records the first file that names a criterion. These are covered by 
 - Every session verified in Chromium and, from S13 on, Playwright WebKit on Linux. None verified in WKWebView (macOS), WebView2 (Windows), or the built app; the built app is covered by the CI self-test only.
 - Windows: a second launch with a script while the app runs (needs a single-instance plugin, a new dependency); macOS: a cold "Open With" event may precede the webview listener. Both fall to `US-011-MC1`.
 - Windows NSIS updater: whether the app relaunches after install (with the script argument) is undocumented. Check during `US-006-MC2`.
-- S13 audit findings still open: story-shape scene blocks show the storyline by colour on screen, the name only in tooltip, accessible name and legend; focus mode swallows a `getBounds` failure without a log line (`src/features/focus/store.ts`); Tab wrap-around and the Esc-then-Tab exit key not checked in WKWebView/WebView2.
+- S13 audit findings still open: story-shape scene blocks show the storyline by colour on screen, the name only in tooltip, accessible name and legend; focus mode swallows a `getBounds` failure without a log line (`src/features/focus/store.ts`); focus mode now ends when the operating system leaves full screen (web-side resize + `window.isFullscreen()`, fix-web-gaps), not verified in WKWebView/WebView2 or the built app (`US-063-MC1` stays manual); Tab wrap-around and the Esc-then-Tab exit key not checked in WKWebView/WebView2.
 - Appearance of every view has not been checked by a person (QA pass in `SESSIONS.md`).
 
 ### Manual checks (owner only, see `MANUAL.md`): 21
