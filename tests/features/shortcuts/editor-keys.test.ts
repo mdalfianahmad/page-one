@@ -78,3 +78,39 @@ test('US-092-AC3: Bold, Italic, Underline, Undo and Redo are registered with the
   await byLabel.get('Undo')!.run(ctx);
   expect(content(u.view)).toBe(start);
 });
+
+test('US-092-AC3: every Mod key the editor binds is in the shortcut list on macOS and Windows, under the command it runs (Mod+Y included)', async () => {
+  const { EDITOR_KEY_BINDINGS, EMPHASIS: E } = await import('../../../src/features/editor/commands');
+  const { redoScript, undoScript } = await import('../../../src/features/editor/history');
+  const { formatShortcut } = await import('../../../src/features/shortcuts');
+  const labelOf = new Map<unknown, string>([
+    [undoScript, 'Undo'],
+    [redoScript, 'Redo'],
+    [E.bold, 'Bold'],
+    [E.italic, 'Italic'],
+    [E.underline, 'Underline'],
+  ]);
+  const modKeys = Object.entries(EDITOR_KEY_BINDINGS).filter(([k]) => k.startsWith('Mod-'));
+  expect(modKeys.map(([k]) => k)).toContain('Mod-y');
+  for (const os of ['macos', 'windows'] as const) {
+    const list = shortcutList(commands(), os);
+    for (const [binding, cmd] of modKeys) {
+      const label = labelOf.get(cmd)!;
+      expect(label, binding).toBeDefined();
+      const parts = binding.split('-');
+      const shortcut = [...parts.slice(0, -1), parts[parts.length - 1]!.toUpperCase()].join('+');
+      const keys = formatShortcut(shortcut, os);
+      const row = list.find((r) => r.label === label);
+      expect(row?.keys.split(' or '), `${os} ${binding}`).toContain(keys);
+    }
+  }
+  // The listed alternative really redoes in the editor.
+  const viaKey = arranged();
+  const before = content(viaKey.view);
+  pressShortcut(viaKey.view, 'Mod+B');
+  const bolded = content(viaKey.view);
+  pressShortcut(viaKey.view, 'Mod+Z');
+  expect(content(viaKey.view)).toBe(before);
+  expect(pressShortcut(viaKey.view, 'Mod+Y')).toBe(true);
+  expect(content(viaKey.view)).toBe(bolded);
+});
