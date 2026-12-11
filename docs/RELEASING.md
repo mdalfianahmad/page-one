@@ -6,10 +6,11 @@ For the owner. Do the steps in order, one at a time. Commands run in a terminal 
 
 The update key signs update packages so the app only installs updates made by you. It is not an Apple or Microsoft code-signing certificate.
 
-1. Run:
+1. In the repository folder, install the dependencies first (`npm ci`), then run:
    ```
    npx tauri signer generate -w ~/.tauri/page-one.key
    ```
+   If npm says "could not determine executable to run", the dependencies are not installed or you are not in the repository folder. Without installing, this works too: `npx @tauri-apps/cli@2.13.0 signer generate -w ~/.tauri/page-one.key`.
 2. When asked, type a password and remember it. Store it in your password manager.
 3. Check that two files now exist: `~/.tauri/page-one.key` (private, never share or commit) and `~/.tauri/page-one.key.pub` (public).
 4. Back up `~/.tauri/page-one.key` somewhere safe. If you lose it, installed copies can never update again.
@@ -24,7 +25,7 @@ The release workflow reads only these two secrets, only in its build step, and n
 
 ## 3. Replace the public key in the configuration (once)
 
-1. Print the public key: `cat ~/.tauri/page-one.key.pub`.
+1. Print the public key: `cat ~/.tauri/page-one.key.pub`. If zsh shows a `%` at the end, that is the shell's end-of-line marker, not part of the key.
 2. Open `src-tauri/tauri.conf.json`. Replace the value of `plugins.updater.pubkey` with that text, exactly, on one line. It is the key's content, not a file path.
 3. Commit on a branch, open a pull request, and merge it after checks pass.
 

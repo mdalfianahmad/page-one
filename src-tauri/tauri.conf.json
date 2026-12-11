@@ -73,7 +73,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFBMkU2OUYyMEFBRTBDRjQKUldUMERLNEs4bWt1cWxUMGFrd0I5a25BbUd3SlFlRGVKajdZbFZnQmhBbWpBWVZnYUx5VHV4ZlcK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDk2Qjk3NUM3MzZEMTQ2ODgKUldTSVJ0RTJ4M1c1bG5tNDhsUU5XbGIwRWNGQWpZNG4weFV2SWozYmM1cFBzMVJWQXVVUFhHUVEK",
       "endpoints": [
         "https://github.com/mdalfianahmad/page-one/releases/latest/download/latest.json"
       ],
