@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import type { AppContext } from '../../app/types';
 import { filesFor, type RecentEntry } from '../../features/files/controller';
 import { fileName, folderOf } from '../../features/files/paths';
-import { TEMPLATES } from '../../features/templates';
+import { NewScriptForm } from '../../features/files/NewScriptForm';
 
-export function StartScreen({ ctx }: { ctx: AppContext }) {
+/** `view` names the switcher view shown in place of this screen while no script is open (see NoScript.tsx). */
+export function StartScreen({ ctx, view }: { ctx: AppContext; view?: string }) {
   const files = filesFor(ctx);
   const [recent, setRecent] = useState<RecentEntry[]>([]);
   const [asking, setAsking] = useState(false);
-  const [source, setSource] = useState('free');
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let live = true;
@@ -22,6 +22,12 @@ export function StartScreen({ ctx }: { ctx: AppContext }) {
           <span className="mark" aria-hidden="true">1.</span>
           <h1 className="start-name">Page One</h1>
         </div>
+        {view !== undefined && (
+          <div className="start-no-script">
+            <h2 className="start-no-script-title">No script open</h2>
+            <p className="start-no-script-text">{`Create a new script or open one to see its ${view.toLowerCase()}.`}</p>
+          </div>
+        )}
         <div className="start-actions">
           <button type="button" className="primary" aria-expanded={asking} onClick={() => setAsking(true)}>
             New script
@@ -30,19 +36,7 @@ export function StartScreen({ ctx }: { ctx: AppContext }) {
             Open
           </button>
         </div>
-        {asking && (
-          <form className="start-form" aria-label="New script" onSubmit={(e) => (e.preventDefault(), void files.newScript(source))}>
-            <fieldset>
-              <legend className="section-label">Beats</legend>
-              {TEMPLATES.map((t) => (
-                <label key={t.id}>
-                  <input type="radio" name="beat-source" value={t.id} checked={source === t.id} onChange={() => setSource(t.id)} /> {t.label}
-                </label>
-              ))}
-            </fieldset>
-            <button type="submit" className="primary">Choose name and folder</button>
-          </form>
-        )}
+        {asking && <NewScriptForm ctx={ctx} />}
         <h2 className="section-label" id="recent-label">Recent</h2>
         <ul className="recent-list" aria-label="Recent scripts">
           {recent.map((r) => (

@@ -8,6 +8,7 @@ import { attachFind, FindBar, type FindController } from '../../features/find';
 import { attachNavigator, Navigator, type NavigatorStore } from '../../features/navigator';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
 import { attachScratchpad, Scratchpad, type ScratchpadStore } from '../../features/scratchpad';
+import { needsScript } from '../start/NoScript';
 import './script.css';
 
 declare global {
@@ -134,5 +135,5 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
   );
 }
 
-const view: ViewDef = { id: 'script', label: 'Script', order: 10, inSwitcher: true, Component: ScriptView };
+const view: ViewDef = { id: 'script', label: 'Script', order: 10, inSwitcher: true, Component: needsScript(ScriptView, 'Script') };
 export default view;
