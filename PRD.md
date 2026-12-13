@@ -75,6 +75,14 @@ Read this table to find a section. Do not read the whole file.
 | US-096 | Derived story data | Derived story data |
 | US-097 | Merge and save scheduling logic | Sync logic |
 | US-098 | Reading Fountain files | Fountain file format |
+| US-100 | Allow AI assistants | AI assistants (MCP) |
+| US-101 | A local-only channel | AI assistants (MCP) |
+| US-102 | Connect an assistant with `--mcp` | AI assistants (MCP) |
+| US-103 | The assistant reads the open script | AI assistants (MCP) |
+| US-104 | The assistant suggests edits | AI assistants (MCP) |
+| US-105 | Review suggestions | AI assistants (MCP) |
+| US-106 | Stale suggestions | AI assistants (MCP) |
+| US-107 | Privacy and the log | AI assistants (MCP) |
 
 ## Shared contracts
 Only things used by more than one section. Exact TypeScript and Rust signatures live in `CONTRACTS.md`, written by session S0 from this section.
@@ -911,3 +919,114 @@ As a writer, I want every action reachable by keyboard, so that I can work witho
 - [ ] `US-092-AC1` — Every button and menu item can be reached and activated with the keyboard.
 - [ ] `US-092-AC2` — Focus is always visible.
 - [ ] `US-092-AC3` — A shortcut list is available from the Help menu and matches the actual shortcuts on each platform.
+
+## AI assistants (MCP)
+
+**Owns:** the `mcpbridge` crate (MCP over stdio, the local channel, tool schemas), the `--mcp` launch mode, the `assistant_*` commands and events, the `assistant` driver, the suggestions store, the AI assistant panel, the `assistant.enabled` setting
+**Depends on:** document model, Fountain reader and writer, derived story data, script editor (`applyAsOneStep`, one undo history), outside changes (`applyOutside`), files controller, settings, notices, log, native file access (folders only)
+
+An AI assistant (Claude Desktop, Claude Code, or any Model Context Protocol client) can read the open script and **suggest** edits. Nothing an assistant sends changes the script: every edit is a pending suggestion that the writer accepts or rejects in the app. Exact messages, tool schemas, commands, events, and the suggestion model are in `CONTRACTS.md` section 11.
+
+How it connects: the assistant starts the app's own executable with `--mcp`. That process opens no window; it speaks MCP (JSON-RPC 2.0, one message per line) on its standard input and output, answers `initialize` and `tools/list` itself, and relays each `tools/call` to the running app over a local channel: a Unix domain socket in the app's settings folder on macOS (and Linux, for development), a named pipe restricted to the current user on Windows. There is no TCP port and no network access. The running app validates each call again, hands it to the webview, which answers from the open document. If the app is not running, or the setting is off, tools return a clear error.
+
+Decisions (owner): suggestions only, accepted or rejected by the writer; nothing changes the script without acceptance. Decisions (planning, recorded): the setting is off by default; suggestions live in memory for the open script only and are discarded when another script is opened or the app quits; reading needs no per-request approval once the setting is on; a suggestion targets a scene or beat by its session id plus a hash of the text the assistant read.
+
+**Threat model.**
+- *Other users on the same computer* cannot connect: the socket is in a folder only the user can open (0700) and has mode 0600; the pipe's access list names only the current user, rejects remote clients, and is created as the first instance so a squatter is detected. Both sides also prove knowledge of a random token that only the user can read, replaced each time listening starts, so a client never talks to a squatting server and a server never relays for a client without the token.
+- *Other programs of the same user* are inside the trust boundary of the operating system (they can already read and write the script file). The token and the off-by-default setting keep casual or accidental connections out; nothing more is claimed.
+- *A prompt-injected or mistaken assistant* can propose harmful edits (deleting a scene's body, inserting text). It cannot apply them: every edit waits for Accept, shows a preview, is one undo step, and goes through the normal save, snapshots included. A body cannot smuggle in headings, beats, acts, a title page, or settings.
+- *Resource abuse*: at most 4 connected clients, 20 pending suggestions, 64 KiB of text per suggestion, 256 KiB per request frame, 1 MiB per MCP input line, 5 s per call.
+- *File access*: no tool takes or returns a path. The channel carries tool names and validated arguments only; the webview answers from the open document; `fileio` grants are untouched. The `--mcp` process reads only the token file.
+- *Leaks into logs*: the log and the `--mcp` process's standard error never contain script text, suggestion text, or notes.
+
+### US-100 · Allow AI assistants
+As an AI-assisted writer, I want to decide whether AI assistants can reach Page One, so that nothing talks to the app unless I allow it.
+
+**Acceptance**
+- [ ] `US-100-AC1` — The setting "Allow AI assistants" (key `assistant.enabled`, section "AI assistants") is off by default and persists across launches.
+- [ ] `US-100-AC2` — While the setting is off, the webview never asks the native side to listen: a launch with it off makes no `setEnabled(true)` call on the assistant driver, turning it on calls `setEnabled(true)` once, and turning it off calls `setEnabled(false)`. Tested with the fake driver.
+- [ ] `US-100-AC3` — Natively, before `assistant_set_enabled` turns listening on and after it turns it off, no endpoint exists: the socket file is absent (macOS, Linux) or opening the pipe fails (Windows), and a client's connect fails. A crate test runs on the Linux, macOS, and Windows CI runners.
+- [ ] `US-100-AC4` — The AI assistant panel shows the setting as a switch and the connection state: "Off", "Listening", "Listening, <n> connected", or "Not listening: <error text>" when the native side reports an error (for example the endpoint is in use by another Page One).
+- [ ] `US-100-AC5` — The panel shows the Claude Desktop configuration as JSON, `{"mcpServers": {"page-one": {"command": <path>, "args": ["--mcp"]}}}`, where `<path>` is exactly the path `assistant.clientConfig()` returns (so it parses as JSON with Windows backslashes escaped), and the Claude Code line `claude mcp add page-one -- "<path>" --mcp`. Each has a Copy button that places exactly that text on the clipboard and shows the notice "Copied"; the text is also shown in a read-only field that can be selected by hand.
+- [ ] `US-100-AC6` — `assistant_client_config` returns the running executable's absolute path and the arguments `["--mcp"]`; the crate's builder is tested with a given path on each runner.
+- [ ] `US-100-MC1` — With the copied configuration in Claude Desktop on the owner's Mac and Windows machine, Claude lists the Page One tools, summarises the open script, and a suggested scene edit appears in the panel and applies on Accept. Owner checks before the feature ships. (manual check, see MANUAL.md)
+
+### US-101 · A local-only channel
+As a writer, I want the assistant connection to stay on my computer and in my user account, so that no one else can read or change my script through it.
+
+**Acceptance**
+- [ ] `US-101-AC1` — On macOS and Linux the endpoint is the Unix domain socket `mcp/sock` in the app's settings folder; the `mcp` folder is created with mode 0700 before the socket is bound, and the socket has mode 0600. A test asserts both modes.
+- [ ] `US-101-AC2` — On Windows the endpoint is the named pipe `\\.\pipe\page-one-mcp-<first 16 hex of SHA-256 of the lower-cased %LOCALAPPDATA%>`, created with first-instance and reject-remote-clients flags and an access list that grants access only to the current user's SID. A Windows-only test reads the pipe's access list back and asserts it.
+- [ ] `US-101-AC3` — Nothing in the feature opens a network socket: a test scans `src-tauri/src` and `src-tauri/crates/mcpbridge/src` and fails on `TcpListener`, `TcpStream`, `UdpSocket`, or `ToSocketAddrs`, and asserts `mcpbridge`'s dependencies are exactly those listed in `CONTRACTS.md` section 11.
+- [ ] `US-101-AC4` — Each time listening starts, a new token of 32 random bytes is written as 64 hex characters to `mcp-token` in the settings folder (mode 0600 on macOS and Linux). A client whose `hello` proof does not match gets `refused` with `auth_failed`, and the connection closes before any call is relayed (the fake relay records nothing). A client rejects a server whose `welcome` proof does not match and reports `app_unavailable`.
+- [ ] `US-101-AC5` — A socket file left by a crash (connect refused) is removed and replaced. When another instance is already listening, starting fails with `in_use`, the error is returned to the webview, and the running instance keeps answering.
+- [ ] `US-101-AC6` — Turning listening off, and quitting the app, closes every connection, answers in-flight calls with `disabled`, and removes the socket file and the token file.
+- [ ] `US-101-AC7` — At most 4 clients are connected at once; a fifth gets `refused` with `busy`.
+- [ ] `US-101-AC8` — A frame from a client longer than 256 KiB gets `too_large`, the connection closes, and nothing is relayed. Arguments are validated by the server against the tool's input schema before relaying, whether or not the client is the `--mcp` process.
+- [ ] `US-101-AC9` — No tool result contains the open script's path, folder, or file name: after every read and suggestion tool runs on `late-shift.fountain` opened from a fake path, the serialised results do not contain that path or any segment of it except where the script's own text contains it.
+
+### US-102 · Connect an assistant with `--mcp`
+As an AI-assisted writer, I want to add Page One to my assistant with one command, so that I need no extra software.
+
+**Acceptance**
+- [ ] `US-102-AC1` — Started with `--mcp`, the executable opens no window and runs the MCP server on standard input and output: one JSON-RPC 2.0 message per line, nothing but protocol messages on standard output, diagnostics on standard error. End of input exits with code 0.
+- [ ] `US-102-AC2` — `initialize` answers with the client's `protocolVersion` when it is one of `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05`, otherwise `2025-11-25`; `capabilities` `{"tools": {"listChanged": false}}`; `serverInfo.name` `page-one`; and `instructions` stating that edits are suggestions the writer must accept. It works with the app not running.
+- [ ] `US-102-AC3` — `tools/list` returns exactly the nine tools in `CONTRACTS.md` section 11, each with its description, `inputSchema`, and `outputSchema`, with the app not running.
+- [ ] `US-102-AC4` — With the app not running, or the setting off, every `tools/call` returns within 2 seconds a result with `isError: true` whose text starts `app_unavailable:` and says to open Page One and turn on "Allow AI assistants"; the process keeps running.
+- [ ] `US-102-AC5` — Malformed input gets the JSON-RPC errors: not JSON `-32700` (id null), not a request or a batch array `-32600`, unknown method `-32601`, unknown tool name `-32602`; a line over 1 MiB gets `-32600` and is discarded. Notifications get no reply; `ping` returns `{}`.
+- [ ] `US-102-AC6` — Arguments that do not match the tool's input schema (wrong type, missing required, over a length limit, extra property) return `isError: true` with text starting `invalid_input:` naming the property, and nothing is sent to the app.
+- [ ] `US-102-AC7` — A call the app does not answer within 5,000 ms returns `timeout`. The crate test uses an injected timeout, not a real 5-second wait.
+- [ ] `US-102-AC8` — A success returns `structuredContent` equal to the tool's output and the same JSON as one `text` content item. An app error returns `isError: true` with the text `<code>: <message>`.
+- [ ] `US-102-AC9` — In the app build job on the macOS and Windows CI runners, the built executable started with `--mcp` (no app running) answers `initialize` and `tools/list` and returns `app_unavailable` for a `tools/call`, through real pipes, and exits 0 at end of input.
+
+### US-103 · The assistant reads the open script
+As an AI-assisted writer, I want the assistant to see the same scenes, beats, and numbers I see, so that its suggestions fit the script.
+
+**Acceptance**
+- [ ] `US-103-AC1` — `get_script_summary` on `late-shift.fountain` returns the Title from the title page, 6 scenes (id, number, heading, summary, storyline, beat id, page, length, hash), 7 beats (id, number, title, description, status, length, scene ids), the empty-beat label "2 of 7 beats have no scenes yet", page count, word count, and the pending suggestion count. Every number, length, status, and count equals what `src/core/derive` returns for the same document.
+- [ ] `US-103-AC2` — `read_scene` by `sceneId` or by `number` returns the scene's Fountain text (`write` of exactly the scene's blocks) and `hash` = `sha256Hex(text)`. An unknown id or number returns `not_found`.
+- [ ] `US-103-AC3` — `read_script` returns `write` of the document as it is now, unsaved edits included, and its hash.
+- [ ] `US-103-AC4` — `list_suggestions` returns every pending and stale suggestion of the open script with id, kind, status, target ids, and note, in creation order.
+- [ ] `US-103-AC5` — With no script open, every tool returns `no_script`.
+- [ ] `US-103-AC6` — Read tools change nothing: the document, the file, and the undo depth are the same before and after.
+
+### US-104 · The assistant suggests edits
+As an AI-assisted writer, I want the assistant's edits to wait for me, so that nothing changes my script without my say.
+
+**Acceptance**
+- [ ] `US-104-AC1` — Each of `suggest_scene_body`, `suggest_new_scene`, `suggest_scene_summary`, `suggest_beat`, and `suggest_scene_heading` creates exactly one pending suggestion with source "AI assistant" and returns `{suggestionId, status: "pending"}`. The document, the file, and the undo depth are unchanged.
+- [ ] `US-104-AC2` — Tools that target a scene require `baseHash`; when it differs from the scene's current hash the result is `stale_base` and no suggestion is created.
+- [ ] `US-104-AC3` — An unknown `sceneId` or `beatId` returns `not_found` and creates nothing.
+- [ ] `US-104-AC4` — A body is read with the Fountain reader; a body that yields a scene heading, a beat, an act, a title page, a scratchpad, or a paper setting returns `invalid_input` and creates nothing. A heading or beat title with a line break returns `invalid_input`. A summary's line breaks become spaces (as US-054-AC2).
+- [ ] `US-104-AC5` — With 20 suggestions pending or stale, another returns `limit_reached`. A suggestion whose text fields together exceed 64 KiB of UTF-8 returns `too_large`.
+- [ ] `US-104-AC6` — A script shown read-only (opened with an encoding error) returns `read_only` for every suggest tool.
+- [ ] `US-104-AC7` — Each new suggestion shows or replaces the notice with key `assistant-suggestions`, "<n> suggestions from AI assistant" (singular for one), with a Review action that opens the panel. The notice does not take focus; typing in the editor continues while it appears.
+
+### US-105 · Review suggestions
+As an AI-assisted writer, I want to see each suggestion and accept or reject it, so that I keep control of every word.
+
+**Acceptance**
+- [ ] `US-105-AC1` — The AI assistant panel lists each suggestion with "AI assistant" as its source, what it changes ("Replace body of scene 4", "New scene after scene 2", "New scene in beat 3", "Summary of scene 1", "New beat before beat 5", "Heading of scene 6"), the assistant's note, and a preview: a line diff for a body (each line marked with a text prefix `+` or `−`, not colour alone), the before and after text otherwise. All suggestion text is shown as plain text: a body containing `<img src=x onerror=alert(1)>` shows those characters and creates no element.
+- [ ] `US-105-AC2` — Accept applies the suggestion as one undo step through the editor; one Undo restores the previous document exactly; the suggestion leaves the list and does not return on Undo.
+- [ ] `US-105-AC3` — After Accept, the normal save writes the change (the file contains it after the save debounce, with the fake clock); the feature itself never writes the file.
+- [ ] `US-105-AC4` — Reject removes the suggestion and changes nothing else.
+- [ ] `US-105-AC5` — Accept all applies the pending suggestions in creation order, each as its own undo step, checking staleness again before each; stale ones are skipped and stay in the list; a notice reads "<a> accepted, <s> stale".
+- [ ] `US-105-AC6` — The panel opens from the View menu command "AI assistant" and from the notice's Review action. It is not modal, never takes focus when a suggestion arrives, every control is reachable by keyboard with visible focus, and at 1024×640 every control is reachable without horizontal scrolling.
+- [ ] `US-105-AC7` — Opening another script, creating one, or returning to the start screen discards the pending suggestions; `list_suggestions` then returns none.
+- [ ] `US-105-AC8` — In Playwright WebKit and Chromium against the production build with fake drivers: a `suggest_scene_body` request on `late-shift.fountain` appears in the panel; Accept changes the scene in the editor; Undo restores it; Reject on a second suggestion leaves the script unchanged.
+
+### US-106 · Stale suggestions
+As an AI-assisted writer, I want a suggestion written against older text to be held back, so that it cannot overwrite what I or another tool changed since.
+
+**Acceptance**
+- [ ] `US-106-AC1` — A suggestion is stale while its anchor's current hash differs from the hash recorded when it was made, or its anchor no longer exists. Staleness is recomputed on every document change (typing, an outside change, another accepted suggestion, undo); a suggestion whose anchor text is restored (by Undo) is pending again.
+- [ ] `US-106-AC2` — A stale suggestion shows "Stale: the script changed here", its Accept is disabled, and Reject works.
+- [ ] `US-106-AC3` — Accept checks the anchor hash at the moment of applying; a mismatch applies nothing, even if the panel has not yet re-rendered.
+
+### US-107 · Privacy and the log
+As a writer, I want the record of assistant activity to hold no script text, so that the log is safe to share.
+
+**Acceptance**
+- [ ] `US-107-AC1` — The log records listening started, stopped, or failed (with error text); each call (tool name and result code); and each suggestion created, accepted, rejected, or skipped as stale (kind only). After a scenario on `late-shift.fountain` that reads the script, suggests a body containing a sentence from the fixture and a note, accepts one and rejects one, no sentence from the fixture, no suggestion text, and no note appears in the log.
+- [ ] `US-107-AC2` — The `--mcp` process's standard error holds only error codes, tool names, and counts: after calls whose arguments and results contain script text, captured standard error contains none of that text.
+- [ ] `US-107-AC3` — The panel and the notices add no modal surface: no `<dialog>`, `role="dialog"`, `aria-modal`, `alert`, `confirm`, or `prompt` in the new files (the existing scan passes), and accepting or rejecting asks no confirmation.
