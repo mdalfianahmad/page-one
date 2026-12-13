@@ -217,8 +217,15 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
           <div>
             <h1 className="view-title">Outline</h1>
             <p className="outline-intro">
-              Beats are the plan. Scenes are what's written.{' '}
-              <span className="outline-count" data-testid="empty-beat-count">{snap.emptyLabel}</span>
+              Beats are the plan. Scenes are what's written.
+              {snap.emptyLabel && (
+                <>
+                  {' '}
+                  <span className="outline-count" data-testid="empty-beat-count">
+                    {snap.emptyLabel}
+                  </span>
+                </>
+              )}
             </p>
           </div>
           {store && (

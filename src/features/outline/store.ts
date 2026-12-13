@@ -17,7 +17,7 @@ export interface OutlineRow {
 export interface OutlineSnapshot {
   rows: OutlineRow[];
   beatCount: number;
-  /** The empty-beat count from src/core/derive (US-096-AC5), or 'No beats yet'. */
+  /** The empty-beat count from src/core/derive (US-096-AC5), or 'No beats yet'; '' when every beat has a scene (US-050-AC7). */
   emptyLabel: string;
   /** The last scene's number from src/core/derive, or 0 with no scenes (the story shape strip's block floor). */
   lastSceneNumber: number;
@@ -43,7 +43,10 @@ export function outlineOf(model: Doc, paper: Paper): OutlineSnapshot {
   // US-056: scenes above the first beat, or every scene when there are no beats, are never hidden.
   const unassigned = sceneList.filter((s) => s.beatId === null);
   if (unassigned.length || beatList.length === 0) rows.unshift({ beat: null, scenes: unassigned });
-  return { rows, beatCount: beatList.length, emptyLabel: emptyBeatCount(model).label, lastSceneNumber: sceneList.at(-1)?.number ?? 0 };
+  const count = emptyBeatCount(model);
+  // US-050-AC7: the count is a warning, shown only while a beat has no scenes.
+  const emptyLabel = count.total > 0 && count.empty === 0 ? '' : count.label;
+  return { rows, beatCount: beatList.length, emptyLabel, lastSceneNumber: sceneList.at(-1)?.number ?? 0 };
 }
 
 export function attachOutline(editor: ScriptEditor, host: { paper(): Paper }): OutlineStore {

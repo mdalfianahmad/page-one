@@ -2,6 +2,7 @@
 // US-050: the plan on one screen.
 import { cleanup, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
+import { fixtureText } from '../../support/fixtures';
 import { cardHeadings, chip, derived, header, late, openOutline, outline, rowTitle, rows } from './support';
 
 afterEach(cleanup);
@@ -42,4 +43,11 @@ test('US-050-AC5: above the beat rows the left column is headed "Beats" and the 
   // The headings come before the first beat row.
   const first = rows()[0]!;
   expect(heads.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test('US-050-AC7: the header count shows only while a beat has no scenes', async () => {
+  await openOutline(fixtureText('feature-120.fountain'));
+  expect(derived(fixtureText('feature-120.fountain')).beats.every((b) => b.sceneIds.length > 0)).toBe(true);
+  expect(outline().querySelector('[data-testid="empty-beat-count"]')).toBeNull();
+  expect(outline().querySelector('.outline-intro')!.textContent).toBe("Beats are the plan. Scenes are what's written.");
 });

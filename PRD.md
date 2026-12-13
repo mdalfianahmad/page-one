@@ -735,6 +735,7 @@ As a writer, I want my beats and scenes on one screen, so that I can judge the w
 - [ ] `US-050-AC4` — At 1024×640 every beat and card is reachable by vertical scrolling with no horizontal scrolling.
 - [ ] `US-050-AC5` — Above the beat rows, the left column is headed "Beats" and the right column "Scenes", as small section labels lined up with the columns below.
 - [ ] `US-050-AC6` — A beat's description and a scene card's summary show their whole text at any length: the field grows to fit its text instead of clipping it.
+- [ ] `US-050-AC7` — The header count is a warning: it shows only while at least one beat has no scenes. When every beat has a scene, the header shows no count (owner decision).
 
 ### US-051 · Manage beats
 As a writer, I want to add, name, describe, reorder, and delete beats, so that the plan is mine.
