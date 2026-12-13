@@ -495,7 +495,7 @@ Suggest rules (webview, in this order, first failure wins, nothing created on fa
 |---|---|---|
 | `assistant_set_enabled` | `{enabled: boolean}` | `AssistantStatus`. `true` starts listening if not already; `false` stops (11.4 `closing`, in-flight calls `disabled`, socket and token removed). A start failure is returned in `status.error`, not as a rejection |
 | `assistant_status` | `{}` | `AssistantStatus` |
-| `assistant_client_config` | `{}` | `{command: string, args: ["--mcp"]}`; `command` is `std::env::current_exe()` canonicalised |
+| `assistant_client_config` | `{}` | `{command: string, args: ["--mcp"]}`; `command` is `std::env::current_exe()` canonicalised, then on Windows made non-verbatim: a leading `\\?\UNC\` becomes `\\`, and any other leading `\\?\` is removed (plain string handling in `client_config`, no new crate). The Claude Desktop JSON and the Claude Code line both use this path |
 | `assistant_respond` | `{requestId: number, outcome: {ok: Json} \| {error: {code, message}}}` | `null`; an unknown or expired `requestId` is ignored |
 
 | Event | Payload |
@@ -565,6 +565,7 @@ function handleAssistantRequest(ctx: AppContext, r: AssistantRequest): Promise<A
 - Accept: `applySuggestion(activeEditor().model(), s)`, then `applyOutside(view, next)` (section "Outside changes": paragraph-level, one transaction, one undo step through `applyAsOneStep`). The normal save scheduler writes the file. No snapshot, no `outside_change_applied` log line.
 - Positions: `new_scene` `after_scene` goes after the anchor scene's last block; `in_beat` goes after the beat's last scene, or directly after the beat when it has none (as US-053-AC1). `beat` with `beforeBeatId` goes directly before that beat (as `insertBeat`); without, at the end.
 - The store clears when `filesFor(ctx).state().path` changes.
+- `export const ASSISTANT_SETTING_DESCRIPTION: string` (M2, in `src/features/assistant/text.ts`, re-exported from `src/features/assistant/index.ts`): the exact text of US-100-AC7. `SettingDef` has no description field; the panel (M3) shows this text under the switch (US-100-AC8). The panel's memory sentence (US-105-AC9) is M3's literal.
 - Notice key `assistant-suggestions`. Setting `assistant.enabled` (`src/settings/assistant.ts`, boolean, default `false`, section `AI assistants`). Startup `src/startup/assistant.ts` calls `setEnabled` only as US-100-AC2 says and routes `onRequest` to `handleAssistantRequest`, then `respond`.
 - Panel (M3): `src/features/assistant/panel/`, mounted once in `src/app/App.tsx`; opened by command `view.assistant` "AI assistant" (View menu) and the notice's Review action, through `openAssistantPanel()` exported by the panel module.
 
@@ -600,7 +601,7 @@ pub struct ToolError { pub code: ErrorCode, pub message: String }
 pub enum Endpoint { Unix(PathBuf), Pipe(String) }
 pub fn endpoint(folders: &fileio::Folders, platform: fileio::Platform, env: impl Fn(&str) -> Option<String>) -> Result<Endpoint, ToolError>;
 pub struct Listener;                                          // start(endpoint, token_dir, relay, on_status) -> Result<Listener, ToolError>; stop(self); clients()
-pub fn client_config(exe: &Path) -> ClientConfig;             // { command: String, args: Vec<String> }
+pub fn client_config(exe: &Path) -> ClientConfig;             // { command: String, args: Vec<String> }; strips the Windows verbatim prefix (11.7)
 pub fn tools_list() -> serde_json::Value;                     // the tools/list result
 pub fn validate(tool: &str, args: &serde_json::Value) -> Result<(), ToolError>;
 ```
