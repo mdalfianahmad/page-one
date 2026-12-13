@@ -65,6 +65,20 @@
   opacity: 0.5;
   cursor: default;
 }
+/* US-050-AC5: the column headings use the same flex rules as a beat row, so they line up with it. */
+.outline-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: -12px;
+}
+.outline-columns .section-label {
+  margin: 0;
+}
+.card-grid-head {
+  flex: 999 1 320px;
+  min-width: 0;
+}
 .outline-row {
   display: flex;
   flex-wrap: wrap;
@@ -108,7 +122,8 @@
   border-radius: 6px;
   padding: 2px 4px;
   background: transparent;
-  resize: vertical;
+  /* US-050-AC6: the field is as tall as its text (grow.ts), so it needs no resize handle. */
+  resize: none;
   font: inherit;
   font-size: 15px;
   line-height: 22px;

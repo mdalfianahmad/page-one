@@ -1,11 +1,12 @@
 // The story shape strip: every scene as a block whose width is proportional to its length in eighths
 // of a page, grouped by beat; a beat with no scenes is a fixed-width dashed gap. Lengths come from
-// src/core/derive through the Outline's rows. Widths are flex weights on a zero basis with no gaps
-// inside a beat, so every block's width is its eighths times the same factor.
+// src/core/derive through the Outline's rows. Every block uses one fixed scale (./scale) with a floor
+// that fits the highest scene number, and beats wrap onto further lines like words (US-057-AC5).
 import { formatEighths } from '../../core/derive';
 import type { SceneInfo } from '../../core/model';
 import type { OutlineRow } from '../outline/store';
 import { colourClass, NO_STORYLINE } from '../storylines';
+import { blockWidth } from './scale';
 
 export interface StoryShapeProps {
   rows: OutlineRow[];
@@ -29,21 +30,21 @@ function showCard(from: HTMLElement, sceneId: string) {
   card.focus({ preventScroll: true });
 }
 
-function Group({ row, names }: { row: OutlineRow; names: readonly string[] }) {
+function Group({ row, names, lastNumber }: { row: OutlineRow; names: readonly string[]; lastNumber: number }) {
   const b = row.beat;
   const name = b ? `Beat ${b.number}` : 'Unassigned';
   if (b && row.scenes.length === 0) {
     return (
       <div className="shape-beat" style={{ flex: `0 0 ${EMPTY_BEAT_GAP}` }}>
         <div className="shape-gap" role="img" aria-label={`${name}, no scenes`} style={{ borderStyle: 'dashed' }} />
-        <span className="shape-beat-name">{name}</span>
+        <span className="shape-beat-name" title={b.title ? `${name}: ${b.title}` : name}>
+          {name}
+        </span>
       </div>
     );
   }
-  // A beat's weight is its length from derive; the Unassigned scenes weigh what their blocks weigh.
-  const weight = b ? b.eighths : row.scenes.reduce((n, s) => n + s.eighths, 0);
   return (
-    <div className="shape-beat" style={{ flexGrow: weight, flexShrink: 1, flexBasis: 0 }}>
+    <div className="shape-beat">
       <div className="shape-scenes">
         {row.scenes.map((s) => (
           <button
@@ -54,19 +55,22 @@ function Group({ row, names }: { row: OutlineRow; names: readonly string[] }) {
             aria-label={blockName(s)}
             onClick={(e) => showCard(e.currentTarget, s.id)}
             title={blockName(s)}
-            style={{ flexGrow: s.eighths, flexBasis: 0 }}
+            style={{ flex: '0 0 auto', width: `${blockWidth(s.eighths, lastNumber)}px` }}
           >
             {s.number}
           </button>
         ))}
       </div>
-      <span className="shape-beat-name">{name}</span>
+      <span className="shape-beat-name" title={b?.title ? `${name}: ${b.title}` : name}>
+        {name}
+      </span>
     </div>
   );
 }
 
 export function StoryShape({ rows, names }: StoryShapeProps) {
   const used = rows.some((r) => r.scenes.some((s) => s.storyline === null));
+  const lastNumber = rows.reduce((n, r) => r.scenes.reduce((m, s) => Math.max(m, s.number), n), 0);
   return (
     <section className="story-shape" aria-label="Story shape">
       <div className="shape-head">
@@ -77,7 +81,7 @@ export function StoryShape({ rows, names }: StoryShapeProps) {
         {rows
           .filter((r) => r.beat || r.scenes.length > 0)
           .map((r) => (
-            <Group key={r.beat?.id ?? 'unassigned'} row={r} names={names} />
+            <Group key={r.beat?.id ?? 'unassigned'} row={r} names={names} lastNumber={lastNumber} />
           ))}
       </div>
       {/* Colour never carries meaning alone: each colour in the strip is named here. */}

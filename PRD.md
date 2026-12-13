@@ -733,6 +733,8 @@ As a writer, I want my beats and scenes on one screen, so that I can judge the w
 - [ ] `US-050-AC2` — The header reads "2 of 7 beats have no scenes yet".
 - [ ] `US-050-AC3` — Beats 2 and 7 show "No scenes"; beat 1 shows "Done"; the others show "In progress".
 - [ ] `US-050-AC4` — At 1024×640 every beat and card is reachable by vertical scrolling with no horizontal scrolling.
+- [ ] `US-050-AC5` — Above the beat rows, the left column is headed "Beats" and the right column "Scenes", as small section labels lined up with the columns below.
+- [ ] `US-050-AC6` — A beat's description and a scene card's summary show their whole text at any length: the field grows to fit its text instead of clipping it.
 
 ### US-051 · Manage beats
 As a writer, I want to add, name, describe, reorder, and delete beats, so that the plan is mine.
@@ -797,10 +799,11 @@ As a writer, I want to move scenes around, so that I can restructure.
 As a writer, I want a strip showing scene lengths by beat, so that I can see pacing.
 
 **Acceptance**
-- [ ] `US-057-AC1` — Each scene is one block whose width is proportional to its length in eighths of a page.
+- [ ] `US-057-AC1` — Each scene is one block whose width is proportional to its length in eighths of a page, on one scale for the whole strip. A block is never narrower than its scene number needs, so the shortest scenes share that minimum width.
 - [ ] `US-057-AC2` — Blocks are grouped by beat; beats with no scenes show a fixed-width dashed gap.
 - [ ] `US-057-AC3` — Each block has an accessible name giving scene number, length, and storyline.
 - [ ] `US-057-AC4` — Clicking a block scrolls to that scene's card.
+- [ ] `US-057-AC5` — When the scenes do not fit on one line, beats flow onto further lines (a beat longer than a line wraps inside itself). At 1024×640 with `feature-120.fountain`, nothing in the strip scrolls sideways, every scene number and beat name is shown whole, and no two overlap.
 
 ### US-058 · Storylines
 As a writer, I want to tag scenes with a storyline, so that I can see where a thread drops out.
