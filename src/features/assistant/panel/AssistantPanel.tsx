@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppContext } from '../../../app/types';
 import { suggestionsFor } from '../store';
 import { Connection } from './Connection';
+import { useSuggestionsNotice } from './notice';
 import { onOpenAssistantPanel } from './open';
 import { Suggestions } from './Suggestions';
 import { PANEL_TEXT } from './text';
@@ -16,6 +17,7 @@ export function AssistantPanel({ ctx }: { ctx: AppContext }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const back = useRef<HTMLElement | null>(null);
   const store = suggestionsFor(ctx);
+  useSuggestionsNotice(store, ctx.notices);
 
   useEffect(
     () =>

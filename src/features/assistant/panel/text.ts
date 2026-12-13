@@ -17,6 +17,9 @@ export const PANEL_TEXT = {
   accept: 'Accept',
   reject: 'Reject',
   acceptAll: 'Accept all',
+  review: 'Review',
+  /** US-104-AC7 */
+  arrived: (n: number) => `${n} ${n === 1 ? 'suggestion' : 'suggestions'} from AI assistant`,
   suggestions: (n: number) => `Suggestions (${n})`,
   /** US-105-AC9 (owner): suggestions live in memory only. */
   memory: 'Suggestions are kept until you quit or open another script.',
