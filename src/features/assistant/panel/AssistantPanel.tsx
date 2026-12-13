@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppContext } from '../../../app/types';
 import { suggestionsFor } from '../store';
 import { Connection } from './Connection';
-import { useSuggestionsNotice } from './notice';
+import { Applied } from './Applied';
+import { useAppliedNotice, useSuggestionsNotice } from './notice';
 import { onOpenAssistantPanel } from './open';
 import { Suggestions } from './Suggestions';
 import { PANEL_TEXT } from './text';
@@ -18,6 +19,7 @@ export function AssistantPanel({ ctx }: { ctx: AppContext }) {
   const back = useRef<HTMLElement | null>(null);
   const store = suggestionsFor(ctx);
   useSuggestionsNotice(store, ctx.notices);
+  useAppliedNotice(store, ctx.notices);
 
   useEffect(
     () =>
@@ -62,6 +64,7 @@ export function AssistantPanel({ ctx }: { ctx: AppContext }) {
       </div>
       <Connection ctx={ctx} />
       <Suggestions store={store} headingRef={headingRef} />
+      <Applied store={store} />
     </aside>
   );
 }

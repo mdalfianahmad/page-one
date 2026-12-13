@@ -9,7 +9,7 @@ use serde_json::{json, Value};
 use crate::limits::MAX_MCP_LINE_BYTES;
 use crate::{tools, Connector, ToolError, SUPPORTED_PROTOCOL_VERSIONS};
 
-pub const INSTRUCTIONS: &str = "Page One is a screenwriting app. These tools read the script open in Page One and suggest edits. Suggestions do not change the script: the writer reviews each one in Page One and accepts or rejects it. Read a scene first and pass its hash as baseHash; a suggestion against text that has changed is refused or marked stale.";
+pub const INSTRUCTIONS: &str = "Page One is a screenwriting app. These tools read the script open in Page One and suggest edits. Suggestions do not change the script unless the writer has turned on \"Let AI write without asking\" in Page One: otherwise the writer reviews each one in Page One and accepts or rejects it. When that setting is on, each suggest tool applies its edit at once (one undo step) and returns status \"applied\". Read a scene first and pass its hash as baseHash; a suggestion against text that has changed is refused or marked stale. save_script saves the open script and new_script starts a new one; the writer names it in Page One's save dialog.";
 
 const PARSE_ERROR: i64 = -32700;
 const INVALID_REQUEST: i64 = -32600;

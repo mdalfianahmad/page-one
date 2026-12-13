@@ -362,7 +362,7 @@ Same `key` replaces in place. Newest 3 visible; older collapse into "+n more". T
 - With fake drivers, `boot()` sets `window.__pageOne = { ctx, notify(text, key?), runSelfTest(forceFail?) }` for browser tests. It is absent with the Tauri drivers.
 - Bundled fonts: `@fontsource/inter`, `@fontsource/courier-prime` (SIL OFL). `src/assets/fonts.ts` exports `COURIER_PRIME_FILES {regular, italic, bold, boldItalic}` (local `.woff` URLs) and `loadBundledFont(url): Promise<Uint8Array>`. pdf-lib with `@pdf-lib/fontkit` embeds these `.woff` files (proven in Node, and in WebKit and Chromium by the `pdf-courier-prime` self-test check).
 
-## 11. AI assistants (MCP) — PRD "AI assistants (MCP)", US-100 to US-107
+## 11. AI assistants (MCP) — PRD "AI assistants (MCP)", US-100 to US-112
 
 Planned by the `plan-mcp` pull request; built by M1 (native), M2 (web logic), M3 (panel). Until a section is built, the names below are the contract both sides build against. A build session that needs a change returns BLOCKED.
 
@@ -400,6 +400,7 @@ Rust: `mcpbridge::limits`. TypeScript: `src/features/assistant/limits.ts`. Same 
 | `MAX_HEADING_CHARS` / `MAX_BEAT_TITLE_CHARS` | 200 | schema |
 | `MAX_SUMMARY_CHARS` | 500 | schema |
 | `MAX_BEAT_DESCRIPTION_CHARS` | 1000 | schema |
+| `MAX_TITLE_FIELD_CHARS` | 500 (each field of `suggest_title_page`) | schema, webview |
 
 The webview has no timers in this feature, so nothing is added to `src/core/constants.ts`. `maxLength` counts Unicode scalar values.
 
@@ -428,13 +429,13 @@ Proofs: `client = sha256_hex("page-one-mcp/1 client " + token + " " + nonce)`, `
 |---|---|---|
 | `app_unavailable` | client | no endpoint, connect refused, or handshake failed: "Page One is not running, or "Allow AI assistants" is off. Open Page One and turn it on in the AI assistant panel." |
 | `auth_failed` | server | wrong proof |
-| `busy` | server | `MAX_CLIENTS` reached |
+| `busy` | server, webview | `MAX_CLIENTS` reached; webview: `new_script` while the dialog of an earlier `new_script` is still open |
 | `in_use` | server start | another instance holds the endpoint |
 | `path_too_long` | server start | socket path over 103 bytes |
 | `protocol` | both | unexpected message or protocol version |
 | `too_large` | both, webview | frame or suggestion text over its limit |
 | `invalid_input` | stdio, server, webview | arguments fail the schema or the tool's rules; message names the property |
-| `unknown_tool` | server | not one of the nine tools (stdio answers JSON-RPC `-32602` instead) |
+| `unknown_tool` | server | not one of the twelve tools (stdio answers JSON-RPC `-32602` instead) |
 | `no_script` | webview | no script open |
 | `read_only` | webview | script open read-only |
 | `not_found` | webview | unknown `sceneId`, `number`, or `beatId` |
@@ -442,13 +443,13 @@ Proofs: `client = sha256_hex("page-one-mcp/1 client " + token + " " + nonce)`, `
 | `limit_reached` | webview | `MAX_PENDING_SUGGESTIONS` reached |
 | `timeout` | server | no answer from the webview within `CALL_TIMEOUT_MS` |
 | `disabled` | server | listening stopped while the call was in flight |
-| `internal` | any | unexpected failure; message holds no script text |
+| `internal` | any | unexpected failure, or `save_script`'s save failed; message holds no script text and no path |
 
 ### 11.5 MCP (stdio side)
 - Transport: stdio, newline-delimited JSON-RPC 2.0. Standard output carries only protocol messages. Standard error carries diagnostics: error codes, tool names, counts, never arguments or results.
 - Methods: `initialize`, `ping`, `tools/list`, `tools/call`. Notifications (`notifications/initialized`, `notifications/cancelled`, any other) get no reply. Anything else `-32601`.
 - `initialize` result: `{"protocolVersion": <client's if in SUPPORTED_PROTOCOL_VERSIONS else "2025-11-25">, "capabilities": {"tools": {"listChanged": false}}, "serverInfo": {"name": "page-one", "version": <app version passed by lib.rs>}, "instructions": "<text below>"}`. `SUPPORTED_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]`.
-- Instructions text: "Page One is a screenwriting app. These tools read the script open in Page One and suggest edits. Suggestions do not change the script: the writer reviews each one in Page One and accepts or rejects it. Read a scene first and pass its hash as baseHash; a suggestion against text that has changed is refused or marked stale."
+- Instructions text: "Page One is a screenwriting app. These tools read the script open in Page One and suggest edits. Suggestions do not change the script unless the writer has turned on "Let AI write without asking" in Page One: otherwise the writer reviews each one in Page One and accepts or rejects it. When that setting is on, each suggest tool applies its edit at once (one undo step) and returns status "applied". Read a scene first and pass its hash as baseHash; a suggestion against text that has changed is refused or marked stale. save_script saves the open script and new_script starts a new one; the writer names it in Page One's save dialog."
 - Errors: parse `-32700` (id null); invalid request or batch array `-32600`; line over `MAX_MCP_LINE_BYTES` `-32600` (line discarded); unknown method `-32601`; `tools/call` with an unknown tool name `-32602`.
 - `tools/call` success: `{"content":[{"type":"text","text":<JSON of output>}],"structuredContent":<output>,"isError":false}`. Failure (schema, app, or channel): `{"content":[{"type":"text","text":"<code>: <message>"}],"isError":true}`.
 - Each `tools/call` connects if not connected (one connection kept for the process), and reconnects once on a broken connection before returning `app_unavailable`.
@@ -469,8 +470,11 @@ Every input schema is `{"type":"object","additionalProperties":false, …}`. No 
 | `suggest_scene_summary` | **`sceneId`**, **`baseHash`**, **`summary`**: string ≤ 500 (empty clears) , `note` | `SuggestResult` |
 | `suggest_beat` | **`title`**: string 1–200, no line break; `description`: string ≤ 1000; `beforeBeatId`: Id or null (null or absent: at the end of the script); `note` | `SuggestResult` |
 | `suggest_scene_heading` | **`sceneId`**, **`baseHash`**, **`heading`**: string 1–200, no line break, `note` | `SuggestResult` |
+| `suggest_title_page` | `title`, `credit`, `author`, `source`, `copyright`: string ≤ 500, no line break; `contact`: string ≤ 500 — at least one; empty clears the field; `note` | `SuggestResult` |
+| `save_script` | none | `{status: 'saved'}` |
+| `new_script` | `beats`: Id (a beat template id in src/features/templates; free when absent) | `{status: 'waiting_for_writer'}` |
 
-"Exactly one" and "with `baseHash`" are checked by the validator after the schema (`invalid_input`); the JSON Schema lists the properties as optional and says so in their descriptions, because some clients handle `oneOf` poorly.
+"Exactly one", "with `baseHash`", and "at least one" are checked by the validator after the schema (`invalid_input`); the JSON Schema lists the properties as optional and says so in their descriptions, because some clients handle `oneOf` poorly.
 
 ```ts
 interface ScriptSummary {
@@ -485,11 +489,13 @@ interface ScriptSummary {
 }
 interface SuggestionInfo { id: string; kind: SuggestionKind; status: 'pending' | 'stale'; label: string;
                            sceneId: string | null; beatId: string | null; note: string }
-interface SuggestResult { suggestionId: string; status: 'pending' }
+interface SuggestResult { suggestionId: string; status: 'pending' | 'applied' }   // 'applied' only with assistant.writeWithoutAsking on
 ```
 Every value in `ScriptSummary` comes from `src/core/derive` (`scenes`, `beats`, `emptyBeatCount`, `wordCount`, `formatEighths`) and `layout`; the handler copies, never computes. Tool descriptions (in `mcpbridge::tools`) say that suggest tools only propose.
 
-Suggest rules (webview, in this order, first failure wins, nothing created on failure): `no_script`; `read_only`; ids exist (`not_found`); `baseHash` equals the current hash (`stale_base`); body parses with `read` to a document whose blocks are only non-heading `element` blocks and `raw` blocks, with empty title page, empty scratchpad, and paper `null` (else `invalid_input`); summary line breaks become spaces; heading text is stored upper-case (US-023); `MAX_SUGGESTION_TEXT_BYTES` (`too_large`); `MAX_PENDING_SUGGESTIONS` (`limit_reached`). Requests are handled one at a time, in arrival order.
+Suggest rules (webview, in this order, first failure wins, nothing created on failure): `no_script`; `read_only`; ids exist (`not_found`); `baseHash` equals the current hash (`stale_base`); body parses with `read` to a document whose blocks are only non-heading `element` blocks and `raw` blocks, with empty title page, empty scratchpad, and paper `null` (else `invalid_input`); summary line breaks become spaces; heading text is stored upper-case (US-023); `MAX_SUGGESTION_TEXT_BYTES` (`too_large`); `MAX_PENDING_SUGGESTIONS` (`limit_reached`, only when the suggestion will wait). Requests are handled one at a time, in arrival order.
+
+Direct write (US-108): with setting `assistant.writeWithoutAsking` on, a suggest tool that passes the rules is applied at once with the store's `applyNow` (the Accept path: `applySuggestion`, then `applyOutside`, one undo step; a `title_page` suggestion through `Files.setTitlePage`), is never listed as pending, and returns `status: 'applied'`. `save_script` and `new_script` ignore that setting. `save_script`: `no_script`, `read_only`, then `filesFor(ctx).saveNow()`; `false` is `internal`. `new_script`: `beats` must name a template in `src/features/templates` (`invalid_input`); while an earlier `new_script` dialog is open, `busy`; otherwise it starts `startNewScript(ctx, beats)` (`src/features/files/newScriptFlow.ts`, the same function the New script form calls) and answers without waiting for it.
 
 ### 11.7 Native commands and events (M1; called only from `src/platform/tauri/assistant.ts`)
 
@@ -514,7 +520,8 @@ Launch: `lib.rs` `run()` first checks `mcpbridge::is_mcp_invocation(&argv)` (tru
 Driver (`src/platform/types.ts`, real `src/platform/tauri/assistant.ts`, fake `src/platform/fake/assistant.ts`):
 ```ts
 type AssistantToolName = 'get_script_summary' | 'read_scene' | 'read_script' | 'list_suggestions' | 'suggest_scene_body'
-  | 'suggest_new_scene' | 'suggest_scene_summary' | 'suggest_beat' | 'suggest_scene_heading';
+  | 'suggest_new_scene' | 'suggest_scene_summary' | 'suggest_beat' | 'suggest_scene_heading'
+  | 'suggest_title_page' | 'save_script' | 'new_script';
 type AssistantErrorCode = 'app_unavailable' | 'auth_failed' | 'busy' | 'in_use' | 'path_too_long' | 'protocol' | 'too_large'
   | 'invalid_input' | 'unknown_tool' | 'no_script' | 'read_only' | 'not_found' | 'stale_base' | 'limit_reached'
   | 'timeout' | 'disabled' | 'internal';
@@ -536,17 +543,19 @@ Fake controls: `FakeAssistant.call(tool, args): Promise<AssistantOutcome>` (emit
 
 Suggestions (`src/features/assistant/types.ts`, store `suggestionsFor(ctx)` in `src/features/assistant/store.ts`):
 ```ts
-type SuggestionKind = 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading';
+type SuggestionKind = 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading' | 'title_page';
 type Anchor =
   | { kind: 'scene'; id: BlockId; text: string }   // the scene's text (11.6) when the suggestion was made
   | { kind: 'beat'; id: BlockId; text: string }    // the beat's anchor text
-  | { kind: 'end' };                               // suggest_beat at the end: never stale
+  | { kind: 'end' }                                // suggest_beat at the end: never stale
+  | { kind: 'title_page'; text: string };         // `write` of a document holding only the title page, when made
 type Suggestion = { id: string /* 'a1', 'a2', … never reused in a session */; seq: number; source: 'ai_assistant'; note: string; anchor: Anchor } & (
   | { kind: 'scene_body'; body: Block[]; bodyText: string }
   | { kind: 'new_scene'; where: 'after_scene' | 'in_beat'; heading: string; summary: string; body: Block[]; bodyText: string }
   | { kind: 'scene_summary'; summary: string }
   | { kind: 'beat'; title: string; description: string }
-  | { kind: 'scene_heading'; heading: string });
+  | { kind: 'scene_heading'; heading: string }
+  | { kind: 'title_page'; fields: { key: 'Title' | 'Credit' | 'Author' | 'Source' | 'Copyright' | 'Contact'; value: string }[] });
 type SuggestionStatus = 'pending' | 'stale';
 interface SuggestionItem { suggestion: Suggestion; status: SuggestionStatus; label: string;   // 'Replace body of scene 4', …
                            before: string; after: string }                                   // plain text for the preview
@@ -557,7 +566,9 @@ interface SuggestionsStore {
   reject(id: string): void;
   acceptAll(): { accepted: number; stale: number };
   clear(): void;
+  applied(): readonly AppliedItem[];          // US-108-AC7: edits applied at once, in order; cleared with the store
 }
+interface AppliedItem { id: string; seq: number; kind: SuggestionKind; label: string }
 function suggestionsFor(ctx: AppContext): SuggestionsStore;
 function applySuggestion(model: Doc, s: Suggestion): Doc | null;   // pure; null when stale (anchor text differs or anchor gone)
 function sceneText(model: Doc, sceneId: BlockId, layout: LayoutResult): string | null;
@@ -567,6 +578,8 @@ function handleAssistantRequest(ctx: AppContext, r: AssistantRequest): Promise<A
 - Accept: `applySuggestion(activeEditor().model(), s)`, then `applyOutside(view, next)` (section "Outside changes": paragraph-level, one transaction, one undo step through `applyAsOneStep`). The normal save scheduler writes the file. No snapshot, no `outside_change_applied` log line.
 - Positions: `new_scene` `after_scene` goes after the anchor scene's last block; `in_beat` goes after the beat's last scene, or directly after the beat when it has none (as US-053-AC1). `beat` with `beforeBeatId` goes directly before that beat (as `insertBeat`); without, at the end.
 - The store clears when `filesFor(ctx).state().path` changes.
+- `Files` (`src/features/files/controller.ts`) gains `setTitlePage(fields: TitleField[]): boolean` (sets the open script's title page as the Title Page view does, a step outside the undo history; false with no script or read-only) and `saveNow(): Promise<boolean>` (false when the save failed).
+- Setting `assistant.writeWithoutAsking` (`src/settings/assistant-direct.ts`, boolean, default `false`, section `AI assistants`, label "Let AI write without asking"); `ASSISTANT_DIRECT_DESCRIPTION` in `src/features/assistant/text.ts` is US-108-AC6's text. Notice key `assistant-applied`.
 - `export const ASSISTANT_SETTING_DESCRIPTION: string` (M2, in `src/features/assistant/text.ts`, re-exported from `src/features/assistant/index.ts`): the exact text of US-100-AC7. `SettingDef` has no description field; the panel (M3) shows this text under the switch (US-100-AC8). The panel's memory sentence (US-105-AC9) is M3's literal.
 - Notice key `assistant-suggestions`. Setting `assistant.enabled` (`src/settings/assistant.ts`, boolean, default `false`, section `AI assistants`). Startup `src/startup/assistant.ts` calls `setEnabled` only as US-100-AC2 says and routes `onRequest` to `handleAssistantRequest`, then `respond`.
 - Panel (M3): `src/features/assistant/panel/`, mounted once in `src/app/App.tsx`; opened by command `view.assistant` "AI assistant" (View menu) and the notice's Review action, through `openAssistantPanel()` exported by the panel module.
@@ -575,7 +588,7 @@ Log events (`src/platform/log.ts`, M2), `LogArea` gains `'assistant'`:
 ```ts
   | { type: 'assistant_access'; result: 'started' | 'stopped' | 'failed'; error: string | null }
   | { type: 'assistant_call'; tool: string; result: 'ok' | AssistantErrorCode }
-  | { type: 'suggestion'; action: 'created' | 'accepted' | 'rejected' | 'stale'; kind: SuggestionKind }
+  | { type: 'suggestion'; action: 'created' | 'accepted' | 'rejected' | 'stale' | 'applied'; kind: SuggestionKind }
 ```
 
 ### 11.9 Crate `mcpbridge` (M1)

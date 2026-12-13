@@ -3,7 +3,8 @@
 // beat alone. Scene and beat membership and numbers come from src/core/derive.
 import { beats, scenes } from '../../core/derive';
 import { write } from '../../core/fountain';
-import { doc, heading as headingBlock, newId, type Block, type BlockId, type Doc, type ElementBlock, type LayoutResult } from '../../core/model';
+import { doc, heading as headingBlock, newId, type Block, type BlockId, type Doc, type ElementBlock, type LayoutResult, type TitleField } from '../../core/model';
+import { withField } from '../../views/title/fields';
 import type { Anchor, Suggestion } from './types';
 
 /**
@@ -33,9 +34,15 @@ export function beatText(model: Doc, beatId: BlockId): string | null {
   return b ? write(fragment(model, [b])) : null;
 }
 
+/** The title page as text: `write` of a document holding only the title page. */
+export function titlePageText(model: Doc): string {
+  return write(doc({ titlePage: model.titlePage, scratchpad: '', paper: null, eol: model.eol }));
+}
+
 /** The anchor's text in `model` now; null when the anchor is gone. The end of the script is always there. */
 export function anchorText(model: Doc, anchor: Anchor): string | null {
   if (anchor.kind === 'end') return '';
+  if (anchor.kind === 'title_page') return titlePageText(model);
   return anchor.kind === 'scene' ? sceneText(model, anchor.id, NO_LAYOUT) : beatText(model, anchor.id);
 }
 
@@ -103,6 +110,11 @@ export function applySuggestion(model: Doc, s: Suggestion): Doc | null {
       const insertAt = s.anchor.kind === 'beat' ? at(s.anchor.id) : blocks.length;
       blocks.splice(insertAt, 0, { kind: 'beat', id: newId(), title: s.title, description: s.description, done: false });
       break;
+    }
+    case 'title_page': {
+      // As the Title Page view sets each field (US-060-AC4: an empty value removes the key).
+      const titlePage = s.fields.reduce<TitleField[]>((page, f) => withField(page, f.key, f.value), model.titlePage);
+      return { ...model, titlePage };
     }
   }
   return { ...model, blocks };

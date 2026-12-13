@@ -2,10 +2,9 @@
 // Shown on the start screen and in the File > New script… panel; both call the files controller.
 // Once a script is created it opens in the Script view (US-010-AC4), from whichever view it was asked for.
 import { useState } from 'react';
-import { showView } from '../../app/showView';
 import type { AppContext } from '../../app/types';
 import { TEMPLATES } from '../templates';
-import { filesFor } from './controller';
+import { startNewScript } from './newScriptFlow';
 
 export function NewScriptForm({ ctx, onCreate, focusFirst }: { ctx: AppContext; onCreate?(): void; focusFirst?: boolean }) {
   const [source, setSource] = useState('free');
@@ -15,12 +14,7 @@ export function NewScriptForm({ ctx, onCreate, focusFirst }: { ctx: AppContext; 
       aria-label="New script"
       onSubmit={(e) => {
         e.preventDefault();
-        const files = filesFor(ctx);
-        const before = files.state().path;
-        void files.newScript(source).then(() => {
-          onCreate?.();
-          if (files.state().path !== before) showView('script');
-        });
+        void startNewScript(ctx, source, onCreate);
       }}
     >
       <fieldset>

@@ -1,13 +1,15 @@
-//! The nine tools (CONTRACTS.md 11.6): their `tools/list` entries and the validator every call passes
+//! The twelve tools (CONTRACTS.md 11.6): their `tools/list` entries and the validator every call passes
 //! before anything is relayed, on the stdio side and again in the running app's server.
 
 use serde_json::{json, Map, Value};
 
-use crate::limits::{MAX_BEAT_DESCRIPTION_CHARS, MAX_BEAT_TITLE_CHARS, MAX_HEADING_CHARS, MAX_NOTE_CHARS, MAX_SUGGESTION_TEXT_BYTES, MAX_SUMMARY_CHARS};
+use crate::limits::{
+    MAX_BEAT_DESCRIPTION_CHARS, MAX_BEAT_TITLE_CHARS, MAX_HEADING_CHARS, MAX_NOTE_CHARS, MAX_SUGGESTION_TEXT_BYTES, MAX_SUMMARY_CHARS, MAX_TITLE_FIELD_CHARS,
+};
 use crate::{ErrorCode, ToolError};
 
 /// The tool names, in CONTRACTS.md order.
-pub const TOOL_NAMES: [&str; 9] = [
+pub const TOOL_NAMES: [&str; 12] = [
     "get_script_summary",
     "read_scene",
     "read_script",
@@ -17,7 +19,13 @@ pub const TOOL_NAMES: [&str; 9] = [
     "suggest_scene_summary",
     "suggest_beat",
     "suggest_scene_heading",
+    "suggest_title_page",
+    "save_script",
+    "new_script",
 ];
+
+/// The title page fields `suggest_title_page` takes (US-060's six), in the Title Page view's order.
+const TITLE_FIELDS: [&str; 6] = ["title", "credit", "author", "source", "copyright", "contact"];
 
 const ID_PATTERN: &str = "^[A-Za-z0-9_-]{1,32}$";
 const HASH_PATTERN: &str = "^[0-9a-f]{64}$";
@@ -35,6 +43,9 @@ fn hash(desc: &str) -> Value {
 }
 fn one_line(max: usize, desc: &str) -> Value {
     json!({"type": "string", "minLength": 1, "maxLength": max, "pattern": ONE_LINE_PATTERN, "description": desc})
+}
+fn one_line_or_empty(max: usize, desc: &str) -> Value {
+    json!({"type": "string", "maxLength": max, "pattern": ONE_LINE_PATTERN, "description": desc})
 }
 fn text(max: usize, desc: &str) -> Value {
     json!({"type": "string", "maxLength": max, "description": desc})
@@ -64,7 +75,10 @@ fn nullable_string() -> Value {
 }
 
 fn suggest_result() -> Value {
-    out(json!({"suggestionId": string(), "status": {"type": "string", "enum": ["pending"]}}))
+    out(json!({"suggestionId": string(), "status": {"type": "string", "enum": ["pending", "applied"]}}))
+}
+fn status(value: &str) -> Value {
+    out(json!({"status": {"type": "string", "enum": [value]}}))
 }
 
 fn script_summary() -> Value {
@@ -88,13 +102,13 @@ fn script_summary() -> Value {
 fn suggestion_info() -> Value {
     out(json!({
         "id": string(),
-        "kind": {"type": "string", "enum": ["scene_body", "new_scene", "scene_summary", "beat", "scene_heading"]},
+        "kind": {"type": "string", "enum": ["scene_body", "new_scene", "scene_summary", "beat", "scene_heading", "title_page"]},
         "status": {"type": "string", "enum": ["pending", "stale"]},
         "label": string(), "sceneId": nullable_string(), "beatId": nullable_string(), "note": string()
     }))
 }
 
-const ONLY_PROPOSES: &str = "This only suggests: it creates a pending suggestion that the writer must accept in Page One before anything in the script changes.";
+const ONLY_PROPOSES: &str = "By default this only suggests: it creates a pending suggestion that the writer must accept in Page One before anything in the script changes. If the writer has turned on \"Let AI write without asking\" in Page One, the edit is applied at once instead (one undo step) and the result's status is \"applied\"; the same checks still refuse it.";
 
 /// One `tools/list` entry per tool: name, description, input schema, output schema (`null` for a name
 /// that is not a tool).
@@ -176,12 +190,35 @@ fn tool(name: &str) -> Value {
             }), &["sceneId", "baseHash", "heading"]),
             suggest_result(),
         ),
+        "suggest_title_page" => (
+            format!("Suggest title page fields: title, credit (the byline, for example \"Written by\"), author, source (based on), copyright, and contact (may be several lines). Give at least one; an empty value clears that field; fields you leave out stay as they are. {ONLY_PROPOSES}"),
+            object(json!({
+                "title": one_line_or_empty(MAX_TITLE_FIELD_CHARS, "The script's title."),
+                "credit": one_line_or_empty(MAX_TITLE_FIELD_CHARS, "The byline, for example Written by."),
+                "author": one_line_or_empty(MAX_TITLE_FIELD_CHARS, "The author or authors."),
+                "source": one_line_or_empty(MAX_TITLE_FIELD_CHARS, "What the script is based on."),
+                "copyright": one_line_or_empty(MAX_TITLE_FIELD_CHARS, "The copyright line."),
+                "contact": text(MAX_TITLE_FIELD_CHARS, "Contact details; may be several lines."),
+                "note": note()
+            }), &[]),
+            suggest_result(),
+        ),
+        "save_script" => (
+            "Save the script open in Page One now, as the writer's Save now (Ctrl/Cmd+S) does. It changes no text and works whether or not the writer lets AI write without asking.".into(),
+            object(json!({}), &[]),
+            status("saved"),
+        ),
+        "new_script" => (
+            "Start a new script, as the writer's File > New script does: Page One first completes the open script's save, then shows its save dialog, where the writer names the new script and picks its folder. This answers at once, before the writer has chosen; call get_script_summary later to see the new script. beats is a beat template id: free (no beats, the default) or story-spine.".into(),
+            object(json!({"beats": id("Optional beat template id: free or story-spine.")}), &[]),
+            status("waiting_for_writer"),
+        ),
         _ => return Value::Null,
     };
     json!({"name": name, "description": desc, "inputSchema": input, "outputSchema": output})
 }
 
-/// The `tools/list` result: `{"tools": [...]}`, the nine tools in CONTRACTS.md order.
+/// The `tools/list` result: `{"tools": [...]}`, the twelve tools in CONTRACTS.md order.
 pub fn tools_list() -> Value {
     json!({"tools": TOOL_NAMES.iter().map(|n| tool(n)).collect::<Vec<_>>()})
 }
@@ -286,7 +323,7 @@ fn check_schema(schema: &Value, args: &Value) -> Result<(), ToolError> {
 }
 
 /// Validates `args` against the tool's input schema, then the rules the schema cannot say ("exactly
-/// one", "with baseHash"). Messages name the property, never its value. An unknown tool is
+/// one", "with baseHash", "at least one"). Messages name the property, never its value. An unknown tool is
 /// `unknown_tool`.
 pub fn validate(tool: &str, args: &Value) -> Result<(), ToolError> {
     let Some(schema) = input_schema(tool) else {
@@ -299,6 +336,7 @@ pub fn validate(tool: &str, args: &Value) -> Result<(), ToolError> {
         "suggest_new_scene" if has("afterSceneId") == has("atBeatId") => Err(invalid("afterSceneId", "give exactly one of afterSceneId or atBeatId")),
         "suggest_new_scene" if has("afterSceneId") && !has("baseHash") => Err(invalid("baseHash", "required with afterSceneId")),
         "suggest_new_scene" if has("atBeatId") && has("baseHash") => Err(invalid("baseHash", "only with afterSceneId")),
+        "suggest_title_page" if !TITLE_FIELDS.iter().any(|f| has(f)) => Err(invalid("title", "give at least one of title, credit, author, source, copyright, or contact")),
         _ => Ok(()),
     }
 }

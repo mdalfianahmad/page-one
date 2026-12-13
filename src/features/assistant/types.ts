@@ -1,12 +1,16 @@
 // Suggestions from AI assistants (CONTRACTS.md 11.6, 11.8). Kept in memory only, for the open script.
-import type { BeatStatus, Block, BlockId } from '../../core/model';
+import type { BeatStatus, Block, BlockId, TitleField } from '../../core/model';
 
-export type SuggestionKind = 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading';
+export type SuggestionKind = 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading' | 'title_page';
+
+/** The title page keys `suggest_title_page` sets (US-060's six fields). */
+export type TitleKey = 'Title' | 'Credit' | 'Author' | 'Source' | 'Copyright' | 'Contact';
 
 export type Anchor =
   | { kind: 'scene'; id: BlockId; text: string } // the scene's text (11.6) when the suggestion was made
   | { kind: 'beat'; id: BlockId; text: string } // the beat's anchor text
-  | { kind: 'end' }; // suggest_beat at the end: never stale
+  | { kind: 'end' } // suggest_beat at the end: never stale
+  | { kind: 'title_page'; text: string }; // `write` of a document holding only the title page, when made
 
 export type Suggestion = {
   /** 'a1', 'a2', … never reused in a session. */
@@ -21,6 +25,7 @@ export type Suggestion = {
   | { kind: 'scene_summary'; summary: string }
   | { kind: 'beat'; title: string; description: string }
   | { kind: 'scene_heading'; heading: string }
+  | { kind: 'title_page'; fields: (TitleField & { key: TitleKey })[] }
 );
 
 export type SuggestionStatus = 'pending' | 'stale';
@@ -43,6 +48,15 @@ export interface SuggestionsStore {
   reject(id: string): void;
   acceptAll(): { accepted: number; stale: number };
   clear(): void;
+  /** US-108-AC7: edits applied at once ("Let AI write without asking"), in order; cleared with the store. */
+  applied(): readonly AppliedItem[];
+}
+
+export interface AppliedItem {
+  id: string;
+  seq: number;
+  kind: SuggestionKind;
+  label: string;
 }
 
 export interface ScriptSummary {
@@ -89,5 +103,6 @@ export interface SuggestionInfo {
 
 export interface SuggestResult {
   suggestionId: string;
-  status: 'pending';
+  /** 'applied' only with "Let AI write without asking" on (US-108). */
+  status: 'pending' | 'applied';
 }

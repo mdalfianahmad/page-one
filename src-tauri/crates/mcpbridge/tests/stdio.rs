@@ -6,7 +6,7 @@ use common::*;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
-const INSTRUCTIONS: &str = "Page One is a screenwriting app. These tools read the script open in Page One and suggest edits. Suggestions do not change the script: the writer reviews each one in Page One and accepts or rejects it. Read a scene first and pass its hash as baseHash; a suggestion against text that has changed is refused or marked stale.";
+const INSTRUCTIONS: &str = "Page One is a screenwriting app. These tools read the script open in Page One and suggest edits. Suggestions do not change the script unless the writer has turned on \"Let AI write without asking\" in Page One: otherwise the writer reviews each one in Page One and accepts or rejects it. When that setting is on, each suggest tool applies its edit at once (one undo step) and returns status \"applied\". Read a scene first and pass its hash as baseHash; a suggestion against text that has changed is refused or marked stale. save_script saves the open script and new_script starts a new one; the writer names it in Page One's save dialog.";
 
 fn argv(list: &[&str]) -> Vec<String> {
     list.iter().map(|s| s.to_string()).collect()
@@ -119,8 +119,9 @@ fn set(list: &[&str]) -> BTreeSet<String> {
 }
 
 // @covers US-102-AC3
+// @covers US-112-AC1
 #[test]
-fn us_102_ac3_tools_list_returns_exactly_the_nine_contract_tools_with_schemas_and_needs_no_app() {
+fn us_102_ac3_tools_list_returns_exactly_the_contract_tools_with_schemas_and_needs_no_app() {
     let mut conn = FakeConnector::ok(json!({}));
     let r = run(&request(1, "tools/list", json!({})), &mut conn);
     assert!(conn.calls.is_empty(), "tools/list never reaches the app");
@@ -131,8 +132,8 @@ fn us_102_ac3_tools_list_returns_exactly_the_nine_contract_tools_with_schemas_an
     assert_eq!(names, TOOLS);
 
     let contract = contract_tools();
-    assert_eq!(contract.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), TOOLS, "the test reads the same nine from CONTRACTS.md");
-    let required: [(&str, &[&str]); 9] = [
+    assert_eq!(contract.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), TOOLS, "the test reads the same twelve from CONTRACTS.md");
+    let required: [(&str, &[&str]); 12] = [
         ("get_script_summary", &[]),
         ("read_scene", &[]),
         ("read_script", &[]),
@@ -142,8 +143,11 @@ fn us_102_ac3_tools_list_returns_exactly_the_nine_contract_tools_with_schemas_an
         ("suggest_scene_summary", &["sceneId", "baseHash", "summary"]),
         ("suggest_beat", &["title"]),
         ("suggest_scene_heading", &["sceneId", "baseHash", "heading"]),
+        ("suggest_title_page", &[]),
+        ("save_script", &[]),
+        ("new_script", &[]),
     ];
-    let outputs: [(&str, &[&str]); 9] = [
+    let outputs: [(&str, &[&str]); 12] = [
         ("get_script_summary", &["title", "pageCount", "wordCount", "emptyBeats", "pendingSuggestions", "scenes", "beats"]),
         ("read_scene", &["id", "number", "heading", "hash", "text"]),
         ("read_script", &["text", "hash", "sceneCount"]),
@@ -153,6 +157,9 @@ fn us_102_ac3_tools_list_returns_exactly_the_nine_contract_tools_with_schemas_an
         ("suggest_scene_summary", &["suggestionId", "status"]),
         ("suggest_beat", &["suggestionId", "status"]),
         ("suggest_scene_heading", &["suggestionId", "status"]),
+        ("suggest_title_page", &["suggestionId", "status"]),
+        ("save_script", &["status"]),
+        ("new_script", &["status"]),
     ];
     for (i, t) in tools.iter().enumerate() {
         let name = names[i];

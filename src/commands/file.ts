@@ -11,7 +11,7 @@ const fileCommands: CommandDef[] = [
     order: 20,
     shortcut: 'Mod+S',
     enabled: (ctx) => filesFor(ctx).state().path !== null,
-    run: (ctx) => filesFor(ctx).saveNow(),
+    run: async (ctx) => void (await filesFor(ctx).saveNow()),
   },
   {
     id: 'file.save-copy',

@@ -12,5 +12,6 @@ export const MAX_HEADING_CHARS = 200;
 export const MAX_BEAT_TITLE_CHARS = 200;
 export const MAX_SUMMARY_CHARS = 500;
 export const MAX_BEAT_DESCRIPTION_CHARS = 1000;
+export const MAX_TITLE_FIELD_CHARS = 500;
 /** The body's schema `maxLength` (CONTRACTS.md 11.6). */
 export const MAX_BODY_CHARS = 65536;

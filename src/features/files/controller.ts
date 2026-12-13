@@ -6,7 +6,7 @@ import type { AppContext } from '../../app/types';
 import { DriverError, type FileEvent, type TimerHandle } from '../../platform/types';
 import { SAVE_RETRY_MS } from '../../core/constants';
 import { read, write } from '../../core/fountain';
-import { beat, doc, isEncodingError, newId, type Doc } from '../../core/model';
+import { beat, doc, isEncodingError, newId, type Doc, type TitleField } from '../../core/model';
 import { createSaveScheduler, merge3 } from '../../core/sync';
 import { activeEditor, type ScriptEditor } from '../editor';
 import { createOutside, type Outside } from '../outside';
@@ -55,8 +55,13 @@ export interface Files {
   removeRecent(path: string): Promise<void>;
   /** Asks for a new location, writes the script there, and continues from there. */
   saveCopyAs(): Promise<void>;
-  /** Saves now if anything is unsaved (Ctrl/Cmd+S). Shows nothing. */
-  saveNow(): Promise<void>;
+  /** Saves now if anything is unsaved (Ctrl/Cmd+S). Shows nothing. False when the save failed (its notice is showing). */
+  saveNow(): Promise<boolean>;
+  /**
+   * Sets the open script's title page as the Title Page view does: a change the save path sees, outside the
+   * undo history. False with no script open or a read-only script.
+   */
+  setTitlePage(fields: TitleField[]): boolean;
   /** Scrolls the editor to the line of a file note and puts the cursor there. */
   reveal(note: FileNote): void;
   /** Hands the open script to the editor now on screen (a no-op for the editor it already has). */
@@ -90,6 +95,9 @@ interface Session {
 }
 
 const all = new WeakMap<AppContext, Files>();
+
+/** The document attribute the Title Page view steps (src/views/title/store.ts). */
+const TITLE_PAGE_META = 'pageone-title-page';
 
 /** The window's started files (one per window; the latest one in tests that boot several). */
 let current: { reattach(): void; saveNow(): void } | null = null;
@@ -460,13 +468,31 @@ function createFiles(ctx: AppContext): Files {
     v.focus();
   }
 
-  async function saveNow() {
-    await finishPending();
+  async function saveNow(): Promise<boolean> {
+    return finishPending();
+  }
+
+  function setTitlePage(fields: TitleField[]): boolean {
+    const s = session;
+    if (!s || s.readOnly) return false;
+    if (s.editor && s.base) {
+      s.base.titlePage = fields;
+      // A step that changes no line and is not in the undo history (as the Title Page view's edits), so the
+      // save path and every listener to the editor see that the script changed.
+      const view = s.editor.view;
+      const revision = (Number(view.state.doc.attrs[TITLE_PAGE_META]) || 0) + 1;
+      view.dispatch(view.state.tr.setDocAttribute(TITLE_PAGE_META, revision).setMeta('addToHistory', false));
+    } else {
+      s.doc = { ...s.doc, titlePage: fields };
+      s.scheduler.changed();
+    }
+    return true;
   }
 
   return {
     saveCopyAs,
     saveNow,
+    setTitlePage,
     reveal,
     state: () => state,
     subscribe(listener) {

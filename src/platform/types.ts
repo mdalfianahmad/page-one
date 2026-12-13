@@ -200,7 +200,10 @@ export type AssistantToolName =
   | 'suggest_new_scene'
   | 'suggest_scene_summary'
   | 'suggest_beat'
-  | 'suggest_scene_heading';
+  | 'suggest_scene_heading'
+  | 'suggest_title_page'
+  | 'save_script'
+  | 'new_script';
 
 export type AssistantErrorCode =
   | 'app_unavailable'
@@ -269,7 +272,7 @@ export type LogEvent =
   // AI assistants (CONTRACTS.md 11.8): tool names, kinds, result codes, and native error text only.
   | { type: 'assistant_access'; result: 'started' | 'stopped' | 'failed'; error: string | null }
   | { type: 'assistant_call'; tool: string; result: 'ok' | AssistantErrorCode }
-  | { type: 'suggestion'; action: 'created' | 'accepted' | 'rejected' | 'stale'; kind: 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading' };
+  | { type: 'suggestion'; action: 'created' | 'accepted' | 'rejected' | 'stale' | 'applied'; kind: 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading' | 'title_page' };
 
 /** Fixed areas for general failures; a closed set so no free text can pass through it. */
 export type LogArea = 'fs' | 'update' | 'settings' | 'selftest' | 'snapshot' | 'watch' | 'app' | 'assistant';
