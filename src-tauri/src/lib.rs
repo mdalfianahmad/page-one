@@ -1,6 +1,7 @@
 //! The Tauri shell: plugins, launch arguments, the self-test, and the native commands.
 //! File access lives in the `fileio` crate (no Tauri dependency); the commands here only adapt it.
 
+mod assistant;
 mod commands;
 
 use std::path::PathBuf;
@@ -44,6 +45,12 @@ fn on_drop(app: &AppHandle, paths: &[PathBuf]) {
 }
 
 pub fn run() {
+    // `--mcp`: the MCP server for an AI assistant on standard input and output. No window, no plugin,
+    // no file grant; decided before anything else starts.
+    let raw: Vec<String> = std::env::args_os().map(|a| a.to_string_lossy().into_owned()).collect();
+    if mcpbridge::is_mcp_invocation(&raw) {
+        std::process::exit(mcpbridge::run_main(&assistant::app_version()));
+    }
     let argv: Vec<String> = std::env::args().collect();
     let mut parsed = match launch::parse_args(&argv) {
         Ok(parsed) => parsed,
@@ -60,6 +67,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Launch(parsed))
+        .manage(assistant::Assistant::default())
         .setup(move |_app| {
             // A self-test the webview never reports on is a failure, not a hang.
             if let Some(st) = self_test {
@@ -106,10 +114,18 @@ pub fn run() {
             commands::app_relaunch,
             commands::app_exit,
             commands::selftest_finish,
+            assistant::assistant_set_enabled,
+            assistant::assistant_status,
+            assistant::assistant_client_config,
+            assistant::assistant_respond,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Page One")
         .run(|app, event| {
+            // Quitting stops listening for AI assistants: connections closed, socket file and token removed.
+            if let tauri::RunEvent::Exit = &event {
+                app.state::<assistant::Assistant>().shutdown();
+            }
             // macOS hands a file over by event ("Open With", or a double-click while running), not by argument.
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             if let tauri::RunEvent::Opened { urls } = &event {
