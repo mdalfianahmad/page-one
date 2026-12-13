@@ -190,6 +190,71 @@ export interface ShellDriver {
   exit(code: number): Promise<void>;
 }
 
+// ---- assistant (CONTRACTS.md 11.8) ----------------------------------------------
+export type AssistantToolName =
+  | 'get_script_summary'
+  | 'read_scene'
+  | 'read_script'
+  | 'list_suggestions'
+  | 'suggest_scene_body'
+  | 'suggest_new_scene'
+  | 'suggest_scene_summary'
+  | 'suggest_beat'
+  | 'suggest_scene_heading';
+
+export type AssistantErrorCode =
+  | 'app_unavailable'
+  | 'auth_failed'
+  | 'busy'
+  | 'in_use'
+  | 'path_too_long'
+  | 'protocol'
+  | 'too_large'
+  | 'invalid_input'
+  | 'unknown_tool'
+  | 'no_script'
+  | 'read_only'
+  | 'not_found'
+  | 'stale_base'
+  | 'limit_reached'
+  | 'timeout'
+  | 'disabled'
+  | 'internal';
+
+type AssistantJson = null | boolean | number | string | AssistantJson[] | { [key: string]: AssistantJson };
+
+/** One validated `tools/call`, relayed by the native side (event `app://assistant-request`). */
+export interface AssistantRequest {
+  requestId: number;
+  tool: AssistantToolName;
+  args: { [key: string]: AssistantJson };
+}
+
+export type AssistantOutcome = { ok: AssistantJson } | { error: { code: AssistantErrorCode; message: string } };
+
+export interface AssistantStatus {
+  listening: boolean;
+  clients: number;
+  error: { code: AssistantErrorCode; message: string } | null;
+}
+
+export interface AssistantClientConfig {
+  command: string;
+  args: string[];
+}
+
+export interface AssistantDriver {
+  /** `true` starts listening if not already; `false` stops. A start failure is in `status.error`, not a rejection. */
+  setEnabled(on: boolean): Promise<AssistantStatus>;
+  status(): Promise<AssistantStatus>;
+  clientConfig(): Promise<AssistantClientConfig>;
+  /** Each validated call from a connected assistant; answer it with `respond`. Returns unsubscribe. */
+  onRequest(cb: (r: AssistantRequest) => void): () => void;
+  respond(requestId: number, outcome: AssistantOutcome): Promise<void>;
+  /** Start, stop, failure, and each change in the client count. Returns unsubscribe. */
+  onStatus(cb: (s: AssistantStatus) => void): () => void;
+}
+
 // ---- log --------------------------------------------------------------------------
 // The log interface accepts paths, counts, versions, and error text only. No field can carry script content.
 export type LogEvent =
@@ -200,10 +265,14 @@ export type LogEvent =
   | { type: 'update_install'; result: 'installed' | 'failed'; version: string; error: string | null }
   | { type: 'settings_reset'; path: string; error: string }
   | { type: 'script_opened'; path: string; count: number }
-  | { type: 'error'; area: LogArea; error: string };
+  | { type: 'error'; area: LogArea; error: string }
+  // AI assistants (CONTRACTS.md 11.8): tool names, kinds, result codes, and native error text only.
+  | { type: 'assistant_access'; result: 'started' | 'stopped' | 'failed'; error: string | null }
+  | { type: 'assistant_call'; tool: string; result: 'ok' | AssistantErrorCode }
+  | { type: 'suggestion'; action: 'created' | 'accepted' | 'rejected' | 'stale'; kind: 'scene_body' | 'new_scene' | 'scene_summary' | 'beat' | 'scene_heading' };
 
 /** Fixed areas for general failures; a closed set so no free text can pass through it. */
-export type LogArea = 'fs' | 'update' | 'settings' | 'selftest' | 'snapshot' | 'watch' | 'app';
+export type LogArea = 'fs' | 'update' | 'settings' | 'selftest' | 'snapshot' | 'watch' | 'app' | 'assistant';
 
 export interface LogDriver {
   /** Appends one timestamped line. Never throws. */
@@ -220,4 +289,5 @@ export interface Platform {
   shell: ShellDriver;
   log: LogDriver;
   clock: ClockDriver;
+  assistant: AssistantDriver;
 }

@@ -22,6 +22,7 @@ import {
   type WindowBounds,
   type WindowDriver,
 } from '../types';
+import { createAssistant } from './assistant';
 import { call, syncUnlisten } from './invoke';
 import { createUpdater } from './updater';
 
@@ -136,5 +137,6 @@ export function createTauriPlatform(opts: { fallback?: boolean } = {}): TauriPla
     updater: createUpdater(opts.fallback ?? false),
     shell: createShell(),
     log: createLog({ fs, clock }),
+    assistant: createAssistant(),
   };
 }

@@ -1,5 +1,6 @@
 import type { Platform } from '../types';
 import { createLog } from '../log';
+import { createFakeAssistant, type FakeAssistant } from './assistant';
 import { createFakeClock, type FakeClock } from './clock';
 import { createFakeFs, type FakeFs } from './fs';
 import {
@@ -16,6 +17,7 @@ import {
 export * from './clock';
 export * from './fs';
 export * from './drivers';
+export * from './assistant';
 
 export interface FakePlatform extends Platform {
   kind: 'fake';
@@ -25,6 +27,7 @@ export interface FakePlatform extends Platform {
   updater: FakeUpdater;
   shell: FakeShell;
   clock: FakeClock;
+  assistant: FakeAssistant;
 }
 
 /** Every driver in memory. Unit and browser tests use this; the in-app self-test uses the real drivers. */
@@ -43,5 +46,6 @@ export function createFakePlatform(opts: { wall?: number } = {}): FakePlatform {
     updater: createFakeUpdater(),
     shell: createFakeShell(),
     log: createLog({ fs, clock }),
+    assistant: createFakeAssistant(),
   };
 }
