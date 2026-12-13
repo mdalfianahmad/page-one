@@ -32,6 +32,17 @@ export function formatLogLine(time: number, e: LogEvent): string {
     case 'error':
       parts.push(`area=${e.area}`, `error=${quote(e.error)}`);
       break;
+    // AI assistants: closed values and native error text only, never script or suggestion text.
+    case 'assistant_access':
+      parts.push(`result=${e.result}`);
+      if (e.error !== null) parts.push(`error=${quote(e.error)}`);
+      break;
+    case 'assistant_call':
+      parts.push(`tool=${bare(e.tool)}`, `result=${e.result}`);
+      break;
+    case 'suggestion':
+      parts.push(`action=${e.action}`, `kind=${e.kind}`);
+      break;
   }
   return parts.join(' ') + '\n';
 }

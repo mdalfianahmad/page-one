@@ -75,6 +75,9 @@ function createStore(ctx: AppContext): Internal {
   let signature = '';
 
   const notify = () => listeners.forEach((l) => l());
+  /** The log gets the kind only: never the suggestion's text or note (US-107-AC1). */
+  const log = (action: 'created' | 'accepted' | 'rejected' | 'stale', s: Suggestion) =>
+    void ctx.platform.log.event({ type: 'suggestion', action, kind: s.kind });
   const changed = () => {
     version++;
     signature = sign(items());
@@ -143,12 +146,16 @@ function createStore(ctx: AppContext): Internal {
     accept(id) {
       const i = entries.findIndex((e) => e.suggestion.id === id);
       if (i < 0) return 'missing';
+      const s = entries[i]!.suggestion;
       const ed = openEditor(ctx);
-      if (!ed || filesFor(ctx).state().readOnly) return 'stale';
       // Checked against the document now, whatever a panel last showed (US-106-AC3).
-      const next = applySuggestion(ed.model(), entries[i]!.suggestion);
-      if (!next) return 'stale';
+      const next = ed && !filesFor(ctx).state().readOnly ? applySuggestion(ed.model(), s) : null;
+      if (!ed || !next) {
+        log('stale', s);
+        return 'stale';
+      }
       entries.splice(i, 1);
+      log('accepted', s);
       applyOutside(ed.view, next); // paragraph-level edits, one transaction, one undo step
       changed();
       return 'accepted';
@@ -156,7 +163,8 @@ function createStore(ctx: AppContext): Internal {
     reject(id) {
       const i = entries.findIndex((e) => e.suggestion.id === id);
       if (i < 0) return;
-      entries.splice(i, 1);
+      const [e] = entries.splice(i, 1);
+      log('rejected', e!.suggestion);
       changed();
     },
     acceptAll() {
@@ -178,6 +186,7 @@ function createStore(ctx: AppContext): Internal {
       counter++;
       const suggestion = { ...input, id: `a${counter}`, seq: counter, source: 'ai_assistant' } as Suggestion;
       entries.push({ suggestion, ...preview });
+      log('created', suggestion);
       changed();
       return suggestion;
     },

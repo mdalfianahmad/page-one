@@ -15,7 +15,17 @@ const assistant: StartupDef = {
       const want = ctx.settings.get(ASSISTANT_ENABLED_SETTING) === true;
       if (want === applied) return;
       applied = want;
-      queue = queue.then(() => driver.setEnabled(want)).catch(() => undefined);
+      queue = queue
+        .then(async () => {
+          const status = await driver.setEnabled(want);
+          // US-107-AC1: started, stopped, or failed with the native side's error text.
+          const error = status.error ? `${status.error.code}: ${status.error.message}` : null;
+          const result = error !== null ? 'failed' : want ? 'started' : 'stopped';
+          await ctx.platform.log.event({ type: 'assistant_access', result, error });
+        })
+        .catch((e: unknown) =>
+          ctx.platform.log.event({ type: 'assistant_access', result: 'failed', error: e instanceof Error ? e.message : String(e) }),
+        );
     };
     sync();
     const stopSettings = ctx.settings.subscribe(sync);

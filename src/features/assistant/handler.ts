@@ -357,18 +357,30 @@ async function run(ctx: AppContext, r: AssistantRequest): Promise<Json> {
   }
 }
 
+const TOOLS: ReadonlySet<string> = new Set<AssistantRequest['tool']>([
+  'get_script_summary', 'read_scene', 'read_script', 'list_suggestions', 'suggest_scene_body',
+  'suggest_new_scene', 'suggest_scene_summary', 'suggest_beat', 'suggest_scene_heading',
+]);
+
 const queues = new WeakMap<AppContext, Promise<unknown>>();
 
 /** Answers one request. Requests are handled one at a time, in arrival order. */
 export function handleAssistantRequest(ctx: AppContext, r: AssistantRequest): Promise<AssistantOutcome> {
   const prev = queues.get(ctx) ?? Promise.resolve();
   const next = prev.then(async (): Promise<AssistantOutcome> => {
+    let outcome: AssistantOutcome;
     try {
-      return { ok: await run(ctx, r) };
+      outcome = { ok: await run(ctx, r) };
     } catch (e) {
-      if (e instanceof ToolFailure) return { error: { code: e.code, message: e.message } };
-      return { error: { code: 'internal', message: MESSAGES.internal } };
+      outcome =
+        e instanceof ToolFailure
+          ? { error: { code: e.code, message: e.message } }
+          : { error: { code: 'internal', message: MESSAGES.internal } };
     }
+    // The tool name and the result code only (US-107-AC1).
+    const tool = TOOLS.has(r.tool) ? r.tool : 'unknown';
+    void ctx.platform.log.event({ type: 'assistant_call', tool, result: 'ok' in outcome ? 'ok' : outcome.error.code });
+    return outcome;
   });
   queues.set(ctx, next.catch(() => undefined));
   return next;
