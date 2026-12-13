@@ -84,3 +84,146 @@ pub fn valid_args(tool: &str) -> Value {
         _ => json!({}),
     }
 }
+
+// ---- channel helpers ---------------------------------------------------------------
+
+use std::io::{BufRead, BufReader, Write as _};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::Duration;
+
+use mcpbridge::{Endpoint, ErrorCode as Code, Relay, Status};
+
+/// A fresh, empty folder for one test (short, so a socket path inside stays under 104 bytes).
+pub fn temp_dir(tag: &str) -> PathBuf {
+    static N: AtomicUsize = AtomicUsize::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let base = if cfg!(target_os = "macos") { PathBuf::from("/tmp") } else { std::env::temp_dir() };
+    let d = base.join(format!("mb-{tag}-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+pub fn folders_in(dir: &Path) -> fileio::Folders {
+    let s = dir.to_string_lossy().into_owned();
+    fileio::Folders { snapshots: format!("{s}/snapshots"), log: format!("{s}/logs"), settings: s }
+}
+
+/// The endpoint for this machine's platform in `dir` (Windows: a pipe name unique to the test).
+pub fn test_endpoint(dir: &Path) -> Endpoint {
+    let platform = if cfg!(windows) {
+        fileio::Platform::Windows
+    } else if cfg!(target_os = "macos") {
+        fileio::Platform::MacOs
+    } else {
+        fileio::Platform::Linux
+    };
+    let local = dir.to_string_lossy().into_owned();
+    mcpbridge::endpoint(&folders_in(dir), platform, move |k| if k == "LOCALAPPDATA" { Some(local.clone()) } else { None }).expect("endpoint")
+}
+
+pub type Calls = Arc<Mutex<Vec<(String, Value)>>>;
+pub type Answer = Box<dyn Fn(&str, &Value) -> Result<Value, ToolError> + Send + Sync>;
+
+/// Records each relayed call and answers with `answer(tool, args)`.
+pub struct FakeRelay {
+    pub calls: Calls,
+    pub answer: Answer,
+}
+
+impl FakeRelay {
+    pub fn echo() -> (Self, Calls) {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        (Self { calls: calls.clone(), answer: Box::new(|tool, args| Ok(json!({"tool": tool, "args": args}))) }, calls)
+    }
+}
+
+impl Relay for FakeRelay {
+    fn call(&self, tool: &str, args: Value, _timeout: Duration) -> Result<Value, ToolError> {
+        self.calls.lock().unwrap().push((tool.to_string(), args.clone()));
+        (self.answer)(tool, &args)
+    }
+}
+
+/// Collects every status the listener reports.
+pub fn status_log() -> (Arc<Mutex<Vec<Status>>>, impl Fn(Status) + Send + Sync + 'static) {
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let l = log.clone();
+    (log, move |s| l.lock().unwrap().push(s))
+}
+
+pub fn read_token(dir: &Path) -> String {
+    std::fs::read_to_string(dir.join(mcpbridge::TOKEN_FILE)).unwrap().trim().to_string()
+}
+
+/// A raw channel connection that speaks frames directly, with a reader thread so no read blocks a test forever.
+pub struct Raw {
+    pub stream: mcpbridge::Stream,
+    lines: mpsc::Receiver<Option<String>>,
+}
+
+impl Raw {
+    pub fn connect(ep: &Endpoint) -> std::io::Result<Raw> {
+        let stream = mcpbridge::connect(ep)?;
+        let read_half = stream.try_clone()?;
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let mut r = BufReader::new(read_half);
+            loop {
+                let mut line = String::new();
+                match r.read_line(&mut line) {
+                    Ok(0) | Err(_) => {
+                        let _ = tx.send(None);
+                        return;
+                    }
+                    Ok(_) => {
+                        if tx.send(Some(line)).is_err() {
+                            return;
+                        }
+                    }
+                }
+            }
+        });
+        Ok(Raw { stream, lines: rx })
+    }
+    pub fn send_line(&mut self, line: &str) -> std::io::Result<()> {
+        self.stream.write_all(line.as_bytes())?;
+        self.stream.write_all(b"\n")?;
+        self.stream.flush()
+    }
+    pub fn send(&mut self, v: &Value) -> std::io::Result<()> {
+        self.send_line(&v.to_string())
+    }
+    /// The next frame, or `None` at end of stream. Panics after 5 s.
+    pub fn recv(&self) -> Option<Value> {
+        self.lines.recv_timeout(Duration::from_secs(5)).expect("no frame within 5 s").map(|l| serde_json::from_str(l.trim_end()).expect("frame is JSON"))
+    }
+    /// Sends a correct `hello` for `token` and returns the reply.
+    pub fn hello(&mut self, token: &str) -> (String, Option<Value>) {
+        let nonce = mcpbridge::new_nonce();
+        let proof = mcpbridge::client_proof(token, &nonce);
+        self.send(&json!({"type": "hello", "protocol": 1, "nonce": nonce, "proof": proof})).unwrap();
+        (nonce, self.recv())
+    }
+}
+
+impl Drop for Raw {
+    /// Leaving closes the connection (the reader thread holds a clone of the stream).
+    fn drop(&mut self) {
+        self.stream.shutdown();
+    }
+}
+
+/// Asserts a `welcome` whose proof matches `token` and `nonce`.
+pub fn assert_welcome(reply: &Option<Value>, token: &str, nonce: &str) {
+    let r = reply.as_ref().expect("a reply");
+    assert_eq!(r["type"], "welcome", "{r}");
+    assert_eq!(r["protocol"], 1);
+    assert_eq!(r["proof"], json!(mcpbridge::app_proof(token, nonce)));
+}
+
+pub fn code_of(e: &Result<Value, ToolError>) -> Option<Code> {
+    e.as_ref().err().map(|e| e.code)
+}

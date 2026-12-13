@@ -6,10 +6,20 @@
 //! dependency: the app shell (`src-tauri/src/assistant.rs`) only adapts this crate.
 
 pub mod limits;
+mod client;
 mod config;
+mod endpoint;
+mod proto;
+mod server;
 mod stdio;
+mod sys;
 mod tools;
 
+pub use client::{run_main, ChannelClient, APP_UNAVAILABLE};
+pub use endpoint::{current_platform, endpoint, user_endpoint, Endpoint, TOKEN_FILE};
+pub use proto::{app_proof, client_proof, new_nonce};
+pub use server::{Listener, ListenerOptions, Relay, Status};
+pub use sys::{connect, Stream};
 pub use config::{client_config, current_client_config, ClientConfig};
 pub use stdio::{call_result, run_stdio, INSTRUCTIONS};
 pub use tools::{tools_list, validate, TOOL_NAMES};
