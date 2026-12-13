@@ -72,7 +72,7 @@ describe('log', () => {
 
   test('US-093-AC3: the log interface has no parameter that can carry script content', () => {
     type Fields = LogEvent extends infer E ? (E extends unknown ? keyof E : never) : never;
-    expectTypeOf<Fields>().toEqualTypeOf<'type' | 'path' | 'error' | 'count' | 'result' | 'version' | 'area'>();
+    expectTypeOf<Fields>().toEqualTypeOf<'type' | 'path' | 'error' | 'count' | 'result' | 'version' | 'area' | 'tool' | 'action' | 'kind'>();
     // No other method than event(): there is no free-text message parameter.
     const { log } = setup();
     expect(Object.keys(log)).toEqual(['event']);
