@@ -9,7 +9,7 @@ import { NO_STORYLINE_ACTIONS, StorylineLabel, storylineNames, Storylines, type 
 import { StoryShape } from '../storyshape';
 import { TEMPLATES } from '../templates';
 import { outlineActions, type OutlineActions } from './actions';
-import { fitHeight, watchWidth } from './grow';
+import { fitHeight, scheduleFit, watchWidth } from './grow';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
@@ -70,6 +70,7 @@ function Field(props: { className: string; label: string; value: string; placeho
     const value = el.value;
     // A change remounts the field with the script's new value; a refused or empty-handed one shows the old value again.
     el.value = props.value;
+    if (el instanceof HTMLTextAreaElement) fitHeight(el);
     if (value !== props.value) props.onCommit(value);
   };
   const common = {
@@ -84,6 +85,7 @@ function Field(props: { className: string; label: string; value: string; placeho
         e.currentTarget.blur();
       } else if (e.key === 'Escape') {
         e.currentTarget.value = props.value;
+        if (e.currentTarget instanceof HTMLTextAreaElement) fitHeight(e.currentTarget);
         e.currentTarget.blur();
       }
     },
@@ -102,7 +104,8 @@ function GrowingText(props: Omit<ComponentProps<'textarea'>, 'ref' | 'rows'>) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    fitHeight(el);
+    // Every field mounted in one render is measured together, before paint (one layout, not one per field).
+    scheduleFit(el);
     return watchWidth(el);
   }, []);
   return <textarea ref={ref} rows={1} {...props} onInput={(e) => fitHeight(e.currentTarget)} />;
@@ -237,7 +240,7 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
             </fieldset>
           )}
         </div>
-        {store && <StoryShape rows={snap.rows} names={extras.names} />}
+        {store && <StoryShape rows={snap.rows} names={extras.names} lastNumber={snap.lastSceneNumber} />}
         {store && <Storylines names={extras.names} storylines={extras.storylines} />}
         {snap.rows.length > 0 && (
           <div className="outline-columns" role="group" aria-label="Columns">

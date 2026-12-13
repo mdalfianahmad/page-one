@@ -12,6 +12,8 @@ export interface StoryShapeProps {
   rows: OutlineRow[];
   /** Storyline names in order of first appearance (their colours). */
   names: readonly string[];
+  /** The last scene's number, from src/core/derive through the Outline's snapshot. */
+  lastNumber: number;
 }
 
 /** US-057-AC3: scene number, length, and storyline. */
@@ -68,9 +70,8 @@ function Group({ row, names, lastNumber }: { row: OutlineRow; names: readonly st
   );
 }
 
-export function StoryShape({ rows, names }: StoryShapeProps) {
+export function StoryShape({ rows, names, lastNumber }: StoryShapeProps) {
   const used = rows.some((r) => r.scenes.some((s) => s.storyline === null));
-  const lastNumber = rows.reduce((n, r) => r.scenes.reduce((m, s) => Math.max(m, s.number), n), 0);
   return (
     <section className="story-shape" aria-label="Story shape">
       <div className="shape-head">

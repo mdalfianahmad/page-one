@@ -104,4 +104,30 @@ test('US-050-AC6: long beat descriptions and scene summaries show their whole te
   await page.keyboard.type(' And more, and more, and more, and more, and more, and more, and more, and more.');
   const after = await summary.evaluate((e) => ({ scroll: e.scrollHeight, client: e.clientHeight }));
   expect(after.scroll).toBeLessThanOrEqual(after.client);
+  // Emptying it shrinks it; Escape brings the whole text back at full height.
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Backspace');
+  const empty = await summary.evaluate((e) => e.clientHeight);
+  expect(empty).toBeLessThan(after.client);
+  await page.keyboard.press('Escape');
+  const restored = await summary.evaluate((e) => ({ scroll: e.scrollHeight, client: e.clientHeight, value: (e as HTMLTextAreaElement).value }));
+  expect(restored.value).toContain('anyway.');
+  expect(restored.scroll).toBeLessThanOrEqual(restored.client);
+});
+
+test('US-050-AC6: typing in the last summary keeps the Outline where it is', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 640 });
+  await openFeature(page, true);
+  const scroller = page.locator('.outline-scroll');
+  await scroller.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  const last = page.locator('textarea.card-summary').last();
+  await last.click();
+  await page.keyboard.press('End');
+  const before = await scroller.evaluate((e) => e.scrollTop);
+  const tops: number[] = [];
+  for (const ch of ' more words') {
+    await page.keyboard.type(ch);
+    tops.push(await scroller.evaluate((e) => e.scrollTop));
+  }
+  for (const t of tops) expect(t).toBeGreaterThanOrEqual(before - 1);
 });

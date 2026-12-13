@@ -799,7 +799,7 @@ As a writer, I want to move scenes around, so that I can restructure.
 As a writer, I want a strip showing scene lengths by beat, so that I can see pacing.
 
 **Acceptance**
-- [ ] `US-057-AC1` — Each scene is one block whose width is proportional to its length in eighths of a page, on one scale for the whole strip. A block is never narrower than its scene number needs, so the shortest scenes share that minimum width.
+- [ ] `US-057-AC1` — Each scene is one block whose width is proportional to its length in eighths of a page, on one scale for the whole strip. A block is never narrower than its scene number needs, so the shortest scenes share that minimum width, and never wider than one line of the strip, so a scene longer than a line is drawn one line wide.
 - [ ] `US-057-AC2` — Blocks are grouped by beat; beats with no scenes show a fixed-width dashed gap.
 - [ ] `US-057-AC3` — Each block has an accessible name giving scene number, length, and storyline.
 - [ ] `US-057-AC4` — Clicking a block scrolls to that scene's card.
