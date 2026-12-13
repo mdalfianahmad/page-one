@@ -8,7 +8,7 @@ Read by every session. S0 fills in the real commands where marked.
 |---|---|---|---|
 | Unit | Vitest | Pure logic: Fountain, layout, sync, derive, state machines | Session sandbox and CI (Linux) |
 | Browser | Playwright WebKit and Chromium, against the production build with fake platform drivers | Editor keys, focus, layout at named window sizes, accessibility | Sandbox if browsers install; always CI (Linux) |
-| Native | `cargo test -p fileio` | Atomic save, path refusal, watcher, forced termination | Sandbox if cargo exists; always CI (Linux, macOS, Windows) |
+| Native | `cargo test -p fileio -p launch -p mcpbridge` | Atomic save, path refusal, watcher, forced termination | Sandbox if cargo exists; always CI (Linux, macOS, Windows) |
 | In-app self-test | The built app with `--self-test` | The real webview on macOS and Windows runs the critical paths | CI only (macOS and Windows runners) |
 | Manual | The owner, on real machines | Install, unblock, update, full screen, feel | `MANUAL.md`. Never counted as automated coverage |
 
@@ -37,7 +37,7 @@ npm run build       # vite build, then npm run compat (scan of dist/ for syntax 
 npm run compat      # the scan alone, on an existing dist/
 npm run fixtures    # regenerate fixtures/feature-120.fountain and fixtures/messy-ai.fountain (seeded, deterministic)
 npm run test:all    # S3: typecheck, lint, npm test, npm run e2e (build, compat, Playwright), cargo test -p fileio -p launch, serially; stops at the first failure
-cargo test --manifest-path src-tauri/Cargo.toml -p fileio -p launch
+cargo test --manifest-path src-tauri/Cargo.toml -p fileio -p launch -p mcpbridge
 python3 scripts/coverage_check.py PRD.md tests src src-tauri
 ```
 

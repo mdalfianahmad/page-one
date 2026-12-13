@@ -112,7 +112,7 @@ jobs:
             src-tauri/target
           key: native-${{ runner.os }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       # fileio and launch have no Tauri dependency: no system webview library is needed.
-      - run: cargo test --manifest-path src-tauri/Cargo.toml -p fileio -p launch
+      - run: cargo test --manifest-path src-tauri/Cargo.toml -p fileio -p launch -p mcpbridge
 
   app:
     name: App build and self-test (${{ matrix.name }})
@@ -154,6 +154,21 @@ jobs:
       # Pull request builds have no signing key, so updater artifacts are off (tauri.ci.conf.json).
       - name: Build
         run: npx tauri build --ci --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.ci.conf.json
+      # US-102-AC9: the built executable started with --mcp, with no app running, answers initialize and
+      # tools/list, returns app_unavailable for a tools/call through real pipes, and exits 0 at end of input.
+      - name: MCP smoke test (--mcp through real pipes)
+        if: runner.os == 'macOS'
+        timeout-minutes: 2
+        shell: bash
+        run: |
+          app="$(ls -d src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app | head -n 1)"
+          bin="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          node scripts/mcp-smoke.mjs "$bin"
+      - name: MCP smoke test (--mcp through real pipes)
+        if: runner.os == 'Windows'
+        timeout-minutes: 2
+        shell: pwsh
+        run: node scripts/mcp-smoke.mjs "src-tauri\target\${{ matrix.target }}\release\page-one.exe"
       - name: Self-test (expects exit 0)
         if: runner.os == 'macOS'
         timeout-minutes: 5
