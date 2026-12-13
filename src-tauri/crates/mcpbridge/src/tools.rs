@@ -96,7 +96,8 @@ fn suggestion_info() -> Value {
 
 const ONLY_PROPOSES: &str = "This only suggests: it creates a pending suggestion that the writer must accept in Page One before anything in the script changes.";
 
-/// One `tools/list` entry per tool: name, description, input schema, output schema.
+/// One `tools/list` entry per tool: name, description, input schema, output schema (`null` for a name
+/// that is not a tool).
 fn tool(name: &str) -> Value {
     let (desc, input, output): (String, Value, Value) = match name {
         "get_script_summary" => (
@@ -175,7 +176,7 @@ fn tool(name: &str) -> Value {
             }), &["sceneId", "baseHash", "heading"]),
             suggest_result(),
         ),
-        _ => unreachable!("not a tool"),
+        _ => return Value::Null,
     };
     json!({"name": name, "description": desc, "inputSchema": input, "outputSchema": output})
 }
@@ -266,7 +267,8 @@ fn check_schema(schema: &Value, args: &Value) -> Result<(), ToolError> {
     let Some(obj) = args.as_object() else {
         return Err(invalid("arguments", "expected an object"));
     };
-    let props: &Map<String, Value> = schema["properties"].as_object().expect("every input schema has properties");
+    let empty = Map::new();
+    let props: &Map<String, Value> = schema["properties"].as_object().unwrap_or(&empty);
     if let Some(extra) = obj.keys().find(|k| !props.contains_key(k.as_str())) {
         return Err(invalid(extra, "not allowed"));
     }
