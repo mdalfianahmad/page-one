@@ -1,6 +1,9 @@
+import type { AssistantStatus } from '../../../platform/types';
+
 // Wording of the AI assistant panel (DESIGN.md "AI assistant panel"; PRD US-100, US-104, US-105, US-106).
 export const PANEL_TEXT = {
   title: 'AI assistant',
+  connection: 'Connection',
   close: 'Close',
   source: 'AI assistant',
   staleChip: 'Stale',
@@ -14,3 +17,11 @@ export const PANEL_TEXT = {
   suggestions: (n: number) => `Suggestions (${n})`,
   empty: 'No suggestions. Ask your assistant to suggest an edit.',
 } as const;
+
+/** US-100-AC4: "Off" while the setting is off or nothing listens; the native error when starting failed. */
+export function connectionState(on: boolean, status: AssistantStatus | null): string {
+  if (!on || !status) return 'Off';
+  if (status.error) return `Not listening: ${status.error.message}`;
+  if (!status.listening) return 'Off';
+  return status.clients > 0 ? `Listening, ${status.clients} connected` : 'Listening';
+}

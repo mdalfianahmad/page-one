@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppContext } from '../../../app/types';
 import { suggestionsFor } from '../store';
+import { Connection } from './Connection';
 import { onOpenAssistantPanel } from './open';
 import { Suggestions } from './Suggestions';
 import { PANEL_TEXT } from './text';
@@ -57,6 +58,7 @@ export function AssistantPanel({ ctx }: { ctx: AppContext }) {
           {PANEL_TEXT.close}
         </button>
       </div>
+      <Connection ctx={ctx} />
       <Suggestions store={store} headingRef={headingRef} />
     </aside>
   );

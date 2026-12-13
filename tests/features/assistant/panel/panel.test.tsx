@@ -4,7 +4,7 @@ import { act, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { suggestionsFor } from '../../../../src/features/assistant';
 import { ok, openLate, settle, state } from '../support';
-import { beatId, card, cards, scene, showPanel, type App } from './support';
+import { beatId, card, cards, panel, scene, showPanel, type App } from './support';
 
 const suggest = (app: App, tool: Parameters<typeof ok>[1], args: Record<string, string | null>) =>
   ok<{ suggestionId: string }>(app, tool, args);
@@ -92,5 +92,44 @@ describe('panel: suggestion list', () => {
     expect(cards()).toEqual([]);
     expect(suggestionsFor(app.ctx).items()).toEqual([]);
     expect(state(app)).toEqual(before);
+  });
+});
+
+describe('panel: connection', () => {
+  const sw = () => within(panel()).getByRole('switch', { name: 'Allow AI assistants' });
+  const stateText = () => panel().querySelector('[data-testid="assistant-state"]')?.textContent;
+  const click = async (el: HTMLElement) => {
+    await act(async () => el.click());
+    await settle();
+  };
+
+  test('US-100-AC4: the panel shows the setting as a switch and the state "Off", "Listening", "Listening, <n> connected", "Not listening: <error>"', async () => {
+    const app = await openLate({ enabled: false });
+    await showPanel();
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+    expect(stateText()).toBe('Off');
+
+    await click(sw());
+    expect(app.ctx.settings.get('assistant.enabled')).toBe(true);
+    expect(app.platform.assistant.enabledCalls).toEqual([true]);
+    expect(sw().getAttribute('aria-checked')).toBe('true');
+    expect(stateText()).toBe('Listening');
+
+    await act(async () => app.platform.assistant.emitStatus({ listening: true, clients: 1, error: null }));
+    expect(stateText()).toBe('Listening, 1 connected');
+    await act(async () => app.platform.assistant.emitStatus({ listening: true, clients: 3, error: null }));
+    expect(stateText()).toBe('Listening, 3 connected');
+
+    await click(sw());
+    expect(app.ctx.settings.get('assistant.enabled')).toBe(false);
+    expect(app.platform.assistant.enabledCalls).toEqual([true, false]);
+    expect(stateText()).toBe('Off');
+
+    // The native side fails to start: the error text is shown and nothing listens.
+    app.platform.assistant.failNextEnable('in_use', 'Another Page One is already listening for AI assistants.');
+    await click(sw());
+    expect(app.platform.assistant.listening).toBe(false);
+    expect(sw().getAttribute('aria-checked')).toBe('true');
+    expect(stateText()).toBe('Not listening: Another Page One is already listening for AI assistants.');
   });
 });
