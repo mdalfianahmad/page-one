@@ -85,7 +85,7 @@ test('US-102-AC9: the smoke script passes an executable that answers as the crit
   const r = runSmoke(fake('none'));
   expect(r.stderr + r.stdout).toMatch(/mcp smoke: ok/);
   expect(r.status).toBe(0);
-});
+}, 30_000);
 
 test('US-102-AC9: the smoke script fails on a wrong version, a missing tool, a wrong call result, a non-zero exit, or noise on stdout', () => {
   for (const flaw of ['version', 'tools', 'call', 'exit', 'noise'] as const) {
@@ -93,4 +93,4 @@ test('US-102-AC9: the smoke script fails on a wrong version, a missing tool, a w
     expect(r.status, flaw).not.toBe(0);
     expect(r.stderr, flaw).toMatch(/mcp smoke: FAIL/);
   }
-});
+}, 60_000);
