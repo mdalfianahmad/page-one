@@ -20,8 +20,8 @@ export async function drag(from: HTMLElement, to: HTMLElement) {
   const grip = from.querySelector<HTMLElement>('.card-heading') ?? from;
   const p = { pointerId: 1, isPrimary: true, button: 0 };
   await act(async () => {
-    fireEvent.pointerDown(grip, { ...p, clientX: 10, clientY: 10 });
-    fireEvent.pointerMove(to, { ...p, clientX: 10, clientY: 60 });
+    fireEvent.pointerDown(grip, { ...p, buttons: 1, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(to, { ...p, buttons: 1, clientX: 10, clientY: 60 });
     fireEvent.pointerUp(to, { ...p, clientX: 10, clientY: 60 });
   });
   await settle();

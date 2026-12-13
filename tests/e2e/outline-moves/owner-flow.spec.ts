@@ -75,3 +75,20 @@ test('US-055-AC2: in a new script with Story Spine beats, dragging a card into a
   await page.getByRole('article', { name: 'Scene 1' }).locator('.card-heading').dragTo(page.getByRole('article', { name: 'Scene 2' }));
   await expect.poll(() => headingsIn(page, 6)).toEqual(['INT. KITCHEN - DAY', 'EXT. STREET - NIGHT']);
 });
+
+test('US-092-AC2: opening and closing the Move menu with the mouse leaves focus on the Move button when a click does not focus buttons (macOS WebKit)', async ({ page }) => {
+  await macButtons(page);
+  await ownerScript(page);
+  const move = page.getByRole('button', { name: 'Move scene 1' });
+  await move.click();
+  await expect(page.getByRole('menu', { name: 'Move scene 1' })).toBeVisible();
+  await move.click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(move).toBeFocused();
+  // Picking an item with the mouse: focus goes back to that card's Move button too.
+  await move.click();
+  await page.getByRole('menuitem', { name: /^Beat 3:/ }).click();
+  await expect.poll(() => headingsIn(page, 3)).toEqual(['INT. KITCHEN - DAY']);
+  // The kitchen scene now follows beat 2's scene, so it is scene 2.
+  await expect(beat(page, 3).getByRole('button', { name: 'Move scene 2' })).toBeFocused();
+});
