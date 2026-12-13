@@ -50,8 +50,12 @@ export const schema = new Schema({
       attrs: { block: { default: null } },
       toDOM: (node: PMNode): DOMOutputSpec => {
         const b = node.attrs.block as Block | null;
-        const label = !b ? '' : b.kind === 'raw' ? b.text : b.kind === 'beat' || b.kind === 'act' ? b.title : '';
-        return ['div', { class: `opaque opaque-${b?.kind ?? 'none'}`, contenteditable: 'false', 'data-opaque': b?.kind ?? '' }, label];
+        const attrs = { class: `opaque opaque-${b?.kind ?? 'none'}`, contenteditable: 'false', 'data-opaque': b?.kind ?? '' };
+        // Owner decision (UI): a beat is kept in the document and the file but not shown on the Script
+        // canvas. It renders hidden, with no text, so it takes no space, is not read out, and holds no caret.
+        if (b?.kind === 'beat') return ['div', { ...attrs, hidden: '', 'aria-hidden': 'true' }];
+        const label = !b ? '' : b.kind === 'raw' ? b.text : b.kind === 'act' ? b.title : '';
+        return ['div', attrs, label];
       },
     },
     text: {},
