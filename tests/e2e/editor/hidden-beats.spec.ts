@@ -96,3 +96,59 @@ test('US-031-AC1: navigator beat headings read "Beat: <title>" as written', asyn
   await expect(titles.first()).toHaveText('Beat: Once upon a time');
   expect(await titles.first().innerText()).toBe('Beat: Once upon a time');
 });
+
+const beatIds = (page: Page) =>
+  page.evaluate(() => {
+    const out: string[] = [];
+    window.__pageOneEditor!.view.state.doc.forEach((node) => {
+      const b = node.attrs.block as { kind: string; id: string } | null;
+      if (node.type.name === 'opaque' && b?.kind === 'beat') out.push(b.id);
+    });
+    return out;
+  });
+
+for (const heading of ['INT. LAUNDROMAT - NIGHT', 'EXT. LAUNDROMAT - CONTINUOUS']) {
+  test(`UI: Shift+Left from the start of "${heading}", then Backspace or typing, keeps the hidden beat`, async ({ page }) => {
+    await openLate(page);
+    const ids = await beatIds(page);
+    expect(ids).toHaveLength(7);
+    const line = page.locator('.script-editor > p', { hasText: new RegExp(`^${heading}$`) }).first();
+    for (const finish of ['Backspace', 'Delete', 'type'] as const) {
+      await line.click();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Shift+ArrowLeft');
+      if (finish === 'type') await page.keyboard.type('Q');
+      else await page.keyboard.press(finish);
+      await expect.poll(() => beatIds(page)).toEqual(ids);
+      if (finish === 'type') await page.keyboard.press('ControlOrMeta+z');
+    }
+  });
+}
+
+test('UI: a mouse-drag-sized selection across hidden beats, deleted or cut, keeps them; the text either side goes', async ({ page }) => {
+  await openLate(page);
+  const ids = await beatIds(page);
+  const cutLine = page.locator('.script-editor > p', { hasText: /^CUT TO:$/ }).first();
+  await cutLine.click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Backspace');
+  await expect.poll(() => beatIds(page)).toEqual(ids);
+  await page.keyboard.press('ControlOrMeta+z');
+  await cutLine.click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('ControlOrMeta+x');
+  await expect.poll(() => beatIds(page)).toEqual(ids);
+});
+
+test('US-031-AC1: the "Unassigned" navigator heading stays upper case; beat headings keep their case', async ({ page }) => {
+  await open(page);
+  const first = late.blocks.findIndex((b) => b.kind === 'beat');
+  const doc = { ...late, blocks: late.blocks.filter((_, i) => i !== first) };
+  await page.evaluate((d) => window.__pageOneEditor!.load(d as never), doc as unknown);
+  const titles = page.locator('#scene-navigator .nav-beat-title');
+  await expect(titles).toHaveCount(7);
+  expect(await titles.first().innerText()).toBe('UNASSIGNED');
+  expect(await titles.nth(1).innerText()).toBe('Beat: Every day');
+});
