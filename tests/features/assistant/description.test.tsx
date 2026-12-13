@@ -5,7 +5,7 @@ import { LATE, ok, openLate } from './support';
 
 test('US-100-AC7: the setting description is exact, and read_script with the setting on returns the title page and scratchpad', async () => {
   expect(ASSISTANT_SETTING_DESCRIPTION).toBe(
-    'When on, any AI assistant you connect can read the whole open script, including the title page and scratchpad, without asking each time. It can only suggest edits; nothing changes until you accept.',
+    'When on, any AI assistant you connect can read the whole open script, including the title page and scratchpad, without asking each time. Its edits are suggestions that change nothing until you accept them, unless "Let AI write without asking" is on.',
   );
   const app = await openLate();
   expect(app.ctx.settings.get('assistant.enabled')).toBe(true);

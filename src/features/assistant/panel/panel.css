@@ -190,3 +190,22 @@ pre.assistant-diff {
   display: flex;
   gap: 8px;
 }
+/* US-108-AC7: edits the assistant applied at once, one row each, in the card style without actions. */
+.assistant-applied {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.applied-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--page);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

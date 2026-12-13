@@ -24,6 +24,10 @@ export const PANEL_TEXT = {
   /** US-105-AC9 (owner): suggestions live in memory only. */
   memory: 'Suggestions are kept until you quit or open another script.',
   empty: 'No suggestions. Ask your assistant to suggest an edit.',
+  /** US-108-AC7 */
+  appliedNotice: (n: number) => `${n} ${n === 1 ? 'edit' : 'edits'} applied by AI assistant`,
+  applied: (n: number) => `Applied by AI assistant (${n})`,
+  appliedChip: 'Applied by AI assistant',
 } as const;
 
 /** US-100-AC4: "Off" while the setting is off or nothing listens; the native error when starting failed. */

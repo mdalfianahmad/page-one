@@ -1,15 +1,17 @@
-// The CONNECTION section (US-100-AC4): the "Allow AI assistants" switch and the native side's state.
+// The CONNECTION section (US-100-AC4): the "Allow AI assistants" switch and the native side's state, then the
+// "Let AI write without asking" switch (US-108-AC6).
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { AppContext } from '../../../app/types';
 import type { AssistantStatus } from '../../../platform/types';
-import { ASSISTANT_ENABLED_SETTING, ASSISTANT_SETTING_LABEL } from '../setting';
-import { ASSISTANT_SETTING_DESCRIPTION } from '../text';
+import { ASSISTANT_DIRECT_LABEL, ASSISTANT_DIRECT_SETTING, ASSISTANT_ENABLED_SETTING, ASSISTANT_SETTING_LABEL } from '../setting';
+import { ASSISTANT_DIRECT_DESCRIPTION, ASSISTANT_SETTING_DESCRIPTION } from '../text';
 import { Snippets } from './Snippets';
 import { connectionState, PANEL_TEXT } from './text';
 
 export function Connection({ ctx }: { ctx: AppContext }) {
   const driver = ctx.platform.assistant;
   const on = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get(ASSISTANT_ENABLED_SETTING) === true);
+  const direct = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get(ASSISTANT_DIRECT_SETTING) === true);
   const [status, setStatus] = useState<AssistantStatus | null>(null);
   useEffect(() => {
     let live = true;
@@ -47,6 +49,23 @@ export function Connection({ ctx }: { ctx: AppContext }) {
       </p>
       <p className="assistant-state" data-testid="assistant-state">
         {connectionState(on, status)}
+      </p>
+      <div className="assistant-switch">
+        <button
+          type="button"
+          role="switch"
+          id="assistant-direct-switch"
+          aria-checked={direct}
+          aria-labelledby="assistant-direct-label"
+          aria-describedby="assistant-direct-description"
+          onClick={() => void ctx.settings.set(ASSISTANT_DIRECT_SETTING, !direct)}
+        />
+        <label id="assistant-direct-label" htmlFor="assistant-direct-switch">
+          {ASSISTANT_DIRECT_LABEL}
+        </label>
+      </div>
+      <p id="assistant-direct-description" className="assistant-hint">
+        {ASSISTANT_DIRECT_DESCRIPTION}
       </p>
       {on && <Snippets ctx={ctx} />}
     </section>

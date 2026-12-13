@@ -55,14 +55,14 @@ test('US-102-AC9: the native job tests the mcpbridge crate on Linux, macOS, and 
 function fake(flaw: 'none' | 'version' | 'tools' | 'call' | 'exit' | 'noise'): string {
   const dir = mkdtempSync(join(tmpdir(), 'mcp-smoke-'));
   const file = join(dir, 'fake.mjs');
-  const tools = ['get_script_summary', 'read_scene', 'read_script', 'list_suggestions', 'suggest_scene_body', 'suggest_new_scene', 'suggest_scene_summary', 'suggest_beat', 'suggest_scene_heading'];
+  const tools = ['get_script_summary', 'read_scene', 'read_script', 'list_suggestions', 'suggest_scene_body', 'suggest_new_scene', 'suggest_scene_summary', 'suggest_beat', 'suggest_scene_heading', 'suggest_title_page', 'save_script', 'new_script'];
   writeFileSync(
     file,
     `
 import { createInterface } from 'node:readline';
 const flaw = ${JSON.stringify(flaw)};
 if (!process.argv.includes('--mcp')) process.exit(9);
-const tools = ${JSON.stringify(tools)}.slice(0, flaw === 'tools' ? 8 : 9).map((name) => ({ name, description: 'd', inputSchema: { type: 'object' }, outputSchema: { type: 'object' } }));
+const tools = ${JSON.stringify(tools)}.slice(0, flaw === 'tools' ? 11 : 12).map((name) => ({ name, description: 'd', inputSchema: { type: 'object' }, outputSchema: { type: 'object' } }));
 const out = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
 if (flaw === 'noise') process.stdout.write('starting\\n');
 createInterface({ input: process.stdin }).on('line', (line) => {

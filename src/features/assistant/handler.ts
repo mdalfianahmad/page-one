@@ -1,6 +1,8 @@
 // The webview's answer to each tool call (CONTRACTS.md 11.6). Reads come from the document in the editor
-// now; suggest tools only create pending suggestions. Nothing here changes the document, the file, or the
-// undo history, and no result holds a file path. Every number and status is copied from src/core/derive.
+// now; suggest tools create pending suggestions, or, with "Let AI write without asking" on (US-108), apply
+// them at once through the store's Accept path. `save_script` and `new_script` reuse the writer's Save now
+// and New script. Nothing here writes the file itself, and no result holds a file path. Every number and
+// status is copied from src/core/derive.
 import type { AppContext } from '../../app/types';
 import { beats, emptyBeatCount, formatEighths, scenes, wordCount } from '../../core/derive';
 import { read, write } from '../../core/fountain';
@@ -8,9 +10,13 @@ import { layout } from '../../core/layout';
 import { heading as headingBlock, type Block, type Doc, type ElementBlock } from '../../core/model';
 import { sha256Hex } from '../../core/sync';
 import type { AssistantErrorCode, AssistantOutcome, AssistantRequest } from '../../platform/types';
-import { beatText, fragment, NO_LAYOUT, sceneText } from './anchors';
+import { FIELDS } from '../../views/title/fields';
+import { filesFor } from '../files/controller';
+import { newScriptDialogOpen, startNewScript } from '../files/newScriptFlow';
+import { TEMPLATES } from '../templates';
+import { anchorText, beatText, fragment, NO_LAYOUT, sceneText, titlePageText } from './anchors';
 import { openScript, paperOf, type OpenScript } from './document';
-import { ASSISTANT_ENABLED_SETTING } from './setting';
+import { ASSISTANT_DIRECT_SETTING, ASSISTANT_ENABLED_SETTING } from './setting';
 import {
   MAX_BEAT_DESCRIPTION_CHARS,
   MAX_BEAT_TITLE_CHARS,
@@ -20,10 +26,11 @@ import {
   MAX_PENDING_SUGGESTIONS,
   MAX_SUGGESTION_TEXT_BYTES,
   MAX_SUMMARY_CHARS,
+  MAX_TITLE_FIELD_CHARS,
 } from './limits';
 import { internal, labelOf, type NewSuggestion } from './store';
-import { MESSAGES, notFound } from './text';
-import type { Anchor, ScriptSummary, SuggestionInfo, SuggestResult } from './types';
+import { EMPTY_FIELD, MESSAGES, notFound } from './text';
+import type { Anchor, ScriptSummary, SuggestionInfo, SuggestResult, TitleKey } from './types';
 
 type Args = AssistantRequest['args'];
 type Json = Extract<AssistantOutcome, { ok: unknown }>['ok'];
@@ -91,6 +98,20 @@ function parseBody(body: string): Block[] {
     return copy;
   });
 }
+
+/** `suggest_title_page`'s properties and the title page keys they set (US-060's six fields, in its order). */
+const TITLE_ARGS: readonly (readonly [string, TitleKey])[] = [
+  ['title', 'Title'],
+  ['credit', 'Credit'],
+  ['author', 'Author'],
+  ['source', 'Source'],
+  ['copyright', 'Copyright'],
+  ['contact', 'Contact'],
+];
+
+/** "<label>: <value>" lines for the preview, with the Title Page view's labels (Byline, Based on). */
+const fieldLines = (fields: readonly { key: string; value: string }[]) =>
+  fields.map((f) => `${FIELDS.find((d) => d.key === f.key)?.label ?? f.key}: ${f.value || EMPTY_FIELD}`).join('\n');
 
 const bytes = (...parts: (string | undefined)[]) => new TextEncoder().encode(parts.filter((p) => p !== undefined).join('')).length;
 
@@ -312,20 +333,79 @@ async function draft(ctx: AppContext, tool: AssistantRequest['tool'], args: Args
         texts: [heading, note],
       };
     }
+    case 'suggest_title_page': {
+      only(args, [...TITLE_ARGS.map(([arg]) => arg), 'note']);
+      const fields: { key: TitleKey; value: string }[] = [];
+      for (const [arg, key] of TITLE_ARGS) {
+        const v = text(args, arg, { max: MAX_TITLE_FIELD_CHARS });
+        if (v === undefined) continue;
+        // Contact may hold several lines (US-060-AC3); every other field is one line.
+        fields.push({ key, value: key === 'Contact' ? v.replace(/\r\n?/g, '\n') : oneLine(arg, v) });
+      }
+      if (fields.length === 0) fail('invalid_input', MESSAGES.title_page_none);
+      const current = (key: string) => model.titlePage.find((f) => f.key.toLowerCase() === key.toLowerCase())?.value ?? '';
+      return {
+        suggestion: { kind: 'title_page', note, anchor: { kind: 'title_page', text: titlePageText(model) }, fields },
+        before: fieldLines(fields.map((f) => ({ key: f.key, value: current(f.key) }))),
+        after: fieldLines(fields),
+        texts: [...fields.map((f) => f.value), note],
+      };
+    }
     default:
       return fail('internal', MESSAGES.internal);
   }
 }
 
+/** Why an edit that passed its checks could not be applied a moment later: the script changed meanwhile. */
+function refusal(ctx: AppContext, s: NewSuggestion): never {
+  const { model } = needWritable(ctx);
+  const a = s.anchor;
+  if ((a.kind === 'scene' || a.kind === 'beat') && anchorText(model, a) === null) fail('not_found', notFound(a.kind));
+  return fail('stale_base', a.kind === 'scene' ? MESSAGES.stale_base : MESSAGES.changed);
+}
+
 async function suggest(ctx: AppContext, tool: AssistantRequest['tool'], args: Args): Promise<SuggestResult> {
   const d = await draft(ctx, tool, args);
   if (bytes(...d.texts) > MAX_SUGGESTION_TEXT_BYTES) fail('too_large', MESSAGES.too_large);
+  // US-108-AC10: the checks above wait for hashes; the settings are read again now, right before the edit.
+  // "Allow AI assistants" turned off meanwhile refuses; "Let AI write without asking" turned off meanwhile
+  // makes the edit a pending suggestion, as if it had been off from the start.
+  if (ctx.settings.get(ASSISTANT_ENABLED_SETTING) !== true) fail('disabled', DISABLED_MESSAGE);
   const store = internal(ctx);
-  if (store.count() >= MAX_PENDING_SUGGESTIONS) fail('limit_reached', MESSAGES.limit_reached);
   const model = need(ctx).model;
   const label = labelOf(model, d.suggestion) ?? '';
+  // US-108: applied at once through the Accept path; nothing waits, so the pending limit does not apply.
+  if (ctx.settings.get(ASSISTANT_DIRECT_SETTING) === true) {
+    const s = store.applyNow(d.suggestion, { label }) ?? refusal(ctx, d.suggestion);
+    return { suggestionId: s.id, status: 'applied' };
+  }
+  if (store.count() >= MAX_PENDING_SUGGESTIONS) fail('limit_reached', MESSAGES.limit_reached);
   const s = store.add(d.suggestion, { label, before: d.before, after: d.after });
   return { suggestionId: s.id, status: 'pending' };
+}
+
+// ---- save and new script (US-110, US-111): the writer's own commands, whatever the direct-write setting ----
+
+/** US-110: Save now. A script always has a file (New script names it first), so there is no untitled case. */
+async function saveScript(ctx: AppContext, args: Args) {
+  needWritable(ctx);
+  only(args, []);
+  if (!(await filesFor(ctx).saveNow())) fail('internal', MESSAGES.save_failed);
+  return { status: 'saved' };
+}
+
+/**
+ * US-111: File > New script… once the beat source is chosen. The writer's answer to the system dialog can
+ * take longer than the call may (CALL_TIMEOUT_MS), so this answers at once and the flow carries on.
+ */
+function newScript(ctx: AppContext, args: Args) {
+  only(args, ['beats']);
+  const beats = idArg(args, 'beats') ?? 'free';
+  if (!TEMPLATES.some((t) => t.id === beats)) fail('invalid_input', `beats: not a beat template; use one of ${TEMPLATES.map((t) => t.id).join(', ')}`);
+  // One New script dialog at a time, whether the writer's own (File > New script…) or an earlier call's.
+  if (newScriptDialogOpen(ctx)) fail('busy', MESSAGES.new_script_busy);
+  void startNewScript(ctx, beats).catch(() => false); // the files controller shows and logs its own failures
+  return { status: 'waiting_for_writer' };
 }
 
 // ---- entry point ----
@@ -352,7 +432,12 @@ async function run(ctx: AppContext, r: AssistantRequest): Promise<Json> {
     case 'suggest_scene_summary':
     case 'suggest_beat':
     case 'suggest_scene_heading':
+    case 'suggest_title_page':
       return (await suggest(ctx, r.tool, args)) as unknown as Json;
+    case 'save_script':
+      return saveScript(ctx, args);
+    case 'new_script':
+      return newScript(ctx, args);
     default:
       return fail('unknown_tool', 'Not one of the Page One tools.');
   }
@@ -361,6 +446,7 @@ async function run(ctx: AppContext, r: AssistantRequest): Promise<Json> {
 const TOOLS: ReadonlySet<string> = new Set<AssistantRequest['tool']>([
   'get_script_summary', 'read_scene', 'read_script', 'list_suggestions', 'suggest_scene_body',
   'suggest_new_scene', 'suggest_scene_summary', 'suggest_beat', 'suggest_scene_heading',
+  'suggest_title_page', 'save_script', 'new_script',
 ]);
 
 const queues = new WeakMap<AppContext, Promise<unknown>>();

@@ -10,7 +10,7 @@ import { applyOutside } from '../outside/apply';
 import { applySuggestion, isStale, NO_LAYOUT } from './anchors';
 import { openEditor } from './document';
 import { acceptAllText, LABELS } from './text';
-import type { Suggestion, SuggestionItem, SuggestionsStore } from './types';
+import type { AppliedItem, Suggestion, SuggestionItem, SuggestionsStore } from './types';
 
 /** Suggestion fields given at creation; the store adds the id and sequence number. */
 export type NewSuggestion = Suggestion extends infer S ? (S extends Suggestion ? Omit<S, 'id' | 'seq' | 'source'> : never) : never;
@@ -24,6 +24,11 @@ interface Entry {
 
 interface Internal extends SuggestionsStore {
   add(s: NewSuggestion, preview: { label: string; before: string; after: string }): Suggestion;
+  /**
+   * US-108: applies the suggestion at once through the Accept path and lists it as applied; it never waits.
+   * Null when it cannot be applied now (no editor, read-only, or stale).
+   */
+  applyNow(s: NewSuggestion, preview: { label: string }): Suggestion | null;
   /** Pending and stale together. */
   count(): number;
 }
@@ -48,6 +53,7 @@ export function internal(ctx: AppContext): Internal {
 export function labelOf(model: Doc, s: Pick<Suggestion, 'kind' | 'anchor'> & { where?: string }): string | null {
   const a = s.anchor;
   if (a.kind === 'end') return LABELS.beat_end();
+  if (a.kind === 'title_page') return LABELS.title_page();
   const list = a.kind === 'scene' ? scenes(model, NO_LAYOUT) : beats(model, NO_LAYOUT);
   const n = list.find((x) => x.id === a.id)?.number;
   if (n === undefined) return null;
@@ -62,11 +68,15 @@ export function labelOf(model: Doc, s: Pick<Suggestion, 'kind' | 'anchor'> & { w
       return LABELS.beat_before(n);
     case 'scene_heading':
       return LABELS.scene_heading(n);
+    case 'title_page':
+      return LABELS.title_page();
   }
 }
 
 function createStore(ctx: AppContext): Internal {
   const entries: Entry[] = [];
+  /** Replaced (never changed in place) on each change, so a view can compare snapshots. */
+  let applied: readonly AppliedItem[] = [];
   const listeners = new Set<() => void>();
   let counter = 0;
   let version = 0;
@@ -76,7 +86,7 @@ function createStore(ctx: AppContext): Internal {
 
   const notify = () => listeners.forEach((l) => l());
   /** The log gets the kind only: never the suggestion's text or note (US-107-AC1). */
-  const log = (action: 'created' | 'accepted' | 'rejected' | 'stale', s: Suggestion) =>
+  const log = (action: 'created' | 'accepted' | 'rejected' | 'stale' | 'applied', s: Suggestion) =>
     void ctx.platform.log.event({ type: 'suggestion', action, kind: s.kind });
   const changed = () => {
     version++;
@@ -109,6 +119,19 @@ function createStore(ctx: AppContext): Internal {
     const plugin = new Plugin({ view: () => ({ update: onDocument }) });
     ed.view.setProps({ plugins: [...(ed.view.props.plugins ?? []), plugin] });
     attached = { editor: ed, plugin };
+  }
+
+  /** The Accept path: script lines as one undo step; the title page as the Title Page view sets it. */
+  function put(ed: ScriptEditor, s: Suggestion, next: Doc) {
+    if (s.kind === 'title_page') filesFor(ctx).setTitlePage(next.titlePage);
+    else applyOutside(ed.view, next); // paragraph-level edits, one transaction, one undo step
+  }
+
+  /** The document with `s` applied, checked against the document now; null when it cannot be applied. */
+  function ready(s: Suggestion): { ed: ScriptEditor; next: Doc } | null {
+    const ed = openEditor(ctx);
+    const next = ed && !filesFor(ctx).state().readOnly ? applySuggestion(ed.model(), s) : null;
+    return ed && next ? { ed, next } : null;
   }
 
   function items(): readonly SuggestionItem[] {
@@ -147,16 +170,15 @@ function createStore(ctx: AppContext): Internal {
       const i = entries.findIndex((e) => e.suggestion.id === id);
       if (i < 0) return 'missing';
       const s = entries[i]!.suggestion;
-      const ed = openEditor(ctx);
       // Checked against the document now, whatever a panel last showed (US-106-AC3).
-      const next = ed && !filesFor(ctx).state().readOnly ? applySuggestion(ed.model(), s) : null;
-      if (!ed || !next) {
+      const done = ready(s);
+      if (!done) {
         log('stale', s);
         return 'stale';
       }
       entries.splice(i, 1);
       log('accepted', s);
-      applyOutside(ed.view, next); // paragraph-level edits, one transaction, one undo step
+      put(done.ed, s, done.next);
       changed();
       return 'accepted';
     },
@@ -178,9 +200,22 @@ function createStore(ctx: AppContext): Internal {
       return { accepted, stale };
     },
     clear() {
-      if (!entries.length) return;
+      if (!entries.length && !applied.length) return;
       entries.length = 0;
+      applied = [];
       changed();
+    },
+    applied: () => applied,
+    applyNow(input, preview) {
+      counter++;
+      const suggestion = { ...input, id: `a${counter}`, seq: counter, source: 'ai_assistant' } as Suggestion;
+      const done = ready(suggestion);
+      if (!done) return null;
+      log('applied', suggestion);
+      put(done.ed, suggestion, done.next);
+      applied = [...applied, { id: suggestion.id, seq: suggestion.seq, kind: suggestion.kind, label: preview.label }];
+      changed();
+      return suggestion;
     },
     add(input, preview) {
       counter++;

@@ -13,6 +13,7 @@ pub const MAX_HEADING_CHARS: usize = 200;
 pub const MAX_BEAT_TITLE_CHARS: usize = 200;
 pub const MAX_SUMMARY_CHARS: usize = 500;
 pub const MAX_BEAT_DESCRIPTION_CHARS: usize = 1000;
+pub const MAX_TITLE_FIELD_CHARS: usize = 500;
 /// Native only: calls one connection may have queued or relayed at once; more get `busy`.
 pub const MAX_CALLS_IN_FLIGHT: usize = 16;
 /// Native only: connections that have not finished the handshake; more are refused `busy`.

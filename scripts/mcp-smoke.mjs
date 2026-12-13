@@ -4,7 +4,7 @@
 // unless the answers match US-102-AC2, AC3, AC4 and the executable exits 0.
 import { spawn } from 'node:child_process';
 
-const TOOLS = ['get_script_summary', 'read_scene', 'read_script', 'list_suggestions', 'suggest_scene_body', 'suggest_new_scene', 'suggest_scene_summary', 'suggest_beat', 'suggest_scene_heading'];
+const TOOLS = ['get_script_summary', 'read_scene', 'read_script', 'list_suggestions', 'suggest_scene_body', 'suggest_new_scene', 'suggest_scene_summary', 'suggest_beat', 'suggest_scene_heading', 'suggest_title_page', 'save_script', 'new_script'];
 const PROTOCOL = '2025-11-25';
 const WAIT_MS = 15_000;
 

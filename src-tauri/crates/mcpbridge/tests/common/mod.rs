@@ -59,8 +59,8 @@ pub fn call(id: u64, tool: &str, args: Value) -> String {
 
 pub const HASH: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 
-/// The nine tools, in CONTRACTS.md 11.6 order.
-pub const TOOLS: [&str; 9] = [
+/// The twelve tools, in CONTRACTS.md 11.6 order.
+pub const TOOLS: [&str; 12] = [
     "get_script_summary",
     "read_scene",
     "read_script",
@@ -70,6 +70,9 @@ pub const TOOLS: [&str; 9] = [
     "suggest_scene_summary",
     "suggest_beat",
     "suggest_scene_heading",
+    "suggest_title_page",
+    "save_script",
+    "new_script",
 ];
 
 /// A valid argument object for each tool.
@@ -81,6 +84,8 @@ pub fn valid_args(tool: &str) -> Value {
         "suggest_scene_summary" => json!({"sceneId": "b12", "baseHash": HASH, "summary": "A wait."}),
         "suggest_beat" => json!({"title": "Midpoint", "beforeBeatId": null}),
         "suggest_scene_heading" => json!({"sceneId": "b12", "baseHash": HASH, "heading": "EXT. ROOF - DAY"}),
+        "suggest_title_page" => json!({"title": "The Late Shift", "contact": "Maya\nmaya@example.com"}),
+        "new_script" => json!({"beats": "story-spine"}),
         _ => json!({}),
     }
 }

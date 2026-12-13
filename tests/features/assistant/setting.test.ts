@@ -20,3 +20,17 @@ test('US-100-AC1: "Allow AI assistants" (assistant.enabled, section "AI assistan
   expect(second.settings.get('assistant.enabled')).toBe(true);
   expect(JSON.parse((await platform.fs.appData.read('settings', 'settings.json'))!)['assistant.enabled']).toBe(true);
 });
+
+test('US-108-AC1: "Let AI write without asking" (assistant.writeWithoutAsking, section "AI assistants") is off by default and persists across launches', async () => {
+  const def = settings().find((s) => s.key === 'assistant.writeWithoutAsking');
+  expect(def).toMatchObject({ key: 'assistant.writeWithoutAsking', label: 'Let AI write without asking', default: false, section: 'AI assistants' });
+  expect(def!.validate(false)).toBe(true);
+  expect(def!.validate(1)).toBe(false);
+
+  const platform = createFakePlatform();
+  const first = await boot(platform);
+  expect(first.settings.get('assistant.writeWithoutAsking')).toBe(false);
+  await first.settings.set('assistant.writeWithoutAsking', true);
+  const second = await boot(platform);
+  expect(second.settings.get('assistant.writeWithoutAsking')).toBe(true);
+});
