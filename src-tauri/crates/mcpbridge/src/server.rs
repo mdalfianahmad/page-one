@@ -15,7 +15,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::endpoint::{is_hex64, random_hex32, remove_token, write_token};
-use crate::limits::{CALL_TIMEOUT_MS, CONNECT_TIMEOUT_MS, MAX_CLIENTS, MAX_FRAME_IN_BYTES, MAX_FRAME_OUT_BYTES};
+use crate::limits::{CALL_TIMEOUT_MS, CONNECT_TIMEOUT_MS, MAX_CALLS_IN_FLIGHT, MAX_CLIENTS, MAX_FRAME_IN_BYTES, MAX_FRAME_OUT_BYTES, MAX_HANDSHAKING};
 use crate::proto::{self, Frame};
 use crate::sys::{ServerSocket, Stream};
 use crate::{tools, Endpoint, ErrorCode, ToolError};
@@ -64,6 +64,8 @@ struct Conn {
 struct Shared {
     stop: AtomicBool,
     clients: AtomicUsize,
+    /// Connections accepted that have not yet sent their hello (at most `MAX_HANDSHAKING`).
+    handshaking: AtomicUsize,
     conns: Mutex<Vec<Conn>>,
     relay: Arc<dyn Relay>,
     on_status: Box<dyn Fn(Status) + Send + Sync>,
@@ -109,6 +111,7 @@ impl Listener {
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
             clients: AtomicUsize::new(0),
+            handshaking: AtomicUsize::new(0),
             conns: Mutex::new(Vec::new()),
             relay: Arc::new(relay),
             on_status: Box::new(on_status),
@@ -157,21 +160,44 @@ impl Listener {
     }
 }
 
+/// The order `app_relaunch` follows. The restart's arguments are checked first (a refusal stops
+/// nothing and restarts nothing); then listening stops (connections closed, in-flight calls `disabled`,
+/// socket file and token removed); only then does `restart` run. A restart exits the process without
+/// `RunEvent::Exit`, so this is the only cleanup the assistant gets on that path.
+pub fn stop_before_restart<A, E, R>(checked: Result<A, E>, take_listener: impl FnOnce() -> Option<Listener>, restart: impl FnOnce(A) -> R) -> Result<R, E> {
+    let args = checked?;
+    if let Some(listener) = take_listener() {
+        listener.stop();
+    }
+    Ok(restart(args))
+}
+
 impl Drop for Listener {
     fn drop(&mut self) {
         self.halt();
     }
 }
 
-fn accept_one(shared: &Arc<Shared>, stream: Stream) {
+fn accept_one(shared: &Arc<Shared>, mut stream: Stream) {
     let mut conns = shared.conns.lock().unwrap_or_else(|e| e.into_inner());
     conns.retain(|c| !c.thread.is_finished());
-    let counted = conns.iter().filter(|c| c.counted).count() < MAX_CLIENTS;
-    let (tx, rx) = mpsc::channel();
+    // A connection that has not sent its hello holds two threads until the handshake timeout; cap them
+    // so silent connections cannot pile up. The over-limit one is refused at once, with no thread.
+    if shared.handshaking.load(Ordering::SeqCst) >= MAX_HANDSHAKING {
+        use std::io::Write;
+        let _ = stream.write_all(&proto::line(&proto::refused(ErrorCode::Busy, REFUSED_HANDSHAKING)));
+        stream.shutdown();
+        return;
+    }
+    // Count the handshake only once the connection can actually start, so a failed clone (often a
+    // file-handle shortage during a flood) never leaves the count raised for good.
     let Ok(read_half) = stream.try_clone() else {
         stream.shutdown();
         return;
     };
+    shared.handshaking.fetch_add(1, Ordering::SeqCst);
+    let counted = conns.iter().filter(|c| c.counted).count() < MAX_CLIENTS;
+    let (tx, rx) = mpsc::channel();
     let reader_tx = tx.clone();
     let reader = std::thread::spawn(move || {
         let mut r = BufReader::with_capacity(64 * 1024, read_half);
@@ -190,7 +216,7 @@ fn accept_one(shared: &Arc<Shared>, stream: Stream) {
     let s = shared.clone();
     let loop_tx = tx.clone();
     let thread = std::thread::spawn(move || {
-        Connection { shared: &s, stream, tx: loop_tx, counted, authed: false, queue: VecDeque::new(), in_flight: None, seq: 0 }.run(rx);
+        Connection { shared: &s, stream, tx: loop_tx, counted, authed: false, handshaking: true, queue: VecDeque::new(), in_flight: None, seq: 0 }.run(rx);
         let _ = reader.join();
     });
     conns.push(Conn { tx, thread, counted });
@@ -202,6 +228,8 @@ struct Connection<'a> {
     tx: Sender<Ev>,
     counted: bool,
     authed: bool,
+    /// Still counted in `Shared::handshaking` (until the hello is answered or the connection ends).
+    handshaking: bool,
     queue: VecDeque<(u32, String, Value)>,
     /// The call the webview is answering: (sequence, call id, deadline).
     in_flight: Option<(u64, u32, Instant)>,
@@ -210,11 +238,19 @@ struct Connection<'a> {
 
 const REFUSED_AUTH: &str = "The proof does not match the token.";
 const REFUSED_BUSY: &str = "Page One already has the most assistants it allows connected.";
+const REFUSED_HANDSHAKING: &str = "Too many connections are waiting to complete the handshake.";
+const CALLS_BUSY: &str = "Too many calls are waiting on this connection.";
 const REFUSED_PROTOCOL: &str = "Expected a version 1 hello.";
 const DISABLED: &str = "Listening stopped while the call was in flight.";
 const TIMED_OUT: &str = "Page One did not answer in time.";
 
 impl Connection<'_> {
+    fn end_handshake(&mut self) {
+        if std::mem::take(&mut self.handshaking) {
+            self.shared.handshaking.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+
     fn send(&mut self, v: &Value) -> bool {
         use std::io::Write;
         self.stream.write_all(&proto::line(v)).is_ok()
@@ -270,6 +306,7 @@ impl Connection<'_> {
                 break;
             }
         }
+        self.end_handshake();
         self.stream.shutdown();
         if self.authed {
             self.shared.clients.fetch_sub(1, Ordering::SeqCst);
@@ -278,6 +315,7 @@ impl Connection<'_> {
     }
 
     fn hello(&mut self, frame: &[u8]) -> bool {
+        self.end_handshake();
         match self.check_hello(frame) {
             Err(code) => {
                 let message = if code == ErrorCode::AuthFailed { REFUSED_AUTH } else { REFUSED_PROTOCOL };
@@ -309,6 +347,12 @@ impl Connection<'_> {
             self.send(&proto::closing(ErrorCode::Protocol));
             return false;
         };
+        // At most MAX_CALLS_IN_FLIGHT per connection (queued plus the one relayed). A call over the limit
+        // is answered `busy` at once, ahead of the queued answers, and never reaches the relay.
+        if self.queue.len() + usize::from(self.in_flight.is_some()) >= MAX_CALLS_IN_FLIGHT {
+            let busy = Err(ToolError::new(ErrorCode::Busy, CALLS_BUSY));
+            return self.send(&proto::result(call.0, &busy));
+        }
         self.queue.push_back(call);
         self.next()
     }

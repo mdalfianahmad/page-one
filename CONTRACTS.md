@@ -382,7 +382,7 @@ webview                 (src/features/assistant: reads the open document, create
 `initialize`, `tools/list`, and schema validation are answered by `mcpbridge` alone, so they work with the app closed. Only `tools/call` reaches the app.
 
 ### 11.2 Limits
-Rust: `mcpbridge::limits`. TypeScript: `src/features/assistant/limits.ts`. Same names and values.
+Rust: `mcpbridge::limits`. TypeScript: `src/features/assistant/limits.ts`. Same names and values, except the rows marked "native only", which exist only in Rust (the webview never sees a connection).
 
 | Name | Value | Enforced by |
 |---|---|---|
@@ -391,7 +391,9 @@ Rust: `mcpbridge::limits`. TypeScript: `src/features/assistant/limits.ts`. Same 
 | `MAX_FRAME_IN_BYTES` | 262144 (client → app) | server |
 | `MAX_FRAME_OUT_BYTES` | 8388608 (app → client) | server, client |
 | `CALL_TIMEOUT_MS` | 5000 (app's answer to one call) | server |
-| `CONNECT_TIMEOUT_MS` | 1000 (client connect plus handshake) | client |
+| `CONNECT_TIMEOUT_MS` | 1000 (client connect plus handshake; also the server's wait for a connection's `hello`, after which it closes the connection) | client, server |
+| `MAX_HANDSHAKING` | 4, native only: connections accepted that have not yet sent their `hello`. One more is answered `{"type":"refused","code":"busy"}` at once and closed, without waiting for its `hello` | server |
+| `MAX_CALLS_IN_FLIGHT` | 16, native only: calls one connection may have queued or relayed at once. A call over it gets `{"type":"result","id":…,"error":{"code":"busy"}}` at once (ahead of the queued answers), is never relayed, and the connection stays open | server |
 | `MAX_PENDING_SUGGESTIONS` | 20 (pending and stale together) | webview |
 | `MAX_SUGGESTION_TEXT_BYTES` | 65536 (UTF-8 of all text fields of one suggestion) | webview (and schema `maxLength` natively) |
 | `MAX_NOTE_CHARS` | 280 | schema |
