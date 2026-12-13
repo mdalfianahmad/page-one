@@ -333,8 +333,13 @@ fn us_101_ac8_a_frame_over_256_kib_gets_too_large_closes_and_relays_nothing() {
     // The client side reports too_large for an over-long call.
     let mut client = ChannelClient::new(ep.clone(), &dir);
     let big = json!({"sceneId": "s1", "baseHash": HASH, "body": "\u{1}".repeat(60_000)});
+    let t = Instant::now();
     assert_eq!(client.call("suggest_scene_body", &big).unwrap_err().code, ErrorCode::TooLarge);
+    assert!(t.elapsed() < Duration::from_secs(2));
     assert!(calls.lock().unwrap().is_empty());
+    // The refusal costs nothing else: the same client's next call goes through.
+    assert_eq!(client.call("read_script", &json!({})).unwrap()["tool"], "read_script");
+    assert_eq!(calls.lock().unwrap().len(), 1);
     l.stop();
 }
 

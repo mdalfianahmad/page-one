@@ -9,12 +9,13 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use crate::endpoint::{random_hex32, read_token};
-use crate::limits::{CALL_TIMEOUT_MS, CONNECT_TIMEOUT_MS, MAX_FRAME_OUT_BYTES};
+use crate::limits::{CALL_TIMEOUT_MS, CONNECT_TIMEOUT_MS, MAX_FRAME_IN_BYTES, MAX_FRAME_OUT_BYTES};
 use crate::proto::{self, Frame};
 use crate::sys::{connect, Stream};
 use crate::{Connector, Endpoint, ErrorCode, ToolError};
 
 pub const APP_UNAVAILABLE: &str = "Page One is not running, or \"Allow AI assistants\" is off. Open Page One and turn it on in the AI assistant panel.";
+const TOO_LARGE_CALL: &str = "The call is larger than the channel allows.";
 /// How much longer than the app's own call timeout the client waits for an answer.
 const ANSWER_GRACE: Duration = Duration::from_millis(2000);
 
@@ -113,8 +114,18 @@ impl ChannelClient {
         }
         self.next_id = self.next_id.wrapping_add(1);
         let id = self.next_id;
-        let frame = json!({"type": "call", "id": id, "tool": tool, "args": args});
-        if conn.stream.write_all(&proto::line(&frame)).is_err() {
+        let frame = proto::line(&json!({"type": "call", "id": id, "tool": tool, "args": args}));
+        // The app refuses a frame over its limit; refuse it here first rather than send it.
+        if frame.len() - 1 > MAX_FRAME_IN_BYTES {
+            return Outcome::Done(Err(ToolError::new(ErrorCode::TooLarge, TOO_LARGE_CALL)), true);
+        }
+        if conn.stream.write_all(&frame).is_err() {
+            // The app may have answered before closing (`closing` with `too_large`): read that first.
+            if let Ok(Frame::Line(l)) = conn.frames.recv_timeout(self.connect_timeout) {
+                if serde_json::from_slice::<Value>(&l).is_ok_and(|m| m["type"] == "closing" && m["code"] == "too_large") {
+                    return Outcome::Done(Err(ToolError::new(ErrorCode::TooLarge, TOO_LARGE_CALL)), false);
+                }
+            }
             return Outcome::Broken;
         }
         let by = Instant::now() + self.call_timeout + ANSWER_GRACE;
@@ -144,7 +155,7 @@ impl ChannelClient {
                 Some("result") => continue, // an answer to an earlier call that timed out here
                 // `too_large` answers this call's frame; any other `closing` arrived before the app took the
                 // call up (an in-flight call gets its own `disabled` result first), so it can be sent again.
-                Some("closing") if msg["code"] == "too_large" => return Outcome::Done(Err(ToolError::new(ErrorCode::TooLarge, "The call is larger than the channel allows.")), false),
+                Some("closing") if msg["code"] == "too_large" => return Outcome::Done(Err(ToolError::new(ErrorCode::TooLarge, TOO_LARGE_CALL)), false),
                 Some("closing") => return Outcome::Broken,
                 _ => return Outcome::Done(Err(ToolError::new(ErrorCode::Protocol, "Page One sent something unexpected.")), false),
             }
