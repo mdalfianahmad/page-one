@@ -82,3 +82,20 @@ test('US-100-AC2: if setEnabled(false) rejects, the webview stops answering requ
   expect(code(await call(app, 'read_script'))).toBe('ok');
   expect(live).toBe(1);
 });
+
+test('US-100-AC2: if setEnabled(false) returns an error status, the webview stops answering requests', async () => {
+  const app = await openLate();
+  const driver = app.platform.assistant;
+  await ok(app, 'read_script');
+  const realSet = driver.setEnabled.bind(driver);
+  driver.setEnabled = async (on) => {
+    const status = await realSet(on);
+    return on ? status : { ...status, error: { code: 'busy', message: 'could not stop' } };
+  };
+  await act(async () => app.ctx.settings.set('assistant.enabled', false));
+  await settle();
+  let answered: AssistantOutcome | 'none' = 'none';
+  void driver.call('read_script').then((o) => (answered = o));
+  await settle();
+  expect(answered).toBe('none');
+});

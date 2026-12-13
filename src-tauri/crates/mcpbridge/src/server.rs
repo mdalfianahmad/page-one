@@ -189,13 +189,15 @@ fn accept_one(shared: &Arc<Shared>, mut stream: Stream) {
         stream.shutdown();
         return;
     }
-    shared.handshaking.fetch_add(1, Ordering::SeqCst);
-    let counted = conns.iter().filter(|c| c.counted).count() < MAX_CLIENTS;
-    let (tx, rx) = mpsc::channel();
+    // Count the handshake only once the connection can actually start, so a failed clone (often a
+    // file-handle shortage during a flood) never leaves the count raised for good.
     let Ok(read_half) = stream.try_clone() else {
         stream.shutdown();
         return;
     };
+    shared.handshaking.fetch_add(1, Ordering::SeqCst);
+    let counted = conns.iter().filter(|c| c.counted).count() < MAX_CLIENTS;
+    let (tx, rx) = mpsc::channel();
     let reader_tx = tx.clone();
     let reader = std::thread::spawn(move || {
         let mut r = BufReader::with_capacity(64 * 1024, read_half);
