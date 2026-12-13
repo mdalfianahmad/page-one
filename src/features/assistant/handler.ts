@@ -12,9 +12,9 @@ import { sha256Hex } from '../../core/sync';
 import type { AssistantErrorCode, AssistantOutcome, AssistantRequest } from '../../platform/types';
 import { FIELDS } from '../../views/title/fields';
 import { filesFor } from '../files/controller';
-import { startNewScript } from '../files/newScriptFlow';
+import { newScriptDialogOpen, startNewScript } from '../files/newScriptFlow';
 import { TEMPLATES } from '../templates';
-import { beatText, fragment, NO_LAYOUT, sceneText, titlePageText } from './anchors';
+import { anchorText, beatText, fragment, NO_LAYOUT, sceneText, titlePageText } from './anchors';
 import { openScript, paperOf, type OpenScript } from './document';
 import { ASSISTANT_DIRECT_SETTING, ASSISTANT_ENABLED_SETTING } from './setting';
 import {
@@ -356,15 +356,27 @@ async function draft(ctx: AppContext, tool: AssistantRequest['tool'], args: Args
   }
 }
 
+/** Why an edit that passed its checks could not be applied a moment later: the script changed meanwhile. */
+function refusal(ctx: AppContext, s: NewSuggestion): never {
+  const { model } = needWritable(ctx);
+  const a = s.anchor;
+  if ((a.kind === 'scene' || a.kind === 'beat') && anchorText(model, a) === null) fail('not_found', notFound(a.kind));
+  return fail('stale_base', a.kind === 'scene' ? MESSAGES.stale_base : MESSAGES.changed);
+}
+
 async function suggest(ctx: AppContext, tool: AssistantRequest['tool'], args: Args): Promise<SuggestResult> {
   const d = await draft(ctx, tool, args);
   if (bytes(...d.texts) > MAX_SUGGESTION_TEXT_BYTES) fail('too_large', MESSAGES.too_large);
+  // US-108-AC10: the checks above wait for hashes; the settings are read again now, right before the edit.
+  // "Allow AI assistants" turned off meanwhile refuses; "Let AI write without asking" turned off meanwhile
+  // makes the edit a pending suggestion, as if it had been off from the start.
+  if (ctx.settings.get(ASSISTANT_ENABLED_SETTING) !== true) fail('disabled', DISABLED_MESSAGE);
   const store = internal(ctx);
   const model = need(ctx).model;
   const label = labelOf(model, d.suggestion) ?? '';
   // US-108: applied at once through the Accept path; nothing waits, so the pending limit does not apply.
   if (ctx.settings.get(ASSISTANT_DIRECT_SETTING) === true) {
-    const s = store.applyNow(d.suggestion, { label }) ?? fail('internal', MESSAGES.internal);
+    const s = store.applyNow(d.suggestion, { label }) ?? refusal(ctx, d.suggestion);
     return { suggestionId: s.id, status: 'applied' };
   }
   if (store.count() >= MAX_PENDING_SUGGESTIONS) fail('limit_reached', MESSAGES.limit_reached);
@@ -382,9 +394,6 @@ async function saveScript(ctx: AppContext, args: Args) {
   return { status: 'saved' };
 }
 
-/** Windows whose `new_script` dialog is still open. */
-const creating = new WeakSet<AppContext>();
-
 /**
  * US-111: File > New script… once the beat source is chosen. The writer's answer to the system dialog can
  * take longer than the call may (CALL_TIMEOUT_MS), so this answers at once and the flow carries on.
@@ -393,11 +402,9 @@ function newScript(ctx: AppContext, args: Args) {
   only(args, ['beats']);
   const beats = idArg(args, 'beats') ?? 'free';
   if (!TEMPLATES.some((t) => t.id === beats)) fail('invalid_input', `beats: not a beat template; use one of ${TEMPLATES.map((t) => t.id).join(', ')}`);
-  if (creating.has(ctx)) fail('busy', MESSAGES.new_script_busy);
-  creating.add(ctx);
-  void startNewScript(ctx, beats)
-    .catch(() => false) // the files controller shows and logs its own failures
-    .finally(() => creating.delete(ctx));
+  // One New script dialog at a time, whether the writer's own (File > New script…) or an earlier call's.
+  if (newScriptDialogOpen(ctx)) fail('busy', MESSAGES.new_script_busy);
+  void startNewScript(ctx, beats).catch(() => false); // the files controller shows and logs its own failures
   return { status: 'waiting_for_writer' };
 }
 

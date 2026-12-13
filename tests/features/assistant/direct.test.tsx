@@ -163,5 +163,60 @@ describe('US-108 direct write', () => {
     expect(items(app).map((i) => i.status)).toEqual(['pending']);
     expect(state(app)).toEqual(before);
   });
-});
 
+  test('US-108-AC4: when the scene changes while the call is being checked, the result is stale_base, not internal, and nothing applies', async () => {
+    const app = await openLate();
+    await direct(app);
+    const [tool, args] = await edit(app, 4);
+    const get = app.ctx.settings.get.bind(app.ctx.settings);
+    let touched = false;
+    // The direct-write setting is read after the hash check: the writer types in scene 1 at that moment.
+    app.ctx.settings.get = ((key: string) => {
+      if (key === DIRECT && !touched) {
+        touched = true;
+        const v = editor().view;
+        let pos = -1;
+        v.state.doc.forEach((node, off) => {
+          if (pos < 0 && node.attrs.id === args.sceneId) pos = off + 1;
+        });
+        v.dispatch(v.state.tr.insertText('X', pos));
+      }
+      return get(key);
+    }) as typeof app.ctx.settings.get;
+    const before = state(app);
+    expect(code(await call(app, tool, args))).toBe('stale_base');
+    expect(touched).toBe(true);
+    // Only the writer's typing changed the script: one undo step, and no new heading.
+    expect(state(app).undo).toBe(before.undo! + 1);
+    expect(state(app).doc).not.toContain('LATE NIGHT');
+    expect(state(app).doc).toContain('XINT. LAUNDROMAT - NIGHT');
+    expect(items(app)).toEqual([]);
+  });
+
+  test('US-108-AC10: the settings are checked again right before the edit: "Allow AI assistants" turned off is disabled; "Let AI write without asking" turned off leaves a pending suggestion', async () => {
+    const app = await openLate();
+    await direct(app);
+    const get = app.ctx.settings.get.bind(app.ctx.settings);
+    let enabledReads = 0;
+    let allowOff = true;
+    app.ctx.settings.get = ((key: string) => {
+      // The first read is the check before the call runs; any later one is after the hash check.
+      if (key === 'assistant.enabled' && allowOff && ++enabledReads > 1) return false;
+      return get(key);
+    }) as typeof app.ctx.settings.get;
+    const before = state(app);
+    const [tool, args] = await edit(app, 4);
+    enabledReads = 0;
+    expect(code(await call(app, tool, args))).toBe('disabled');
+    expect(enabledReads).toBeGreaterThan(1);
+    expect(state(app)).toEqual(before);
+    expect(items(app)).toEqual([]);
+
+    // Write-without-asking turned off meanwhile: the edit waits as a suggestion.
+    allowOff = false;
+    app.ctx.settings.get = ((key: string) => (key === DIRECT ? false : get(key))) as typeof app.ctx.settings.get;
+    expect(await ok(app, tool, args)).toEqual({ suggestionId: expect.any(String), status: 'pending' });
+    expect(state(app)).toEqual(before);
+    expect(items(app)).toHaveLength(1);
+  });
+});

@@ -1,7 +1,7 @@
 // The Title Page view (US-060): the six fields on the left, a live preview of the page on the right.
 // It edits the open script through a script editor of its own that is never shown, as the Outline view
 // does, so the title page is saved with the script.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AppContext, ViewDef } from '../../app/types';
 import { createScriptEditor } from '../../features/editor';
 import { filesFor } from '../../features/files/controller';
@@ -27,7 +27,20 @@ function TitlePageView({ ctx }: { ctx: AppContext }) {
       editor.destroy();
     };
   }, [ctx]);
-  const fields = useSyncExternalStore(store?.subscribe ?? NONE, () => store?.fields() ?? null);
+  // The files controller also announces a title page set from elsewhere (an AI assistant's edit, US-109-AC6),
+  // so the fields show it at once and the writer's next keystroke keeps it.
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const fromStore = (store?.subscribe ?? NONE)(listener);
+      const fromFiles = filesFor(ctx).subscribe(listener);
+      return () => {
+        fromStore();
+        fromFiles();
+      };
+    },
+    [store, ctx],
+  );
+  const fields = useSyncExternalStore(subscribe, () => store?.fields() ?? null);
   const page = fields ?? EMPTY;
   const value = (key: string) => valueOf(page, key);
   const has = (key: string) => value(key) !== '';

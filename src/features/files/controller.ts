@@ -486,6 +486,7 @@ function createFiles(ctx: AppContext): Files {
       s.doc = { ...s.doc, titlePage: fields };
       s.scheduler.changed();
     }
+    listeners.forEach((l) => l()); // an open Title Page view shows the new fields (US-109-AC6)
     return true;
   }
 

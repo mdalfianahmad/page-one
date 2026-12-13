@@ -118,3 +118,40 @@ describe('US-109 title page', () => {
     expect(filesFor(none.ctx).setTitlePage([{ key: 'Title', value: 'T' }])).toBe(false);
   });
 });
+
+describe('US-109 title page view', () => {
+  test('US-109-AC6: with the Title Page view open, an applied or accepted title page edit shows at once, and typing keeps it', async () => {
+    const { cleanup, fireEvent, screen, within } = await import('@testing-library/react');
+    cleanup(); // only this test's window on screen
+    const app = await openLate();
+    await act(async () => fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Title Page' })));
+    await settleView();
+    const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+    expect(input('Title').value).toBe('The Late Shift');
+
+    await act(async () => app.ctx.settings.set('assistant.writeWithoutAsking', true));
+    expect((await ok<{ status: string }>(app, 'suggest_title_page', { title: 'Night Bus' })).status).toBe('applied');
+    await settleView();
+    expect(input('Title').value).toBe('Night Bus');
+    // The writer types in another field: the assistant's title stays.
+    await act(async () => fireEvent.change(input('Author'), { target: { value: 'Maya Example' } }));
+    await settleView();
+    expect(input('Title').value).toBe('Night Bus');
+    expect(page().find((f) => f.key === 'Title')!.value).toBe('Night Bus');
+
+    // Accept of a waiting suggestion, too.
+    await act(async () => app.ctx.settings.set('assistant.writeWithoutAsking', false));
+    const { suggestionId } = await ok<{ suggestionId: string }>(app, 'suggest_title_page', { credit: 'Story by' });
+    await act(async () => void suggestionsFor(app.ctx).accept(suggestionId));
+    await settleView();
+    expect(input('Byline').value).toBe('Story by');
+    await act(async () => fireEvent.change(input('Title'), { target: { value: 'Night Bus 2' } }));
+    await settleView();
+    expect(page().map((f) => [f.key, f.value]).slice(0, 3)).toEqual([['Title', 'Night Bus 2'], ['Credit', 'Story by'], ['Author', 'Maya Example']]);
+  });
+});
+
+async function settleView() {
+  const { settle } = await import('./support');
+  await settle();
+}

@@ -2,7 +2,7 @@
 
 /** US-100-AC7: shown by the panel (M3) directly under the "Allow AI assistants" switch. */
 export const ASSISTANT_SETTING_DESCRIPTION =
-  'When on, any AI assistant you connect can read the whole open script, including the title page and scratchpad, without asking each time. It can only suggest edits; nothing changes until you accept.';
+  'When on, any AI assistant you connect can read the whole open script, including the title page and scratchpad, without asking each time. Its edits are suggestions that change nothing until you accept them, unless "Let AI write without asking" is on.';
 
 /** US-108-AC6: shown by the panel directly under the "Let AI write without asking" switch. */
 export const ASSISTANT_DIRECT_DESCRIPTION =
@@ -18,6 +18,7 @@ export const MESSAGES = {
   internal: 'Something went wrong in Page One.',
   save_failed: 'Page One could not save the script. It shows the reason to the writer and tries again.',
   new_script_busy: 'Page One is already waiting for the writer to name a new script.',
+  changed: 'The script changed here while Page One checked the call. Read it again and retry.',
   title_page_none: 'title: give at least one of title, credit, author, source, copyright, or contact',
 } as const;
 

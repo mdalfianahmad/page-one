@@ -149,4 +149,23 @@ describe('US-111 new_script', () => {
     expect(await ok(none, 'new_script')).toEqual({ status: 'waiting_for_writer' });
     await settle();
   });
+
+  test('US-111-AC3: while the writer\'s own New script dialog is open, new_script is busy and opens no second dialog', async () => {
+    const app = await openLate();
+    const { ask, choose } = holdDialog(app);
+    const { showNewScriptPanel } = await import('../../../src/features/files/NewScriptPanel');
+    await act(async () => showNewScriptPanel(app.ctx));
+    await settle();
+    const { fireEvent, screen, within } = await import('@testing-library/react');
+    await act(async () => fireEvent.click(within(screen.getByRole('region', { name: 'New script' })).getByRole('button', { name: 'Choose name and folder' })));
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(code(await call(app, 'new_script', {}))).toBe('busy');
+    expect(ask).toHaveBeenCalledTimes(1);
+    await choose(null);
+    // The writer cancelled: the assistant may start one now.
+    ask.mockRestore();
+    answerDialog(app, null);
+    expect(await ok(app, 'new_script')).toEqual({ status: 'waiting_for_writer' });
+    await settle();
+  });
 });
