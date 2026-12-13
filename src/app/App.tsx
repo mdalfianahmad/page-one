@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AssistantPanel } from '../features/assistant';
 import { NoticeRegion } from '../ui/notices/NoticeRegion';
 import { MenuBar } from './MenuBar';
 import { buildMenus } from './menus';
@@ -32,6 +33,7 @@ export function App({ ctx }: { ctx: AppContext }) {
       </header>
       <main className="workspace">{View && <View ctx={ctx} />}</main>
       <footer className="statusbar" />
+      <AssistantPanel ctx={ctx} />
       <NoticeRegion store={ctx.notices} />
     </div>
   );
