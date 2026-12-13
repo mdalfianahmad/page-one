@@ -16,7 +16,7 @@ export const MESSAGES = {
 
 export const notFound = (what: string) => `No ${what} with that id or number in the open script.`;
 
-/** What a suggestion changes, as the panel lists it (US-105-AC1). */
+/** What a suggestion changes, as the panel lists it. */
 export const LABELS = {
   scene_body: (scene: number) => `Replace body of scene ${scene}`,
   new_scene_after: (scene: number) => `New scene after scene ${scene}`,
