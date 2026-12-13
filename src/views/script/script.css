@@ -153,6 +153,8 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 12px;
 }
+/* Beats are not shown on the Script canvas (owner decision); they stay in the document and the file. */
+.script-editor .opaque-beat { display: none; }
 /* The view's status bar has a fixed height (DESIGN.md: about 28px) so the notice region can sit just above it. */
 .script-status {
   display: flex;

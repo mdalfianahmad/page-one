@@ -38,6 +38,8 @@
 }
 .nav-beat { padding: 0 8px; }
 .nav-beat-title { padding: 12px 8px 4px; }
+/* "Beat: <title>" shows the beat's title as written (owner decision; DESIGN.md section 2). "Unassigned" stays upper case. */
+.nav-beat-named { text-transform: none; }
 .nav-empty {
   margin: 0;
   padding: 6px 8px;

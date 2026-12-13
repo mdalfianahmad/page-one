@@ -23,7 +23,7 @@ export function Navigator({ store, open, onClose }: { store: NavigatorStore | nu
       <ol className="nav-beats">
         {s.groups.map((g) => (
           <li key={g.beat?.id ?? 'unassigned'} className="nav-beat" data-beat={g.beat?.id ?? 'unassigned'}>
-            {(g.beat || s.groups.length > 1) && <div className="nav-beat-title">{g.beat ? g.beat.title : 'Unassigned'}</div>}
+            {(g.beat || s.groups.length > 1) && <div className={g.beat ? 'nav-beat-title nav-beat-named' : 'nav-beat-title'}>{g.beat ? `Beat: ${g.beat.title}` : 'Unassigned'}</div>}
             {g.scenes.length === 0 ? (
               <p className="nav-empty">No scenes</p>
             ) : (

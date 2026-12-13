@@ -41,7 +41,7 @@ After the sixth, the list repeats. A scene with no storyline uses colour 3's gre
 ## 2. Type
 - Interface: Inter, 13px base; 12px for labels and status; 14 to 16px for headings; 24px for a view title.
 - Script: Courier Prime 12pt (16px at 100% zoom), line height exactly 16px, so 6 lines per inch at 96 dpi.
-- Small section labels: 12px, weight 600, upper case, letter spacing 0.04em, `--muted`.
+- Small section labels: 12px, weight 600, upper case, letter spacing 0.04em, `--muted`. One exception: the scene navigator's beat group headings read "Beat: <title>" with the title as written (not upper-cased), because the beat is not shown on the Script canvas and the navigator is where its name is read (owner decision, PR #39). The navigator's "Unassigned" heading stays upper case.
 - Both fonts are bundled. Nothing is loaded from the network.
 
 ## 3. Shared pieces
@@ -52,7 +52,7 @@ After the sixth, the list repeats. A scene with no storyline uses colour 3's gre
 - **Focus ring**: 2px `--accent`, visible on every control.
 
 ## 4. Screens
-- **Script** (`design/Main.dc.html`, dark `Main-Dark`): element bar as a row of eight buttons, current one on `--soft` with `--accent` text; then bold, italic, underline; Find, zoom, Focus on the right. Left: scene navigator, 264px, scenes grouped under beats. Centre: the page, 816px wide at 100%, on `--bg`, with a soft shadow. Below the page: the scratchpad, collapsible. The page uses the column positions in the PRD: one character is 9.6px at 100%.
+- **Script** (`design/Main.dc.html`, dark `Main-Dark`): element bar as a row of eight buttons, current one on `--soft` with `--accent` text; then bold, italic, underline; Find, zoom, Focus on the right. Left: scene navigator, 264px, scenes grouped under beats, each group headed "Beat: <title>". Beats themselves are not shown on the page; they stay in the document and the file. Centre: the page, 816px wide at 100%, on `--bg`, with a soft shadow. Below the page: the scratchpad, collapsible. The page uses the column positions in the PRD: one character is 9.6px at 100%.
 - **Outline** (`design/Cards.dc.html`): title "Outline" with the empty-beat count; controls for beat template, add beat, act breaks. Story shape strip in a bordered panel. Then one row per beat: left column with number and template label in small caps, the beat's own sentence, status chip, counts; right, scene cards in a grid, min 240px each. Empty beat: dashed slot with "Write this beat" (accent).
 - **Title Page** (`design/Title.dc.html`): form on the left (max 380px), live page preview on the right.
 - **Focus mode** (`design/Focus.dc.html`): only the page on `--bg`, and a pill at the bottom with element, page, and "Esc Exit focus".

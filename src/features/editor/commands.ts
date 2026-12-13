@@ -1,5 +1,5 @@
 // Editor commands. Element transitions are looked up in the data table (transitions.ts).
-import { baseKeymap, toggleMark } from 'prosemirror-commands';
+import { baseKeymap, chainCommands, toggleMark } from 'prosemirror-commands';
 import { keymap } from 'prosemirror-keymap';
 import { Fragment, Slice, type MarkType, type Node as PMNode, type ResolvedPos } from 'prosemirror-model';
 import { TextSelection, type Command, type EditorState, type Transaction } from 'prosemirror-state';
@@ -101,6 +101,86 @@ export const backspaceParenthetical: Command = (state, dispatch) => {
   return true;
 };
 
+const isBeat = (node: PMNode | null | undefined): boolean =>
+  !!node && node.type === schema.nodes.opaque && (node.attrs.block as { kind?: string } | null)?.kind === 'beat';
+
+/**
+ * Beats are hidden on the Script canvas (owner decision), so Backspace at the start of the line after a
+ * beat, or Delete at the end of the line before one, must not remove it unseen: the key does nothing.
+ */
+export const keepBeatBackward: Command = (state) => {
+  const { $head, empty } = state.selection;
+  if (!empty || $head.depth < 1 || $head.parentOffset !== 0) return false;
+  return isBeat(state.doc.resolve($head.before(1)).nodeBefore);
+};
+
+export const keepBeatForward: Command = (state) => {
+  const { $head, empty } = state.selection;
+  if (!empty || $head.depth < 1 || $head.parentOffset !== $head.parent.content.size) return false;
+  return isBeat(state.doc.resolve($head.after(1)).nodeAfter);
+};
+
+/**
+ * The element line beyond the hidden beats next to the cursor's line, in direction `dir`, or null when the
+ * cursor's line has no hidden beat on that side.
+ */
+function lineBeyondBeats(state: EditorState, dir: 1 | -1): { node: PMNode; pos: number } | null {
+  const { $head } = state.selection;
+  if ($head.depth < 1) return null;
+  const index = $head.index(0);
+  const doc = state.doc;
+  let i = index + dir;
+  if (i < 0 || i >= doc.childCount || !isBeat(doc.child(i))) return null;
+  while (i >= 0 && i < doc.childCount && isBeat(doc.child(i))) i += dir;
+  if (i < 0 || i >= doc.childCount || doc.child(i).type !== schema.nodes.element) return null;
+  let pos = 0;
+  for (let k = 0; k < i; k++) pos += doc.child(k).nodeSize;
+  return { node: doc.child(i), pos };
+}
+
+/**
+ * Arrow keys past a hidden beat (owner decision: beats are not shown on the Script canvas). Some engines
+ * stop the caret at a hidden non-editable block, so the move is made here: Left and Right go to the end or
+ * start of the line beyond the beat; Up and Down keep the caret's horizontal position on that line.
+ */
+function arrowPastBeat(dir: 1 | -1, vertical: boolean): Command {
+  return (state, dispatch, view) => {
+    const { $head, empty } = state.selection;
+    if (!empty || $head.depth < 1) return false;
+    if (vertical) {
+      if (!view || !view.endOfTextblock(dir > 0 ? 'down' : 'up')) return false;
+    } else if ($head.parentOffset !== (dir > 0 ? $head.parent.content.size : 0)) return false;
+    const target = lineBeyondBeats(state, dir);
+    if (!target) return false;
+    const start = target.pos + 1;
+    const end = start + target.node.content.size;
+    let at = dir > 0 ? start : end;
+    if (vertical && view) {
+      try {
+        const x = view.coordsAtPos($head.pos).left;
+        const dom = view.nodeDOM(target.pos) as HTMLElement | null;
+        const box = dom?.getBoundingClientRect();
+        if (box && box.height > 0) {
+          const y = dir > 0 ? box.top + Math.min(8, box.height / 2) : box.bottom - Math.min(8, box.height / 2);
+          const hit = view.posAtCoords({ left: x, top: y });
+          if (hit) at = Math.min(end, Math.max(start, hit.pos));
+        }
+      } catch {
+        // No layout (a test document): keep the line's start or end.
+      }
+    }
+    dispatch?.(state.tr.setSelection(TextSelection.create(state.doc, at)).scrollIntoView());
+    return true;
+  };
+}
+
+export const hiddenBeatKeys = keymap({
+  ArrowDown: arrowPastBeat(1, true),
+  ArrowUp: arrowPastBeat(-1, true),
+  ArrowRight: arrowPastBeat(1, false),
+  ArrowLeft: arrowPastBeat(-1, false),
+});
+
 /** `(` as the first character of an empty Dialog line starts a Parenthetical `()` (US-024-AC1). */
 export function autoParenthetical(view: EditorView, from: number, to: number, text: string): boolean {
   const state = view.state;
@@ -143,7 +223,15 @@ export const EDITOR_KEY_BINDINGS: Readonly<Record<string, Command>> = {
 
 export const editorKeymap = keymap(EDITOR_KEY_BINDINGS);
 
-export const baseKeys = keymap(baseKeymap);
+/** ProseMirror's base keys, with every key that deletes backward or forward first keeping a hidden beat. */
+export const baseKeys = keymap(
+  Object.fromEntries(
+    Object.entries(baseKeymap).map(([key, cmd]) => [
+      key,
+      cmd === baseKeymap.Backspace ? chainCommands(keepBeatBackward, cmd) : cmd === baseKeymap.Delete ? chainCommands(keepBeatForward, cmd) : cmd,
+    ]),
+  ),
+);
 
 // ---- Copy and paste (US-028) ----
 
