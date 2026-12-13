@@ -6,9 +6,11 @@
 //! dependency: the app shell (`src-tauri/src/assistant.rs`) only adapts this crate.
 
 pub mod limits;
+mod config;
 mod stdio;
 mod tools;
 
+pub use config::{client_config, current_client_config, ClientConfig};
 pub use stdio::{call_result, run_stdio, INSTRUCTIONS};
 pub use tools::{tools_list, validate, TOOL_NAMES};
 
