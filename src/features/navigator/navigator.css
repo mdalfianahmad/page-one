@@ -37,7 +37,8 @@
   padding: 0;
 }
 .nav-beat { padding: 0 8px; }
-.nav-beat-title { padding: 12px 8px 4px; }
+/* "Beat: <title>" shows the beat's title as written (owner decision), so no upper-casing here. */
+.nav-beat-title { padding: 12px 8px 4px; text-transform: none; }
 .nav-empty {
   margin: 0;
   padding: 6px 8px;

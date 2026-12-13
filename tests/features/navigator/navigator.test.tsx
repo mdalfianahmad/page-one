@@ -37,7 +37,9 @@ test('US-031-AC1: late-shift shows 6 scenes grouped under their beats, each with
   await openScript(late);
   const want = expected();
   const g = groups();
-  expect(g.map((x) => x.title)).toEqual(want.beats.map((b) => b.title));
+  // Owner decision (UI): each group heading reads "Beat: <title>", the title as written.
+  expect(g.map((x) => x.title)).toEqual(want.beats.map((b) => `Beat: ${b.title}`));
+  expect(g[0]!.title).toBe('Beat: Once upon a time');
   expect(g.map((x) => x.scenes.length)).toEqual([1, 0, 2, 1, 1, 1, 0]);
   expect(g.map((x) => x.empty)).toEqual([false, true, false, false, false, false, true]);
   const shown = g.flatMap((x) => x.scenes);

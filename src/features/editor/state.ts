@@ -1,6 +1,6 @@
 import { EditorState, Plugin } from 'prosemirror-state';
 import type { Doc } from '../../core/model';
-import { autoParenthetical, baseKeys, editorKeymap, handlePaste, parsePlainText, transformPasted } from './commands';
+import { autoParenthetical, baseKeys, editorKeymap, hiddenBeatKeys, handlePaste, parsePlainText, transformPasted } from './commands';
 import { focusExitPlugin } from './focus-exit';
 import { scriptHistory } from './history';
 import { closeAfterPlugin, integrityPlugin } from './integrity';
@@ -17,7 +17,7 @@ const inputPlugin = new Plugin({
 });
 
 export function editorPlugins(extra: Plugin[] = []): Plugin[] {
-  return [focusExitPlugin, inputPlugin, editorKeymap, baseKeys, scriptHistory, integrityPlugin, closeAfterPlugin, ...extra];
+  return [focusExitPlugin, inputPlugin, editorKeymap, hiddenBeatKeys, baseKeys, scriptHistory, integrityPlugin, closeAfterPlugin, ...extra];
 }
 
 /** Editor state for a model document, or a new script (one empty Scene Heading) when `model` is null. */

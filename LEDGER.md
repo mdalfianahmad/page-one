@@ -2,7 +2,7 @@
 
 Regenerated from `python3 scripts/coverage_check.py PRD.md tests src src-tauri` by S0, S3, and LEDGER, and whenever the owner asks "are we done?". Never maintained by hand.
 
-Checksum after fix-ui-defects (branched from `main` at a1b27fe): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
+Checksum after beat-labels (branched from `main` at 98bfcdc): `283/283 criteria covered` — 283/283 automated criteria covered, 0 uncovered, 0 orphaned, 0 retired. Script verdict: `PASS — every active criterion is covered, no orphans.` 21 manual checks tracked in `MANUAL.md`.
 
 ## Covered
 - `US-093-AC1` → `tests/platform/log.test.ts:30`
@@ -207,8 +207,8 @@ Checksum after fix-ui-defects (branched from `main` at a1b27fe): `283/283 criter
 - `US-029-AC2` → `tests/features/find/find.test.tsx:84`
 - `US-029-AC3` → `tests/features/find/find.test.tsx:98`
 - `US-031-AC1` → `tests/features/navigator/navigator.test.tsx:36`
-- `US-031-AC2` → `tests/features/navigator/navigator.test.tsx:60`
-- `US-031-AC3` → `tests/features/navigator/navigator.test.tsx:75`
+- `US-031-AC2` → `tests/features/navigator/navigator.test.tsx:62`
+- `US-031-AC3` → `tests/features/navigator/navigator.test.tsx:77`
 - `US-031-AC4` → `tests/e2e/navigate/navigator.spec.ts:48`
 - `US-050-AC1` → `tests/features/outline/plan.test.tsx:9`
 - `US-050-AC2` → `tests/features/outline/plan.test.tsx:25`
