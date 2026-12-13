@@ -51,3 +51,25 @@ test('US-055-AC3: the Move menu offers Move up, Move down, and Move to beat, wit
   await menu(1, 'Beat 5: Because of that');
   expect(await saved(app)).toBe(toBeat);
 });
+
+test('US-092-AC2: opening and closing the Move menu with the mouse leaves focus on the Move button, not on the page', async () => {
+  await openOutline();
+  const button = within(card(2)).getByRole('button', { name: 'Move scene 2' });
+  // As a mouse click: the press, then the click. The menu keeps the press from moving focus.
+  const mouseClick = async (el: HTMLElement) =>
+    act(async () => {
+      fireEvent.mouseDown(el);
+      fireEvent.mouseUp(el);
+      fireEvent.click(el);
+    });
+  await mouseClick(button);
+  expect(screen.getByRole('menu', { name: 'Move scene 2' })).toBeTruthy();
+  await mouseClick(button);
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(button);
+  // Picking an item with the mouse also returns focus to that card's Move button.
+  await mouseClick(button);
+  await mouseClick(within(screen.getByRole('menu', { name: 'Move scene 2' })).getByRole('menuitem', { name: 'Move down' }));
+  expect(screen.queryByRole('menu')).toBeNull();
+  expect(document.activeElement).toBe(within(card(3)).getByRole('button', { name: 'Move scene 3' }));
+});

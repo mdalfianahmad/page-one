@@ -1,6 +1,7 @@
 // The card's Move menu: the keyboard way to do everything a drag does (US-055-AC3).
 // Move up, Move down, and Move to beat (the end of that beat's scenes, as a drop on its row).
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { BlockId } from '../../core/model';
 import type { OutlineRow } from '../outline/store';
 import type { MoveActions } from './actions';
@@ -31,10 +32,22 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
     setOpen(false);
     if (focusButton) button.current?.focus();
   };
+  // Picking an item, mouse or keyboard, returns focus to the moved card's Move button, so focus never
+  // falls to the page when the menu goes. A card moved to another beat is a new element: render the
+  // move now, then find the card by its scene.
   const pick = (f: () => void) => {
-    close(false);
-    f();
+    flushSync(() => {
+      setOpen(false);
+      f();
+    });
+    const moved = document.querySelector<HTMLButtonElement>(`[data-drag-scene="${CSS.escape(sceneId)}"] .move-button`);
+    (moved ?? button.current)?.focus();
   };
+  // A press in the menu, or on its button, leaves focus where it is. macOS WebKit never focuses a
+  // button on a mouse press: it takes focus off the menu item instead, and the menu, closing on that
+  // blur, was gone before the click could reach the item. Because the press never moves focus, a click
+  // that closes the menu puts focus back on the button itself (the open menu had it).
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
   const onKey = (e: KeyboardEvent) => {
     const items = [...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -57,7 +70,8 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onMouseDown={keepFocus}
+        onClick={() => (open ? close(true) : setOpen(true))}
       >
         Move
       </button>
@@ -68,6 +82,7 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
           role="menu"
           aria-label={label}
           onKeyDown={onKey}
+          onMouseDown={keepFocus}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null) && e.relatedTarget !== button.current) setOpen(false);
           }}
