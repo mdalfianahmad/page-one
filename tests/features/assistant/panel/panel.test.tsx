@@ -2,7 +2,7 @@
 // The AI assistant panel (DESIGN.md "AI assistant panel"): the suggestion list and its previews.
 import { act, within } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
-import { suggestionsFor } from '../../../../src/features/assistant';
+import { ASSISTANT_SETTING_DESCRIPTION, suggestionsFor } from '../../../../src/features/assistant';
 import { ok, openLate, settle, state } from '../support';
 import { beatId, card, cards, panel, scene, showPanel, type App } from './support';
 
@@ -131,5 +131,21 @@ describe('panel: connection', () => {
     expect(app.platform.assistant.listening).toBe(false);
     expect(sw().getAttribute('aria-checked')).toBe('true');
     expect(stateText()).toBe('Not listening: Another Page One is already listening for AI assistants.');
+  });
+
+  test('US-100-AC8: ASSISTANT_SETTING_DESCRIPTION is shown as plain text directly under the switch, on or off, and describes the switch', async () => {
+    await openLate({ enabled: false });
+    await showPanel();
+    for (const _ of [0, 1]) {
+      const ids = (sw().getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+      expect(ids.length).toBe(1);
+      const desc = document.getElementById(ids[0]!)!;
+      expect(desc.textContent).toBe(ASSISTANT_SETTING_DESCRIPTION);
+      expect(desc.children.length).toBe(0); // plain text, no markup
+      // Directly under the switch: the element right after the switch's row.
+      expect(sw().closest('.assistant-switch')!.nextElementSibling).toBe(desc);
+      await click(sw()); // and again with the switch on
+    }
+    expect(sw().getAttribute('aria-checked')).toBe('false');
   });
 });
