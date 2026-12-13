@@ -90,6 +90,7 @@ body:has(.assistant-panel) .notice-region {
   height: 22px;
   padding: 0;
   border-radius: 11px;
+  border: 1px solid var(--muted);
 }
 .assistant-switch button[role='switch']::after {
   content: '';
@@ -160,7 +161,14 @@ pre.assistant-diff,
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+.pair-text {
   font: inherit;
+}
+pre.assistant-diff {
+  font-family: 'Courier Prime', monospace;
+  font-size: 12px;
+  line-height: 16px;
 }
 .diff-line {
   display: block;
