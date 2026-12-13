@@ -6,3 +6,4 @@ export { applySuggestion, sceneText } from './anchors';
 export { handleAssistantRequest } from './handler';
 export * from './limits';
 export type * from './types';
+export { AssistantPanel, openAssistantPanel } from './panel';
