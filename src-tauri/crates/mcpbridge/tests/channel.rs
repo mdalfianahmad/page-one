@@ -472,3 +472,92 @@ fn us_102_ac7_a_call_the_app_does_not_answer_in_time_returns_timeout_with_an_inj
     assert_eq!(calls.lock().unwrap().len(), 2);
     l.stop();
 }
+
+// ---- Hardening: per-connection call queue and unauthenticated connections ---------------
+
+// @covers US-101-AC7
+#[test]
+fn us_101_ac7_calls_beyond_the_per_connection_limit_get_busy_at_once_and_are_never_relayed() {
+    use mcpbridge::limits::MAX_CALLS_IN_FLIGHT;
+    assert_eq!(MAX_CALLS_IN_FLIGHT, 16);
+    let dir = temp_dir("queue");
+    let ep = test_endpoint(&dir);
+    let (entered_tx, entered_rx) = mpsc::channel::<()>();
+    let entered_tx = Mutex::new(entered_tx);
+    let (release_tx, release_rx) = mpsc::channel::<()>();
+    let release_rx = Mutex::new(release_rx);
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let relay = FakeRelay {
+        calls: calls.clone(),
+        answer: Box::new(move |_, args| {
+            if args["number"] == 1 {
+                entered_tx.lock().unwrap().send(()).unwrap();
+                let _ = release_rx.lock().unwrap().recv_timeout(Duration::from_secs(10));
+            }
+            Ok(json!({"n": args["number"]}))
+        }),
+    };
+    let (_, sink) = status_log();
+    let l = Listener::start(&ep, &dir, relay, sink).unwrap();
+    let token = read_token(&dir);
+    let mut raw = welcome(&ep, &token);
+    let extra = 4;
+    for n in 1..=(MAX_CALLS_IN_FLIGHT + extra) as u32 {
+        raw.send(&json!({"type": "call", "id": n, "tool": "read_scene", "args": {"number": n}})).unwrap();
+        if n == 1 {
+            entered_rx.recv_timeout(Duration::from_secs(5)).expect("the first call reached the relay");
+        }
+    }
+    // The calls over the limit are answered busy while the first is still in flight.
+    for n in (MAX_CALLS_IN_FLIGHT + 1)..=(MAX_CALLS_IN_FLIGHT + extra) {
+        let reply = raw.recv().unwrap();
+        assert_eq!((reply["id"].clone(), reply["error"]["code"].clone()), (json!(n), json!("busy")), "{reply}");
+    }
+    assert_eq!(calls.lock().unwrap().len(), 1, "only the first call has reached the relay");
+    release_tx.send(()).unwrap();
+    // The accepted calls are then answered in order, and the refused ones were never relayed.
+    for n in 1..=MAX_CALLS_IN_FLIGHT {
+        assert_eq!(raw.recv().unwrap(), json!({"type": "result", "id": n, "ok": {"n": n}}));
+    }
+    assert_eq!(calls.lock().unwrap().len(), MAX_CALLS_IN_FLIGHT);
+    // The connection is still usable.
+    raw.send(&json!({"type": "call", "id": 99, "tool": "read_scene", "args": {"number": 2}})).unwrap();
+    assert_eq!(raw.recv().unwrap(), json!({"type": "result", "id": 99, "ok": {"n": 2}}));
+    l.stop();
+}
+
+// @covers US-101-AC7
+#[test]
+fn us_101_ac7_connections_without_a_hello_are_capped_refused_busy_and_dropped_after_the_handshake_timeout() {
+    use mcpbridge::limits::MAX_HANDSHAKING;
+    assert_eq!(MAX_HANDSHAKING, 4);
+    assert_eq!(ListenerOptions::default().connect_timeout, Duration::from_millis(mcpbridge::limits::CONNECT_TIMEOUT_MS));
+    let dir = temp_dir("pending");
+    let ep = test_endpoint(&dir);
+    let (relay, calls) = FakeRelay::echo();
+    let (_, sink) = status_log();
+    let options = ListenerOptions { connect_timeout: Duration::from_millis(400), ..ListenerOptions::default() };
+    let l = Listener::start_with(&ep, &dir, relay, sink, options).unwrap();
+    let token = read_token(&dir);
+    // A connected client is not affected by silent connections.
+    let mut client = welcome(&ep, &token);
+    let silent: Vec<Raw> = (0..MAX_HANDSHAKING).map(|_| Raw::connect(&ep).unwrap()).collect();
+    // Give the accept loop time to take all of them.
+    std::thread::sleep(Duration::from_millis(100));
+    // One more is refused busy at once, without waiting for its hello.
+    let over = Raw::connect(&ep).unwrap();
+    let t = Instant::now();
+    let reply = over.recv().unwrap();
+    assert!(t.elapsed() < Duration::from_millis(300), "refused at once: {:?}", t.elapsed());
+    assert_eq!((reply["type"].clone(), reply["code"].clone()), (json!("refused"), json!("busy")), "{reply}");
+    assert_eq!(over.recv(), None, "closed");
+    client.send(&json!({"type": "call", "id": 1, "tool": "read_script", "args": {}})).unwrap();
+    assert_eq!(client.recv().unwrap()["id"], 1);
+    // The silent ones are closed once the handshake timeout passes; a new client is then welcome.
+    for s in &silent {
+        assert_eq!(s.recv(), None, "a connection with no hello is closed after the handshake timeout");
+    }
+    let _again = welcome(&ep, &token);
+    assert_eq!(calls.lock().unwrap().len(), 1);
+    l.stop();
+}

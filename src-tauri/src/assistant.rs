@@ -2,7 +2,8 @@
 //! Only adapts the `mcpbridge` crate: its `Listener` does the channel, the handshake, the limits, and
 //! the schema validation; the relay here hands each validated call to the webview as
 //! `app://assistant-request` and waits for `assistant_respond`. Nothing listens until
-//! `assistant_set_enabled(true)`; quitting stops it (`Assistant::shutdown` on `RunEvent::Exit`).
+//! `assistant_set_enabled(true)`; quitting stops it (`Assistant::shutdown` on `RunEvent::Exit`), and so
+//! does `app_relaunch` before it restarts (`mcpbridge::stop_before_restart`).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -46,9 +47,14 @@ impl Assistant {
         }
     }
 
+    /// The listener, if listening, taken out of the state (stopping it is the caller's job).
+    pub fn take_listener(&self) -> Option<Listener> {
+        lock(&self.listener).take()
+    }
+
     /// Stops listening, if it is: every connection is closed, the socket file and token removed.
     pub fn shutdown(&self) {
-        let listener = lock(&self.listener).take();
+        let listener = self.take_listener();
         if let Some(l) = listener {
             l.stop();
         }

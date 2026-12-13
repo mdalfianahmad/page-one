@@ -213,15 +213,20 @@ pub fn app_build_info() -> CmdResult<BuildInfo> {
 /// tauri-plugin-process's `restart` ends in (`tauri::process::restart`, which on macOS also follows a
 /// renamed bundle binary), with the new process's arguments replaced: the plugin's own command takes none.
 /// A sync command runs on the main thread, where `AppHandle::restart` does the same cleanup first.
+/// The restart exits without `RunEvent::Exit`, so the assistant cleanup (US-101-AC6: connections closed,
+/// socket file and token removed) runs here first, in the order `mcpbridge::stop_before_restart` fixes:
+/// argument check, then stop listening, then restart. A refused relaunch leaves listening as it was.
 #[tauri::command]
 pub fn app_relaunch(app: AppHandle, args: Vec<String>) -> CmdResult<()> {
     use tauri::Manager;
-    let args = fileio::relaunch_args(&args)?;
-    let mut env = app.env();
-    let program = env.args_os.first().cloned().unwrap_or_default();
-    env.args_os = std::iter::once(program).chain(args.into_iter().map(Into::into)).collect();
-    app.cleanup_before_exit();
-    tauri::process::restart(&env)
+    let assistant = app.state::<crate::assistant::Assistant>();
+    mcpbridge::stop_before_restart(fileio::relaunch_args(&args), || assistant.take_listener(), |args| {
+        let mut env = app.env();
+        let program = env.args_os.first().cloned().unwrap_or_default();
+        env.args_os = std::iter::once(program).chain(args.into_iter().map(Into::into)).collect();
+        app.cleanup_before_exit();
+        tauri::process::restart(&env)
+    })
 }
 
 #[tauri::command]

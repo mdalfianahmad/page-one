@@ -10,6 +10,7 @@ import { sha256Hex } from '../../core/sync';
 import type { AssistantErrorCode, AssistantOutcome, AssistantRequest } from '../../platform/types';
 import { beatText, fragment, NO_LAYOUT, sceneText } from './anchors';
 import { openScript, paperOf, type OpenScript } from './document';
+import { ASSISTANT_ENABLED_SETTING } from './setting';
 import {
   MAX_BEAT_DESCRIPTION_CHARS,
   MAX_BEAT_TITLE_CHARS,
@@ -364,12 +365,18 @@ const TOOLS: ReadonlySet<string> = new Set<AssistantRequest['tool']>([
 
 const queues = new WeakMap<AppContext, Promise<unknown>>();
 
-/** Answers one request. Requests are handled one at a time, in arrival order. */
+/** Defence in depth: the native side does not listen while the setting is off, but a request that reaches
+ * the webview anyway (one in flight when it was turned off, or a stop that failed) is refused. */
+const DISABLED_MESSAGE = '"Allow AI assistants" is off in Page One.';
+
+/** Answers one request. Requests are handled one at a time, in arrival order. While "Allow AI assistants"
+ * is off, checked when the request's turn comes, every request is refused with `disabled`. */
 export function handleAssistantRequest(ctx: AppContext, r: AssistantRequest): Promise<AssistantOutcome> {
   const prev = queues.get(ctx) ?? Promise.resolve();
   const next = prev.then(async (): Promise<AssistantOutcome> => {
     let outcome: AssistantOutcome;
     try {
+      if (ctx.settings.get(ASSISTANT_ENABLED_SETTING) !== true) fail('disabled', DISABLED_MESSAGE);
       outcome = { ok: await run(ctx, r) };
     } catch (e) {
       outcome =
