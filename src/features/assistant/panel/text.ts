@@ -4,6 +4,9 @@ import type { AssistantStatus } from '../../../platform/types';
 export const PANEL_TEXT = {
   title: 'AI assistant',
   connection: 'Connection',
+  copy: 'Copy',
+  copied: 'Copied',
+  copyFailed: 'Copy did not work. Select the text and copy it by hand.',
   close: 'Close',
   source: 'AI assistant',
   staleChip: 'Stale',

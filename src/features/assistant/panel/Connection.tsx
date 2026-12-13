@@ -4,6 +4,7 @@ import type { AppContext } from '../../../app/types';
 import type { AssistantStatus } from '../../../platform/types';
 import { ASSISTANT_ENABLED_SETTING, ASSISTANT_SETTING_LABEL } from '../setting';
 import { ASSISTANT_SETTING_DESCRIPTION } from '../text';
+import { Snippets } from './Snippets';
 import { connectionState, PANEL_TEXT } from './text';
 
 export function Connection({ ctx }: { ctx: AppContext }) {
@@ -47,6 +48,7 @@ export function Connection({ ctx }: { ctx: AppContext }) {
       <p className="assistant-state" data-testid="assistant-state">
         {connectionState(on, status)}
       </p>
+      {on && <Snippets ctx={ctx} />}
     </section>
   );
 }
