@@ -25,7 +25,7 @@ import { MESSAGES, notFound } from './text';
 import type { Anchor, ScriptSummary, SuggestionInfo, SuggestResult } from './types';
 
 type Args = AssistantRequest['args'];
-type Json = AssistantOutcome extends { ok: infer J } ? J : never;
+type Json = Extract<AssistantOutcome, { ok: unknown }>['ok'];
 
 class ToolFailure extends Error {
   constructor(

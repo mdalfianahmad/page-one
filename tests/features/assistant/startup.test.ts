@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { boot } from '../../../src/app/boot';
 import { createFakePlatform } from '../../../src/platform/fake';
 
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise((r) => setImmediate(r));
 
 test('US-100-AC2: a launch with the setting off makes no setEnabled(true); turning it on calls it once, off calls setEnabled(false)', async () => {
   const platform = createFakePlatform();
