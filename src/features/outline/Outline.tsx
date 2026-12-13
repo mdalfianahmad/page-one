@@ -96,7 +96,7 @@ function BeatRow(props: { row: OutlineRow; actions: OutlineActions; extras: Card
   const b = row.beat;
   const label = b ? `Beat ${b.number}` : 'Unassigned';
   return (
-    <section className="outline-row" aria-label={label} data-beat={b?.id ?? ''}>
+    <section className="outline-row" aria-label={label} data-beat={b?.id ?? ''} {...rowDrop(b?.id ?? null)}>
       <div className="beat-column">
         {b ? (
           <>
@@ -145,7 +145,7 @@ function BeatRow(props: { row: OutlineRow; actions: OutlineActions; extras: Card
           <div className="beat-label section-label">Unassigned</div>
         )}
       </div>
-      <div className="card-grid" {...rowDrop(b?.id ?? null, extras.moves.moveScene)}>
+      <div className="card-grid">
         {row.scenes.map((s) => (
           <SceneCard key={s.id} scene={s} actions={actions} extras={extras} />
         ))}

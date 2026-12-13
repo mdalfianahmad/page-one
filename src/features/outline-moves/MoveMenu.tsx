@@ -1,6 +1,6 @@
 // The card's Move menu: the keyboard way to do everything a drag does (US-055-AC3).
 // Move up, Move down, and Move to beat (the end of that beat's scenes, as a drop on its row).
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import type { BlockId } from '../../core/model';
 import type { OutlineRow } from '../outline/store';
 import type { MoveActions } from './actions';
@@ -35,6 +35,10 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
     close(false);
     f();
   };
+  // A press in the menu, or on its button, leaves focus where it is. macOS WebKit never focuses a
+  // button on a mouse press: it takes focus off the menu item instead, and the menu, closing on that
+  // blur, was gone before the click could reach the item.
+  const keepFocus = (e: MouseEvent) => e.preventDefault();
   const onKey = (e: KeyboardEvent) => {
     const items = [...(menu.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ?? [])];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -57,6 +61,7 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        onMouseDown={keepFocus}
         onClick={() => setOpen((o) => !o)}
       >
         Move
@@ -68,6 +73,7 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
           role="menu"
           aria-label={label}
           onKeyDown={onKey}
+          onMouseDown={keepFocus}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null) && e.relatedTarget !== button.current) setOpen(false);
           }}

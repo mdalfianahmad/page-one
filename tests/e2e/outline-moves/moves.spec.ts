@@ -20,7 +20,7 @@ const headings = (page: Page) => page.locator('.scene-card .card-heading').allTe
 test('US-055-AC1: a real drag of scene 4 onto scene 2 moves it there and renumbers the cards', async ({ page }) => {
   await openLateOutline(page);
   const before = await headings(page);
-  await page.getByRole('article', { name: 'Scene 4' }).dragTo(page.getByRole('article', { name: 'Scene 2' }));
+  await page.getByRole('article', { name: 'Scene 4' }).locator('.card-heading').dragTo(page.getByRole('article', { name: 'Scene 2' }));
   await expect.poll(() => headings(page)).toEqual([before[0], before[3], before[1], before[2], before[4], before[5]]);
   await expect(page.locator('.scene-card .card-number')).toHaveText(['1', '2', '3', '4', '5', '6']);
 });

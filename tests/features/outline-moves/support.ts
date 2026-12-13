@@ -6,37 +6,23 @@ import { openOutline, outline, PATH, settle } from '../outline/support';
 
 type App = Awaited<ReturnType<typeof openOutline>>;
 
-/** A stand-in for the browser's DataTransfer (jsdom has none). */
-export function dataTransfer() {
-  const data = new Map<string, string>();
-  return {
-    dropEffect: 'none',
-    effectAllowed: 'all',
-    get types() {
-      return [...data.keys()];
-    },
-    setData: (k: string, v: string) => void data.set(k, v),
-    getData: (k: string) => data.get(k) ?? '',
-    clearData: () => data.clear(),
-    setDragImage: () => {},
-  };
-}
-
 /** The card of scene `n` as numbered on screen. */
 export const card = (n: number) => within(outline()).getByRole('article', { name: `Scene ${n}` });
 export const cards = () => [...outline().querySelectorAll<HTMLElement>('.scene-card')];
 export const cardNumbers = () => cards().map((c) => c.querySelector('.card-number')?.textContent ?? '');
 export const allHeadings = () => cards().map((c) => c.querySelector('.card-heading')?.textContent ?? '');
 
-/** Drags `from` and drops it on `to` (a card, or a row's card area), as the browser fires the events. */
+/**
+ * Drags `from` by its heading and drops it on `to` (a card, or a row's card area) with pointer events,
+ * as the browser fires them for a mouse: the press, a move past the drag distance, the release.
+ */
 export async function drag(from: HTMLElement, to: HTMLElement) {
-  const dt = dataTransfer();
+  const grip = from.querySelector<HTMLElement>('.card-heading') ?? from;
+  const p = { pointerId: 1, isPrimary: true, button: 0 };
   await act(async () => {
-    fireEvent.dragStart(from, { dataTransfer: dt });
-    fireEvent.dragEnter(to, { dataTransfer: dt });
-    fireEvent.dragOver(to, { dataTransfer: dt });
-    fireEvent.drop(to, { dataTransfer: dt });
-    fireEvent.dragEnd(from, { dataTransfer: dt });
+    fireEvent.pointerDown(grip, { ...p, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(to, { ...p, clientX: 10, clientY: 60 });
+    fireEvent.pointerUp(to, { ...p, clientX: 10, clientY: 60 });
   });
   await settle();
 }
