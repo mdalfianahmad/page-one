@@ -1,6 +1,6 @@
 // The Outline view's content: the empty-beat count, one row per beat with its status, and the beat's
 // scenes as cards. It renders the store's snapshot; every edit goes to the script's editor.
-import { Fragment, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type FocusEvent, type KeyboardEvent } from 'react';
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
 import { ActInsert, ActRow, ActToggle, type ActActions, type ActInfo, type ActsStore } from '../acts';
@@ -9,6 +9,7 @@ import { NO_STORYLINE_ACTIONS, StorylineLabel, storylineNames, Storylines, type 
 import { StoryShape } from '../storyshape';
 import { TEMPLATES } from '../templates';
 import { outlineActions, type OutlineActions } from './actions';
+import { fitHeight, scheduleFit, watchWidth } from './grow';
 import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
@@ -69,6 +70,7 @@ function Field(props: { className: string; label: string; value: string; placeho
     const value = el.value;
     // A change remounts the field with the script's new value; a refused or empty-handed one shows the old value again.
     el.value = props.value;
+    if (el instanceof HTMLTextAreaElement) fitHeight(el);
     if (value !== props.value) props.onCommit(value);
   };
   const common = {
@@ -83,12 +85,30 @@ function Field(props: { className: string; label: string; value: string; placeho
         e.currentTarget.blur();
       } else if (e.key === 'Escape') {
         e.currentTarget.value = props.value;
+        if (e.currentTarget instanceof HTMLTextAreaElement) fitHeight(e.currentTarget);
         e.currentTarget.blur();
       }
     },
   };
   // Keyed by the value, so the field shows the script again after an undo or an outside change.
-  return props.multiline ? <textarea key={props.value} rows={2} {...common} /> : <input key={props.value} type="text" {...common} />;
+  return props.multiline ? (
+    <GrowingText key={props.value} {...common} />
+  ) : (
+    <input key={props.value} type="text" {...common} />
+  );
+}
+
+/** US-050-AC6: a text area as tall as its text, at any length and width, so nothing is clipped. */
+function GrowingText(props: Omit<ComponentProps<'textarea'>, 'ref' | 'rows'>) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Every field mounted in one render is measured together, before paint (one layout, not one per field).
+    scheduleFit(el);
+    return watchWidth(el);
+  }, []);
+  return <textarea ref={ref} rows={1} {...props} onInput={(e) => fitHeight(e.currentTarget)} />;
 }
 
 function BeatRow(props: { row: OutlineRow; actions: OutlineActions; extras: CardExtras; first: boolean; last: boolean }) {
@@ -197,8 +217,15 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
           <div>
             <h1 className="view-title">Outline</h1>
             <p className="outline-intro">
-              Beats are the plan. Scenes are what's written.{' '}
-              <span className="outline-count" data-testid="empty-beat-count">{snap.emptyLabel}</span>
+              Beats are the plan. Scenes are what's written.
+              {snap.emptyLabel && (
+                <>
+                  {' '}
+                  <span className="outline-count" data-testid="empty-beat-count">
+                    {snap.emptyLabel}
+                  </span>
+                </>
+              )}
             </p>
           </div>
           {store && (
@@ -220,8 +247,14 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
             </fieldset>
           )}
         </div>
-        {store && <StoryShape rows={snap.rows} names={extras.names} />}
+        {store && <StoryShape rows={snap.rows} names={extras.names} lastNumber={snap.lastSceneNumber} />}
         {store && <Storylines names={extras.names} storylines={extras.storylines} />}
+        {snap.rows.length > 0 && (
+          <div className="outline-columns" role="group" aria-label="Columns">
+            <span className="section-label beat-column">Beats</span>
+            <span className="section-label card-grid-head">Scenes</span>
+          </div>
+        )}
         <div className="outline-rows">
           {snap.rows.map((r) => (
             <Fragment key={r.beat?.id ?? 'unassigned'}>

@@ -5,23 +5,29 @@ import { formatEighths } from '../../../src/core/derive';
 import { afterEach, expect, test, vi } from 'vitest';
 import { derived, late, openOutline } from '../outline/support';
 import { card } from '../outline-moves/support';
+import { minBlockWidth, PX_PER_EIGHTH } from '../../../src/features/storyshape/scale';
 import { blocks, groups, strip } from './support';
 
 afterEach(cleanup);
 
 const S = derived(late).scenes;
 
-test('US-057-AC1: each scene is one block whose width is proportional to its length in eighths of a page', async () => {
+test('US-057-AC1: each scene is one block whose width is proportional to its length in eighths of a page, never narrower than its number needs', async () => {
   await openOutline();
   const b = blocks();
   expect(b).toHaveLength(S.length);
-  // Flex grow is the scene's eighths with a zero basis, so the widths share the row in proportion
-  // (real widths are measured in the browser test).
+  // One scale for the whole strip: a fixed width per eighth, with a floor that fits the longest scene
+  // number (real widths are measured in the browser test).
+  const floor = minBlockWidth(S.length);
+  expect(floor).toBeGreaterThan(0);
   b.forEach((el, i) => {
-    expect(el.style.flexGrow).toBe(String(S[i]!.eighths));
-    expect(el.style.flexBasis).toBe('0px');
+    expect(el.style.width).toBe(`${Math.max(floor, S[i]!.eighths * PX_PER_EIGHTH)}px`);
+    expect(el.style.flex).toBe('0 0 auto');
   });
   expect(new Set(S.map((s) => s.eighths)).size).toBeGreaterThan(1);
+  // The floor grows with the number of digits in the last scene number.
+  expect(minBlockWidth(237)).toBeGreaterThan(minBlockWidth(53));
+  expect(minBlockWidth(53)).toBeGreaterThan(minBlockWidth(9));
 });
 
 test('US-057-AC2: blocks are grouped by beat; beats with no scenes show a fixed-width dashed gap', async () => {
@@ -41,7 +47,6 @@ test('US-057-AC2: blocks are grouped by beat; beats with no scenes show a fixed-
       expect(gap!.style.borderStyle).toBe('dashed');
     } else {
       expect(gap).toBeNull();
-      expect(group.style.flexGrow).toBe(String(b.eighths));
     }
   });
   // Two beats in late-shift have no scenes: both gaps are the same fixed width.
