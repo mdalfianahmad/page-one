@@ -95,6 +95,21 @@ describe('panel: suggestion list', () => {
   });
 });
 
+test('US-105-AC9: directly under the SUGGESTIONS label the panel always shows the memory sentence, with or without suggestions', async () => {
+  const app = await openLate();
+  await showPanel();
+  const label = () => within(panel()).getByRole('heading', { name: /^Suggestions \(\d+\)$/ });
+  const sentence = () => label().closest('.section-head')!.nextElementSibling!;
+  expect(label().textContent).toBe('Suggestions (0)');
+  expect(sentence().textContent).toBe('Suggestions are kept until you quit or open another script.');
+  expect(within(panel()).getByText('No suggestions. Ask your assistant to suggest an edit.')).toBeTruthy();
+  await suggest(app, 'suggest_beat', { title: 'Because of that' });
+  await settle();
+  expect(label().textContent).toBe('Suggestions (1)');
+  expect(sentence().textContent).toBe('Suggestions are kept until you quit or open another script.');
+  expect(cards()).toHaveLength(1);
+});
+
 describe('panel: connection', () => {
   const sw = () => within(panel()).getByRole('switch', { name: 'Allow AI assistants' });
   const stateText = () => panel().querySelector('[data-testid="assistant-state"]')?.textContent;

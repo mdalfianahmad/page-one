@@ -89,6 +89,7 @@ export function Suggestions({ store, headingRef }: { store: SuggestionsStore; he
           {PANEL_TEXT.acceptAll}
         </button>
       </div>
+      <p className="assistant-hint">{PANEL_TEXT.memory}</p>
       {items.length === 0 ? (
         <p className="assistant-empty">{PANEL_TEXT.empty}</p>
       ) : (

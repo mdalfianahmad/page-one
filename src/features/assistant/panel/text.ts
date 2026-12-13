@@ -18,6 +18,8 @@ export const PANEL_TEXT = {
   reject: 'Reject',
   acceptAll: 'Accept all',
   suggestions: (n: number) => `Suggestions (${n})`,
+  /** US-105-AC9 (owner): suggestions live in memory only. */
+  memory: 'Suggestions are kept until you quit or open another script.',
   empty: 'No suggestions. Ask your assistant to suggest an edit.',
 } as const;
 
