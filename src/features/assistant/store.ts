@@ -5,9 +5,11 @@ import type { AppContext } from '../../app/types';
 import { beats, scenes } from '../../core/derive';
 import type { Doc } from '../../core/model';
 import type { ScriptEditor } from '../editor';
-import { isStale, NO_LAYOUT } from './anchors';
+import { filesFor } from '../files/controller';
+import { applyOutside } from '../outside/apply';
+import { applySuggestion, isStale, NO_LAYOUT } from './anchors';
 import { openEditor } from './document';
-import { LABELS } from './text';
+import { acceptAllText, LABELS } from './text';
 import type { Suggestion, SuggestionItem, SuggestionsStore } from './types';
 
 /** Suggestion fields given at creation; the store adds the id and sequence number. */
@@ -122,6 +124,15 @@ function createStore(ctx: AppContext): Internal {
     return list;
   }
 
+  // Suggestions belong to one open script: opening or creating another, or the start screen, discards them.
+  let path = filesFor(ctx).state().path;
+  filesFor(ctx).subscribe(() => {
+    const now = filesFor(ctx).state().path;
+    if (now === path) return;
+    path = now;
+    store.clear();
+  });
+
   const store: Internal = {
     items,
     subscribe(listener) {
@@ -129,14 +140,34 @@ function createStore(ctx: AppContext): Internal {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    accept() {
-      throw new Error('not implemented');
+    accept(id) {
+      const i = entries.findIndex((e) => e.suggestion.id === id);
+      if (i < 0) return 'missing';
+      const ed = openEditor(ctx);
+      if (!ed || filesFor(ctx).state().readOnly) return 'stale';
+      // Checked against the document now, whatever a panel last showed (US-106-AC3).
+      const next = applySuggestion(ed.model(), entries[i]!.suggestion);
+      if (!next) return 'stale';
+      entries.splice(i, 1);
+      applyOutside(ed.view, next); // paragraph-level edits, one transaction, one undo step
+      changed();
+      return 'accepted';
     },
-    reject() {
-      throw new Error('not implemented');
+    reject(id) {
+      const i = entries.findIndex((e) => e.suggestion.id === id);
+      if (i < 0) return;
+      entries.splice(i, 1);
+      changed();
     },
     acceptAll() {
-      throw new Error('not implemented');
+      let accepted = 0;
+      let stale = 0;
+      for (const id of entries.map((e) => e.suggestion.id)) {
+        if (store.accept(id) === 'accepted') accepted++;
+        else stale++;
+      }
+      ctx.notices.show({ key: 'assistant-accept-all', text: acceptAllText(accepted, stale) });
+      return { accepted, stale };
     },
     clear() {
       if (!entries.length) return;
