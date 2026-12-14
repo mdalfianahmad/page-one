@@ -334,3 +334,10 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - Known gap: if the menu cannot be set, Tauri's default macOS menu stays, and its Quit skips the save (as before this change).
 - Red first: native-menu 6 tests (missing module), Tauri driver 2 failed. Review fixes: emphasis in fields, text-type inputs only, Close Window and Full Screen, quit errors logged, test cleanup.
 - Not verified: anything on a real Mac (menu shown, each ⌘ key runs once, Undo in Outline fields, Quit saves). Needs the owner's check on the built app.
+
+## Fix · Mac top bar (US-091-AC6, US-099-AC6)
+- Owner report (2026-12-14, screenshot of 0.0.8): "Page One" twice (system title strip, then the app's top bar); the switcher was off centre once the in-window menu left on macOS.
+- Switcher: `.topbar` is a 3-column grid (`1fr auto 1fr`), so it is centred with or without menus. Browser test `tests/e2e/ui/topbar.spec.ts`, red first (380px off).
+- One bar on macOS (recommended option, put to the owner as a decision; built while waiting): `tauri.conf.json` `titleBarStyle: Overlay`, `hiddenTitle`, `trafficLightPosition {x:18, y:38}` (macOS only; y = 52 − 14 on the reading that the buttons centre in a strip 14 + y tall, unverified); capability `core:window:allow-start-dragging`; `data-tauri-drag-region` on the bar, brand, mark, and name (Tauri drags only from the element itself). Startup `src/startup/os.ts` sets `data-os` on the root; on macOS the bar has 88px padding both sides. The brand shows the open script's name (`scriptTitle`), "Page One" with none.
+- Red first: config test and two jsdom tests, 3 failed.
+- Not verified: anything on a real Mac (button position, dragging, full screen).
