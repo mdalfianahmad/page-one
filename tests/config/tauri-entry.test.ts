@@ -63,3 +63,13 @@ test('US-091-AC5: a multi-line import in main.tsx stops the desktop build instea
   expect(multi).not.toBe(main);
   expect(() => transformMain(multi)).toThrow(/one line/);
 });
+
+test('US-099-AC6: on macOS the window has no separate title strip; its buttons sit in the app top bar, which can drag the window', () => {
+  const win = tauriConf.app.windows[0];
+  expect(win.titleBarStyle).toBe('Overlay');
+  expect(win.hiddenTitle).toBe(true);
+  expect(win.trafficLightPosition).toEqual({ x: 18, y: 26 }); // tao grows the button strip to 14 + y and keeps the buttons 7px off its bottom: centre at y, the 52px bar's middle;
+  expect(win.decorations ?? true).toBe(true); // Windows keeps its normal frame
+  const caps = JSON.parse(readFileSync(resolve(root, 'src-tauri/capabilities/default.json'), 'utf8'));
+  expect(caps.permissions).toContain('core:window:allow-start-dragging');
+});

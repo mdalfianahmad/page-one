@@ -56,6 +56,14 @@
 :root[data-focus='on'] .app {
   grid-template-rows: minmax(0, 1fr);
 }
+/* macOS: the window buttons float over the window's top-left (US-099-AC6). Focus mode keeps a 28px strip
+   for them (`.window-strip`, which also drags the window) in case the window is not full screen. */
+:root[data-os='macos'][data-focus='on'] .app {
+  grid-template-rows: 28px minmax(0, 1fr);
+}
+:root[data-os='macos'][data-focus='on'] .window-strip {
+  display: block;
+}
 /* Notices stay bottom-right but above the bar (20px from the bottom, about 46px high). */
 :root[data-focus='on'] .app .notice-region {
   bottom: 80px;
