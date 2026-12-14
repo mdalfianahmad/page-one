@@ -932,6 +932,7 @@ As a writer, I want every action reachable by keyboard, so that I can work witho
 - [ ] `US-092-AC1` — Every button and menu item can be reached and activated with the keyboard.
 - [ ] `US-092-AC2` — Focus is always visible.
 - [ ] `US-092-AC3` — A shortcut list is available from the Help menu and matches the actual shortcuts on each platform.
+- [ ] `US-092-AC4` — An open in-window menu (File, Edit, View, Help) closes when the writer clicks anywhere outside it, moves keyboard focus out of it, or presses Escape; Escape puts focus back on its menu button. Clicking outside does nothing else: it still reaches what was clicked (owner report, 2026-12-14).
 
 ## AI assistants (MCP)
 
