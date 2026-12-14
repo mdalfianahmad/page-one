@@ -121,6 +121,7 @@ fn set(list: &[&str]) -> BTreeSet<String> {
 
 // @covers US-102-AC3
 // @covers US-112-AC1
+// @covers US-113-AC6
 #[test]
 fn us_102_ac3_tools_list_returns_exactly_the_contract_tools_with_schemas_and_needs_no_app() {
     let mut conn = FakeConnector::ok(json!({}));
@@ -182,7 +183,9 @@ fn us_102_ac3_tools_list_returns_exactly_the_contract_tools_with_schemas_and_nee
         }
     }
     let summary = &tools[0]["outputSchema"]["properties"];
-    assert_eq!(keys(&summary["scenes"]["items"]["properties"]), set(&["id", "number", "heading", "summary", "storyline", "beatId", "page", "length", "hash"]));
+    assert_eq!(keys(&summary["scenes"]["items"]["properties"]), set(&["id", "number", "heading", "summary", "storyline", "fixed", "beatId", "page", "length", "hash"]));
+    // US-113-AC6: each scene says whether it is fixed in place.
+    assert_eq!(summary["scenes"]["items"]["properties"]["fixed"]["type"], "boolean");
     assert_eq!(keys(&summary["beats"]["items"]["properties"]), set(&["id", "number", "title", "description", "status", "length", "sceneIds"]));
     let info = &tools[3]["outputSchema"]["properties"]["suggestions"]["items"]["properties"];
     assert_eq!(keys(info), set(&["id", "kind", "status", "label", "sceneId", "beatId", "note"]));

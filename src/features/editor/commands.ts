@@ -64,7 +64,7 @@ export const tab = convertLine('tab');
 export const shiftTab = convertLine('shiftTab');
 
 function newLineAttrs(type: ElementType): ElementAttrs {
-  return { type, id: null, block: null, summary: null, storyline: null };
+  return { type, id: null, block: null, summary: null, storyline: null, fixed: false };
 }
 
 /** Enter: a new line of the table's target; on an empty line, converts that line. */

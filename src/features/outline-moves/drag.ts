@@ -138,8 +138,12 @@ function end() {
   }
 }
 
-/** Props for a scene card: pressing on it (not on one of its controls) and moving drags it. */
-export function cardDrag(sceneId: BlockId, move: Move) {
+/**
+ * Props for a scene card: pressing on it (not on one of its controls) and moving drags it. A fixed
+ * scene (US-113-AC2) is still a place to drop another card, but pressing on it starts no drag.
+ */
+export function cardDrag(sceneId: BlockId, move: Move, fixed = false) {
+  if (fixed) return { 'data-drag-scene': sceneId, 'data-fixed': '' };
   return {
     'data-drag-scene': sceneId,
     onPointerDown(e: ReactPointerEvent<HTMLElement>) {

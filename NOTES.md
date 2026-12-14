@@ -342,3 +342,11 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - Red first: config test and two jsdom tests, 3 failed.
 - Review fixes: drag attributes only on macOS (Windows keeps its system title bar); in focus mode on macOS a 28px `.window-strip` keeps room for the window buttons and drags the window; the browser test checks centring with Windows and macOS padding. Known gap: in macOS full screen (outside focus mode) the bar keeps its 88px side padding.
 - Not verified: anything on a real Mac (button position, dragging, full screen).
+
+## Feature · Beat bands in the story shape, fixed scenes (branch `claude/project-thread-6y87qq`, US-057-AC6, US-113)
+- Owner request (2026-12-14): alternate beat colours in the strip; mark a scene as fixed so it is not moved; asked whether act breaks show in the strip (they do not today; decision card sent).
+- Beat colours (US-057-AC6, decided in session): scene blocks already mean storyline, so every second beat gets a rounded band in `--bg` instead. `--bg` is the only token that keeps every storyline colour at 3:1 and `--muted` at 4.5:1 in both themes; the test checks it from DESIGN.md. The inset edge between blocks takes the band colour (`--shape-surface`).
+- Fixed scenes (US-113): `[[fixed]]` paragraph after the storyline marker; `ElementBlock.fixed`, `SceneInfo.fixed`, editor attr `fixed`. `moveScene` refuses a fixed scene, so drag, Move menu and any later control all obey. Other scenes may move past it (owner decision, decision card 2026-12-14: only the fixed scene is locked). `get_script_summary` adds `fixed`; the format guide explains it. The assistant has no move tool; its text suggestions keep the mark.
+- Decided in session, told to the owner: saved in the file (for collaboration); assistant may still suggest text changes in a fixed scene; cut and paste in the Script view is not blocked.
+- Act breaks in the strip (US-059-AC6): owner chose the thin divider (decision card). `.shape-act` before the act's first beat, wrapped with that beat in `.shape-act-start` so a divider never ends a line alone; an act after the last beat sits at the end.
+- Red first: US-059-AC6 (no divider), US-057-AC6 (no band class), US-113 AC1..AC6 (no Fix button, `fixed` undefined), Rust stdio US-113-AC6.

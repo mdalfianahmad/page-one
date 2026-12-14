@@ -1,12 +1,14 @@
 // What the Move controls do, bound to the editor of the open script.
 import type { EditorView } from 'prosemirror-view';
 import type { BlockId } from '../../core/model';
-import { moveScene, rowsOf, stepTarget, type MoveTarget } from './ops';
+import { moveScene, rowsOf, setFixed, stepTarget, type MoveTarget } from './ops';
 
 export interface MoveActions {
   moveScene(sceneId: BlockId, target: MoveTarget): void;
   /** Move up (-1) or Move down (+1). */
   step(sceneId: BlockId, direction: -1 | 1): void;
+  /** US-113: fix the scene in place, or free it. */
+  fix(sceneId: BlockId, fixed: boolean): void;
 }
 
 export function moveActions(view: () => EditorView | null): MoveActions {
@@ -21,5 +23,6 @@ export function moveActions(view: () => EditorView | null): MoveActions {
         const target = stepTarget(rowsOf(v), id, direction);
         if (target) moveScene(v, id, target);
       }),
+    fix: (id, fixed) => run((v) => setFixed(v, id, fixed)),
   };
 }

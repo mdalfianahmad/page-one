@@ -60,6 +60,8 @@ export interface ElementBlock {
   summary?: string;
   /** Only when type is 'scene_heading'. */
   storyline?: string;
+  /** Only when type is 'scene_heading': the scene is fixed in place (US-113). True or absent. */
+  fixed?: boolean;
   src?: Source;
 }
 

@@ -2,7 +2,7 @@
 // the head (title page), one block's `src`, or the closing page-one comment block.
 import { newId } from '../model';
 import type { Block, Diagnostic, Doc, ElementBlock, ElementType, Eol, Paper, TitleField } from '../model';
-import { BEAT_DONE, REASON, STORYLINE, classify, isBlank, isParenthetical, isSynopsis, synopsisText } from './classify';
+import { BEAT_DONE, FIXED, REASON, STORYLINE, classify, isBlank, isParenthetical, isSynopsis, synopsisText } from './classify';
 import type { Shape } from './classify';
 import { parseLine, parseLines } from './emphasis';
 import { rememberDoc, rememberNext } from './meta';
@@ -196,6 +196,14 @@ export function parse(text: string): Doc {
           n++;
           last = at(paras, n);
         }
+        // US-113-AC4: a scene's last optional paragraph marks it fixed.
+        let fixed = false;
+        const pin = shape.kind === 'beat' ? null : single(at(paras, n + 1));
+        if (pin !== null && FIXED.test(pin)) {
+          fixed = true;
+          n++;
+          last = at(paras, n);
+        }
         const src = { text: join(lines, p.start, last.blankEnd) };
         if (shape.kind === 'beat') {
           blocks.push({ kind: 'beat', id: newId(), title: shape.title, description: description ?? '', done: marker !== null, src });
@@ -203,6 +211,7 @@ export function parse(text: string): Doc {
           const h = element('scene_heading', shape.text, src.text);
           if (description !== undefined) h.summary = description;
           if (marker !== null) h.storyline = (STORYLINE.exec(marker)?.[1] ?? '').trim();
+          if (fixed) h.fixed = true;
           blocks.push(h);
         }
         break;

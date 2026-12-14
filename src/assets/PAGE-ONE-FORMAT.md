@@ -37,6 +37,7 @@ Unknown keys are kept as they are.
 - A scene heading starts with `INT.`, `EXT.`, `EST.`, `INT./EXT.`, `INT/EXT` or `I/E`, in capitals, with a blank line before and after it.
 - The next paragraph may be the scene's summary, a line starting `= `.
 - The paragraph after that may be `[[storyline: Name]]`, which puts the scene in a storyline.
+- The paragraph after that may be `[[fixed]]`, which means the writer has fixed the scene in place: it must not be moved to another position or beat. Its text may still be changed.
 - The description, summary, and marker paragraphs are optional, and always in that order.
 
 ## Elements
@@ -105,6 +106,8 @@ INT. LAUNDROMAT - NIGHT
 = Maya waits; Dev turns up late with a bag that clinks.
 
 [[storyline: The bag]]
+
+[[fixed]]
 
 Rows of machines hum. One dryer thumps, **off balance**.
 

@@ -156,6 +156,7 @@ async function summary(ctx: AppContext): Promise<ScriptSummary> {
         heading: s.heading,
         summary: s.summary,
         storyline: s.storyline,
+        fixed: s.fixed,
         beatId: s.beatId,
         page: s.page,
         length: formatEighths(s.eighths),

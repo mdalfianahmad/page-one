@@ -42,7 +42,7 @@ describe('US-103 reading', () => {
     expect(out.pendingSuggestions).toBe(0);
     const expectedScenes = await Promise.all(
       d.scenes.map(async (s) => ({
-        id: s.id, number: s.number, heading: s.heading, summary: s.summary, storyline: s.storyline,
+        id: s.id, number: s.number, heading: s.heading, summary: s.summary, storyline: s.storyline, fixed: s.fixed,
         beatId: s.beatId, page: s.page, length: formatEighths(s.eighths), hash: await sha256Hex(expectedSceneText(model, s.blockIds)),
       })),
     );

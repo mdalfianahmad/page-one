@@ -85,6 +85,8 @@ export interface SceneInfo {
   page: number;
   summary: string;
   storyline: string | null;
+  /** US-113: the scene is fixed in place. */
+  fixed: boolean;
 }
 
 export interface BeatInfo {

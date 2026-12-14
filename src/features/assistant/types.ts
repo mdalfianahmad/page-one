@@ -74,6 +74,8 @@ export interface ScriptSummary {
     heading: string;
     summary: string;
     storyline: string | null;
+    /** US-113-AC6: the writer fixed this scene in place; do not move it. */
+    fixed: boolean;
     beatId: string | null;
     page: number;
     /** formatEighths */

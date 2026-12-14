@@ -82,7 +82,8 @@ export function moveScene(view: EditorView, sceneId: BlockId, target: MoveTarget
   const doc = view.state.doc;
   const rows = rowsOf(view);
   const scene = rows.flatMap((r) => r.scenes).find((s) => s.id === sceneId);
-  if (!scene) return false;
+  // US-113-AC2: a fixed scene stays where it is, whichever control asks.
+  if (!scene || scene.fixed) return false;
   const list = tops(doc);
   const first = list.findIndex((t) => t.id === scene.blockIds[0]);
   const last = list.findIndex((t) => t.id === scene.blockIds[scene.blockIds.length - 1]);
@@ -94,6 +95,17 @@ export function moveScene(view: EditorView, sceneId: BlockId, target: MoveTarget
   const content = doc.slice(a, b).content;
   dispatchReorder(view, (tr) => (at < a ? tr.delete(a, b).insert(at, content) : tr.insert(at, content).delete(a, b)));
   return true;
+}
+
+/** US-113-AC1: fixes scene `sceneId` in place, or frees it. One undo step. */
+export function setFixed(view: EditorView, sceneId: BlockId, fixed: boolean): void {
+  let at = -1;
+  view.state.doc.forEach((node, pos) => {
+    if (node.type === schema.nodes.element && node.attrs.type === 'scene_heading' && node.attrs.id === sceneId) at = pos;
+  });
+  const node = at < 0 ? null : view.state.doc.nodeAt(at);
+  if (!node || node.attrs.fixed === fixed) return;
+  applyAsOneStep(view, (tr) => tr.setNodeMarkup(at, null, { ...node.attrs, fixed, block: null }));
 }
 
 /**

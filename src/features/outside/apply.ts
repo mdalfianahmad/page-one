@@ -26,7 +26,7 @@ function spanKey(spans: Span[]): [string, boolean, boolean, boolean][] {
 export function blockKey(b: Block): string {
   switch (b.kind) {
     case 'element':
-      return JSON.stringify(['e', b.type, spanKey(b.spans), b.summary ?? null, b.storyline ?? null]);
+      return JSON.stringify(['e', b.type, spanKey(b.spans), b.summary ?? null, b.storyline ?? null, b.fixed === true]);
     case 'act':
       return JSON.stringify(['a', b.title]);
     case 'beat':
@@ -40,7 +40,7 @@ function nodeKey(node: PMNode): string | null {
   if (node.type !== schema.nodes.element) return blockKey(node.attrs.block as Block);
   if (node.content.size === 0) return null; // an empty line is never in the file: it stays where it is
   const a = node.attrs;
-  return JSON.stringify(['e', a.type, spanKey(spansOf(node)), a.summary ?? null, a.storyline ?? null]);
+  return JSON.stringify(['e', a.type, spanKey(spansOf(node)), a.summary ?? null, a.storyline ?? null, a.fixed === true]);
 }
 
 const toNode = (b: Block): PMNode => (b.kind === 'element' ? elementNode(b) : schema.nodes.opaque.create({ block: b }));

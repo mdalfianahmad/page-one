@@ -46,6 +46,7 @@ function element(b: ElementBlock, next: Block | undefined, atStart: boolean): st
       const out = [s.kind === 'heading' && s.text === text.trim() ? text : `.${text}`];
       if (b.summary) out.push('', `= ${b.summary}`);
       if (b.storyline) out.push('', `[[storyline: ${b.storyline}]]`);
+      if (b.fixed) out.push('', '[[fixed]]');
       return out;
     }
     case 'action':

@@ -14,6 +14,8 @@ export interface ElementAttrs {
   block: ElementBlock | null;
   summary: string | null;
   storyline: string | null;
+  /** US-113: only on a Scene Heading. */
+  fixed: boolean;
 }
 
 export const schema = new Schema({
@@ -30,6 +32,7 @@ export const schema = new Schema({
         block: { default: null },
         summary: { default: null },
         storyline: { default: null },
+        fixed: { default: false },
       },
       parseDOM: [
         { tag: 'p[data-element]', getAttrs: (dom) => {

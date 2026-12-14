@@ -81,3 +81,28 @@ test('US-057-AC4: clicking a block scrolls to that scene\'s card', async () => {
     HTMLElement.prototype.scrollIntoView = original;
   }
 });
+
+test('US-057-AC6: neighbouring beats alternate between the plain strip and a band, and the band keeps every colour readable', async () => {
+  await openOutline();
+  const g = groups();
+  expect(g.length).toBeGreaterThan(3);
+  g.forEach((group, i) => expect(group.classList.contains('shape-band')).toBe(i % 2 === 1));
+  // The band is the workspace colour in both themes, as the stylesheet applies it.
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const css = readFileSync(join(__dirname, '../../../src/features/storyshape/storyshape.css'), 'utf8');
+  expect(css).toMatch(/\.shape-band\s*\{[^}]*background:\s*var\(--bg\)/);
+  const design = readFileSync(join(__dirname, '../../../DESIGN.md'), 'utf8');
+  const token = (name: string) => [...design.matchAll(new RegExp(`^\\| \`--${name}\` \\| \`(#[0-9A-Fa-f]{6})\` \\| \`(#[0-9A-Fa-f]{6})\` \\|`, 'gm'))][0]!;
+  const lum = (hex: string) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+  };
+  const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const { STORYLINE_COLOURS } = await import('../../../src/features/storylines/colours');
+  (['light', 'dark'] as const).forEach((theme, t) => {
+    const band = token('bg')[t + 1]!;
+    expect(contrast(token('muted')[t + 1]!, band)).toBeGreaterThanOrEqual(4.5);
+    STORYLINE_COLOURS[theme].forEach((c) => expect(contrast(c.fill, band)).toBeGreaterThanOrEqual(3));
+  });
+});
