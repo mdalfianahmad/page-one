@@ -23,3 +23,10 @@ export function buildMenus(cmds: CommandDef[]): Menu[] {
       .map((c) => ({ label: c.label, ...(c.shortcut ? { shortcut: c.shortcut } : {}), command: c })),
   })).filter((m) => m.items.length > 0);
 }
+
+/** A registry shortcut (`Mod+Shift+G`) as a system menu accelerator (`CmdOrCtrl+Shift+G`). A two-step
+ *  shortcut (`Escape Tab`) has no accelerator. */
+export function toAccelerator(shortcut: string): string | undefined {
+  if (shortcut.includes(' ')) return undefined;
+  return shortcut.split('+').map((k) => (k === 'Mod' ? 'CmdOrCtrl' : k)).join('+');
+}

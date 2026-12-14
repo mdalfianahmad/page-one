@@ -155,6 +155,30 @@ export interface WindowDriver {
   os(): Promise<OsName>;
 }
 
+// ---- menu --------------------------------------------------------------------------
+/** One command in a system menu (US-099). */
+export interface NativeMenuItem {
+  id: string;
+  label: string;
+  /** Tauri accelerator form, e.g. `CmdOrCtrl+Shift+G`. */
+  accelerator?: string;
+  run(): void;
+}
+
+export interface NativeMenu {
+  label: string;
+  items: NativeMenuItem[];
+}
+
+export interface MenuDriver {
+  /**
+   * Where the OS has a system menu bar (macOS), puts these menus there with the OS's own app, Edit, and
+   * Window items around them, and resolves true. Resolves false where the window keeps its own menu
+   * (Windows). Rejects if the system menu could not be set up.
+   */
+  installAppMenu(menus: NativeMenu[]): Promise<boolean>;
+}
+
 // ---- updater ----------------------------------------------------------------------
 export interface UpdateOffer {
   version: string;
@@ -293,4 +317,5 @@ export interface Platform {
   log: LogDriver;
   clock: ClockDriver;
   assistant: AssistantDriver;
+  menu: MenuDriver;
 }

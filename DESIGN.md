@@ -45,7 +45,7 @@ After the sixth, the list repeats. A scene with no storyline uses colour 3's gre
 - Both fonts are bundled. Nothing is loaded from the network.
 
 ## 3. Shared pieces
-- **Top bar** (about 52px): app mark, script name and "Saved" state, view switcher (Script, Outline, Title Page) as a segmented control in the centre, theme button, Export button (accent).
+- **Top bar** (about 52px): app mark, script name and "Saved" state, view switcher (Script, Outline, Title Page) as a segmented control in the centre, theme button, Export button (accent). On Windows the File, Edit, View, Help menu buttons sit at the right of the top bar; on macOS they are not in the window, because those menus are in the system menu bar (PRD US-099).
 - **Buttons**: 32px high in toolbars, 36px for primary; radius 7 to 8px; secondary buttons have a `--line` border on `--chrome`.
 - **Notices**: bottom-right, `--chrome` with `--line` border and soft shadow, never take focus.
 - **Status bar** (about 28px): left, page and scene position, word count, script type and paper; right, key hints as small keycaps with the next element name.
