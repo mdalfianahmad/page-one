@@ -32,12 +32,14 @@ function showCard(from: HTMLElement, sceneId: string) {
   card.focus({ preventScroll: true });
 }
 
-function Group({ row, names, lastNumber }: { row: OutlineRow; names: readonly string[]; lastNumber: number }) {
+function Group({ row, names, lastNumber, band }: { row: OutlineRow; names: readonly string[]; lastNumber: number; band: boolean }) {
   const b = row.beat;
+  // US-057-AC6: every second beat sits on a band so neighbouring beats are easy to tell apart.
+  const cls = band ? 'shape-beat shape-band' : 'shape-beat';
   const name = b ? `Beat ${b.number}` : 'Unassigned';
   if (b && row.scenes.length === 0) {
     return (
-      <div className="shape-beat" style={{ flex: `0 0 ${EMPTY_BEAT_GAP}` }}>
+      <div className={cls} style={{ flex: `0 0 ${EMPTY_BEAT_GAP}` }}>
         <div className="shape-gap" role="img" aria-label={`${name}, no scenes`} style={{ borderStyle: 'dashed' }} />
         <span className="shape-beat-name" title={b.title ? `${name}: ${b.title}` : name}>
           {name}
@@ -46,7 +48,7 @@ function Group({ row, names, lastNumber }: { row: OutlineRow; names: readonly st
     );
   }
   return (
-    <div className="shape-beat">
+    <div className={cls}>
       <div className="shape-scenes">
         {row.scenes.map((s) => (
           <button
@@ -81,8 +83,8 @@ export function StoryShape({ rows, names, lastNumber }: StoryShapeProps) {
       <div className="shape-row">
         {rows
           .filter((r) => r.beat || r.scenes.length > 0)
-          .map((r) => (
-            <Group key={r.beat?.id ?? 'unassigned'} row={r} names={names} lastNumber={lastNumber} />
+          .map((r, i) => (
+            <Group key={r.beat?.id ?? 'unassigned'} row={r} names={names} lastNumber={lastNumber} band={i % 2 === 1} />
           ))}
       </div>
       {/* Colour never carries meaning alone: each colour in the strip is named here. */}

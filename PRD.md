@@ -809,6 +809,7 @@ As a writer, I want a strip showing scene lengths by beat, so that I can see pac
 - [ ] `US-057-AC3` — Each block has an accessible name giving scene number, length, and storyline.
 - [ ] `US-057-AC4` — Clicking a block scrolls to that scene's card.
 - [ ] `US-057-AC5` — When the scenes do not fit on one line, beats flow onto further lines (a beat longer than a line wraps inside itself). At 1024×640 with `feature-120.fountain`, nothing in the strip scrolls sideways, every scene number and beat name is shown whole, and no two overlap.
+- [ ] `US-057-AC6` — Neighbouring beats alternate between two backgrounds (the strip's own, and a band in the workspace colour), so the eye can tell them apart; scene colours still mean storyline only. In both themes every storyline colour keeps at least 3:1 and the beat names at least 4.5:1 against the band. (Owner request, 2026-12-14.)
 
 ### US-058 · Storylines
 As a writer, I want to tag scenes with a storyline, so that I can see where a thread drops out.
