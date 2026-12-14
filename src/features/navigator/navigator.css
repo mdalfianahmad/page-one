@@ -37,7 +37,67 @@
   padding: 0;
 }
 .nav-beat { padding: 0 8px; }
-.nav-beat-title { padding: 12px 8px 4px; }
+/* Folding (US-031-AC5..AC7): the beat title is the toggle, with a chevron that turns when open. */
+.nav-header-end { display: flex; align-items: center; gap: 10px; }
+.nav-fold-all {
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.nav-fold-all:hover { color: var(--text); background: var(--soft); }
+.nav-beat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 0 0;
+}
+.nav-beat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 4px 4px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.nav-beat-toggle:hover { color: var(--text); }
+.nav-beat-toggle[data-current='true'] { background: var(--soft); }
+.nav-beat-toggle[data-current='true'] .nav-beat-title { color: var(--accent); }
+.nav-beat-title { padding: 0; overflow-wrap: anywhere; }
+.nav-beat-hidden { flex: none; font-size: 12px; color: var(--muted); }
+.nav-chevron { flex: none; transition: transform 120ms ease; }
+.nav-chevron-open { transform: rotate(90deg); }
+.nav-scene-row { display: flex; align-items: flex-start; gap: 2px; border-radius: 7px; }
+.nav-scene-row:has(.nav-scene[aria-current='true']) { background: var(--soft); }
+.nav-summary-toggle {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.nav-summary-toggle:hover { color: var(--text); background: var(--soft); }
+@media (prefers-reduced-motion: reduce) { .nav-chevron { transition: none; } }
 /* "Beat: <title>" shows the beat's title as written (owner decision; DESIGN.md section 2). "Unassigned" stays upper case. */
 .nav-beat-named { text-transform: none; }
 .nav-empty {
@@ -48,6 +108,8 @@
 }
 .nav-scene {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: 10px;
   width: 100%;
   padding: 9px 8px;

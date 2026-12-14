@@ -85,3 +85,68 @@ test('US-031-AC3: the scene containing the cursor is highlighted', async () => {
   const current = nav().querySelector('[aria-current="true"] .nav-number')?.textContent;
   expect(current).toBe('6');
 });
+
+const beatToggle = (title: string) => within(nav()).getByRole('button', { name: `Beat: ${title}` });
+const group = (title: string) => [...nav().querySelectorAll<HTMLElement>('[data-beat]')].find((g) => g.querySelector('.nav-beat-title')?.textContent === `Beat: ${title}`)!;
+const summaryOf = (heading: string) => sceneButton(heading).querySelector('.nav-summary');
+
+test('US-031-AC5: a beat collapses to its title and how many scenes it holds, and expands again', async () => {
+  await openScript(late);
+  const toggle = beatToggle('Until one day');
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  await act(async () => fireEvent.click(toggle));
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(group('Until one day').querySelectorAll('[data-scene]')).toHaveLength(0);
+  expect(group('Until one day').textContent).toContain('2 scenes');
+  // Other beats are untouched.
+  expect(group('Once upon a time').querySelectorAll('[data-scene]')).toHaveLength(1);
+  await act(async () => fireEvent.click(toggle));
+  expect(group('Until one day').querySelectorAll('[data-scene]')).toHaveLength(2);
+  expect(group('Until one day').textContent).not.toContain('2 scenes');
+  // An empty beat collapses too and says so.
+  await act(async () => fireEvent.click(beatToggle('Every day')));
+  expect(group('Every day').textContent).toContain('No scenes');
+});
+
+test('US-031-AC6: a scene collapses to its heading line, hiding its summary, and expands again', async () => {
+  await openScript(late);
+  const n = expected().scenes.find((s) => s.heading === 'EXT. LAUNDROMAT - CONTINUOUS')!.number;
+  expect(summaryOf('EXT. LAUNDROMAT - CONTINUOUS')?.textContent).toMatch(/forty minutes/);
+  const toggle = within(nav()).getByRole('button', { name: `Summary of scene ${n}` });
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  await act(async () => fireEvent.click(toggle));
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  expect(summaryOf('EXT. LAUNDROMAT - CONTINUOUS')).toBeNull();
+  expect(sceneButton('EXT. LAUNDROMAT - CONTINUOUS').querySelector('.nav-heading')?.textContent).toBe('EXT. LAUNDROMAT - CONTINUOUS');
+  // Collapsing a summary never moves the cursor or selects the scene.
+  expect(summaryOf('INT. LAUNDROMAT - NIGHT')).not.toBeNull();
+  await act(async () => fireEvent.click(toggle));
+  expect(summaryOf('EXT. LAUNDROMAT - CONTINUOUS')?.textContent).toMatch(/forty minutes/);
+});
+
+test('US-031-AC7: Collapse all folds every beat and scene, Expand all opens them; a collapsed beat holding the cursor is highlighted', async () => {
+  await openScript(late);
+  await act(async () => fireEvent.click(within(nav()).getByRole('button', { name: 'Collapse all' })));
+  expect(nav().querySelectorAll('[data-scene]')).toHaveLength(0);
+  expect([...nav().querySelectorAll('.nav-beat-toggle')].every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true);
+  await moveTo(lineIndex('INT. NIGHT BUS - LATER') + 1);
+  expect(group('Until one day').querySelector('.nav-beat-toggle')?.getAttribute('data-current')).toBe('true');
+  expect(group('Once upon a time').querySelector('.nav-beat-toggle')?.getAttribute('data-current')).toBeNull();
+  await act(async () => fireEvent.click(within(nav()).getByRole('button', { name: 'Expand all' })));
+  expect(nav().querySelectorAll('[data-scene]')).toHaveLength(6);
+  expect(nav().querySelectorAll('.nav-summary')).toHaveLength(6);
+  expect(highlighted()).toEqual(['INT. NIGHT BUS - LATER']);
+});
+
+test('US-031-AC7: folding lasts while the script is open and is not saved; another script opens fully expanded', async () => {
+  const app = await openScript(late);
+  await act(async () => fireEvent.click(beatToggle('Until one day')));
+  await moveTo(lineIndex('He drops the bag. It clinks.'));
+  expect(group('Until one day').querySelectorAll('[data-scene]')).toHaveLength(0);
+  (app.ctx.platform.fs as unknown as { putScript(p: string, t: string): void }).putScript('/w/Other.fountain', late);
+  const { filesFor } = await import('../../../src/features/files/controller');
+  await act(async () => filesFor(app.ctx).openPath('/w/Other.fountain'));
+  const { settle } = await import('../autocomplete/support');
+  await settle();
+  expect(group('Until one day').querySelectorAll('[data-scene]')).toHaveLength(2);
+});

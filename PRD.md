@@ -717,6 +717,9 @@ As a writer, I want a list of scenes beside the script, so that I can move aroun
 - [ ] `US-031-AC2` — Clicking a scene scrolls the script to its heading and places the cursor there.
 - [ ] `US-031-AC3` — The scene containing the cursor is highlighted.
 - [ ] `US-031-AC4` — Below a window width of 1100 the navigator collapses to a button; at 1024×640 it opens over the page and closes on selection.
+- [ ] `US-031-AC5` — Each beat in the navigator can be collapsed and expanded from its title. A collapsed beat hides its scenes and shows how many it holds ("2 scenes", "No scenes").
+- [ ] `US-031-AC6` — Each scene with a summary can be collapsed to its heading line, hiding the summary, and expanded again. Collapsing never moves the cursor.
+- [ ] `US-031-AC7` — "Collapse all" collapses every beat and scene summary; "Expand all" opens them all. A collapsed beat that holds the cursor's scene is highlighted. Folding lasts while the script is open, is never saved in the file, and every script opens fully expanded (decided 2026-12-14 for the owner's request; see NOTES.md).
 
 ## Outline: beats and cards
 
