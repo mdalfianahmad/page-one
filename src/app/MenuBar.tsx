@@ -26,26 +26,28 @@ export function MenuBar({ menus, ctx }: { menus: Menu[]; ctx: AppContext }) {
     const away = (e: Event) => {
       if (!(e.target instanceof Node) || !nav.current?.contains(e.target)) setOpen(null);
     };
+    // Escape is heard on the document: WebKit on macOS does not focus a clicked button, so after a mouse
+    // click focus may never be inside the menus. Capture phase, and the key goes no further: while a menu is
+    // open, Escape only closes it (the editor would otherwise act on it too).
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const button = buttons.current.get(open);
+      setOpen(null);
+      if (nav.current?.contains(document.activeElement)) button?.focus();
+    };
     document.addEventListener('pointerdown', away, true);
     document.addEventListener('focusin', away, true);
+    document.addEventListener('keydown', escape, true);
     return () => {
       document.removeEventListener('pointerdown', away, true);
       document.removeEventListener('focusin', away, true);
+      document.removeEventListener('keydown', escape, true);
     };
   }, [open]);
   return (
-    <nav
-      className="menubar"
-      aria-label="Menus"
-      ref={nav}
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape' || open === null) return;
-        e.preventDefault();
-        const button = buttons.current.get(open);
-        setOpen(null);
-        button?.focus();
-      }}
-    >
+    <nav className="menubar" aria-label="Menus" ref={nav}>
       {menus.map((m) => (
         <div key={m.id} className="menu">
           <button

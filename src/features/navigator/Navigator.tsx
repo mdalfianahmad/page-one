@@ -1,8 +1,8 @@
 // The scene navigator beside the script (US-031). Appearance: DESIGN.md → Script, design/Main.dc.html.
 // Below a window width of 1100 it is hidden until its toolbar button opens it over the page (CSS).
-// Beats and scene summaries fold (US-031-AC5..AC7). Folding is view state only: it lasts while the script
-// is open and is never written to the file. Block ids are new for every script opened, so another script opens expanded.
+// Beats and scene summaries fold (US-031-AC5..AC7); what is folded is kept in a FoldMemory (fold.ts).
 import { useState, useSyncExternalStore } from 'react';
+import { createFoldMemory, type FoldMemory } from './fold';
 import { EMPTY_NAVIGATOR, type NavigatorStore } from './store';
 
 const noop = () => () => {};
@@ -25,16 +25,35 @@ function toggled(set: ReadonlySet<string>, id: string): Set<string> {
 
 const sceneWord = (n: number) => (n === 0 ? 'No scenes' : n === 1 ? '1 scene' : `${n} scenes`);
 
-export function Navigator({ store, open, onClose }: { store: NavigatorStore | null; open: boolean; onClose(): void }) {
+export function Navigator({
+  store,
+  open,
+  onClose,
+  fold,
+}: {
+  store: NavigatorStore | null;
+  open: boolean;
+  onClose(): void;
+  /** Where folds are kept and the open script's identity. Without it, folds last as long as this component. */
+  fold?: { memory: FoldMemory; key: string | null };
+}) {
   const s = useSyncExternalStore(store ? store.subscribe : noop, () => (store ? store.snapshot() : EMPTY_NAVIGATOR));
-  const [closedBeats, setClosedBeats] = useState<ReadonlySet<string>>(() => new Set());
-  const [closedScenes, setClosedScenes] = useState<ReadonlySet<string>>(() => new Set());
+  const [own] = useState(createFoldMemory);
+  const memory = fold?.memory ?? own;
+  const key = fold ? fold.key : null;
+  const folds = useSyncExternalStore(memory.subscribe, () => memory.view(key));
+  const closedBeats = folds.beats;
+  const closedScenes = folds.scenes;
+  const setClosedBeats = (f: (c: ReadonlySet<string>) => ReadonlySet<string>) => memory.set(key, f(folds.beats), folds.scenes);
+  const setClosedScenes = (f: (c: ReadonlySet<string>) => ReadonlySet<string>) => memory.set(key, folds.beats, f(folds.scenes));
   const showTitles = s.groups.some((g) => g.beat) || s.groups.length > 1;
-  const groupIds = s.groups.map((g) => g.beat?.id ?? UNASSIGNED);
-  const allFolded = showTitles && groupIds.length > 0 && groupIds.every((id) => closedBeats.has(id));
-  const foldAll = (fold: boolean) => {
-    setClosedBeats(fold ? new Set(groupIds) : new Set());
-    setClosedScenes(fold ? new Set(s.groups.flatMap((g) => g.scenes.map((sc) => sc.id))) : new Set());
+  const groupIds = showTitles ? s.groups.map((g) => g.beat?.id ?? UNASSIGNED) : [];
+  const summarised = s.groups.flatMap((g) => g.scenes.filter((sc) => sc.summary).map((sc) => sc.id));
+  const canFold = groupIds.length + summarised.length > 0;
+  // "Expand all" once everything that can fold is folded: every beat and every summary.
+  const allFolded = canFold && groupIds.every((id) => closedBeats.has(id)) && summarised.every((id) => closedScenes.has(id));
+  const foldAll = (shut: boolean) => {
+    memory.set(key, shut ? new Set(groupIds) : new Set(), shut ? new Set(s.groups.flatMap((g) => g.scenes.map((sc) => sc.id))) : new Set());
   };
   return (
     <aside
@@ -48,7 +67,7 @@ export function Navigator({ store, open, onClose }: { store: NavigatorStore | nu
       <div className="nav-header">
         <span className="nav-label">Scenes</span>
         <span className="nav-header-end">
-          {showTitles && (
+          {canFold && (
             <button type="button" className="nav-fold-all" onClick={() => foldAll(!allFolded)}>
               {allFolded ? 'Expand all' : 'Collapse all'}
             </button>

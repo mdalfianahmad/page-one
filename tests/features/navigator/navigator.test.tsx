@@ -150,3 +150,39 @@ test('US-031-AC7: folding lasts while the script is open and is not saved; anoth
   await settle();
   expect(group('Until one day').querySelectorAll('[data-scene]')).toHaveLength(2);
 });
+
+test('US-031-AC7: folding survives a trip to the Outline and back', async () => {
+  await openScript(late);
+  await act(async () => fireEvent.click(beatToggle('Until one day')));
+  const n = expected().scenes.find((s) => s.heading === 'INT. LAUNDROMAT - NIGHT')!.number;
+  await act(async () => fireEvent.click(within(nav()).getByRole('button', { name: `Summary of scene ${n}` })));
+  const { showView } = await import('../../../src/app/showView');
+  await act(async () => showView('outline'));
+  expect(screen.queryByRole('complementary', { name: 'Scenes' })).toBeNull();
+  await act(async () => showView('script'));
+  expect(group('Until one day').querySelectorAll('[data-scene]')).toHaveLength(0);
+  expect(summaryOf('INT. LAUNDROMAT - NIGHT')).toBeNull();
+});
+
+test('US-031-AC7: a folded Unassigned group does not carry over to the next script', async () => {
+  const loose = 'INT. KITCHEN - DAY\n\nTea.\n\n## First beat\n\nEXT. GARDEN - DAY\n\nRain.\n';
+  const app = await openScript(loose, '/w/Loose.fountain');
+  const unassigned = within(nav()).getByRole('button', { name: 'Unassigned' });
+  await act(async () => fireEvent.click(unassigned));
+  expect(unassigned.getAttribute('aria-expanded')).toBe('false');
+  (app.ctx.platform.fs as unknown as { putScript(p: string, t: string): void }).putScript('/w/Loose2.fountain', loose);
+  const { filesFor } = await import('../../../src/features/files/controller');
+  await act(async () => filesFor(app.ctx).openPath('/w/Loose2.fountain'));
+  const { settle } = await import('../autocomplete/support');
+  await settle();
+  expect(within(nav()).getByRole('button', { name: 'Unassigned' }).getAttribute('aria-expanded')).toBe('true');
+});
+
+test('US-031-AC7: with no beats, Collapse all still folds every summary; the label follows beats and summaries', async () => {
+  await openScript('INT. KITCHEN - DAY\n\n= Tea goes cold.\n\nTea.\n\nEXT. GARDEN - DAY\n\n= It rains.\n\nRain.\n', '/w/NoBeats.fountain');
+  expect(nav().querySelectorAll('.nav-summary')).toHaveLength(2);
+  await act(async () => fireEvent.click(within(nav()).getByRole('button', { name: 'Collapse all' })));
+  expect(nav().querySelectorAll('.nav-summary')).toHaveLength(0);
+  await act(async () => fireEvent.click(within(nav()).getByRole('button', { name: 'Summary of scene 1' })));
+  expect(within(nav()).getByRole('button', { name: 'Collapse all' })).toBeTruthy();
+});

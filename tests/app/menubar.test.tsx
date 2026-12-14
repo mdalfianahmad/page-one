@@ -94,3 +94,14 @@ test('US-092-AC4: Escape closes the open menu and returns focus to its button; f
   expect(m.openList()).toBeNull();
   await m.done();
 });
+
+test('US-092-AC4: Escape closes a menu opened by mouse even when focus never moved into the menus (WebKit)', async () => {
+  const m = await mountMenus();
+  m.outside.focus();
+  await act(async () => m.button('Edit').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  m.outside.focus(); // WebKit on macOS does not focus a clicked button
+  expect(m.openList()).not.toBeNull();
+  await act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(m.openList()).toBeNull();
+  await m.done();
+});

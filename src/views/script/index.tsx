@@ -5,7 +5,7 @@ import { attachAutocomplete } from '../../features/autocomplete';
 import { attachFocus, FocusBar, type FocusStore } from '../../features/focus';
 import { filesFor } from '../../features/files/controller';
 import { attachFind, FindBar, type FindController } from '../../features/find';
-import { attachNavigator, Navigator, type NavigatorStore } from '../../features/navigator';
+import { attachNavigator, foldMemoryFor, Navigator, type NavigatorStore } from '../../features/navigator';
 import { attachPages, PAPER_LABELS, ZOOM_LEVELS, ZOOM_SETTING, type PageStatus } from '../../features/pages';
 import { attachScratchpad, Scratchpad, type ScratchpadStore } from '../../features/scratchpad';
 import { needsScript } from '../start/NoScript';
@@ -36,6 +36,8 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
   const [navOpen, setNavOpen] = useState(false);
   const [scratchpad, setScratchpad] = useState<ScratchpadStore | null>(null);
   const [focus, setFocus] = useState<FocusStore | null>(null);
+  const files = filesFor(ctx);
+  const scriptPath = useSyncExternalStore(files.subscribe, () => files.state().path);
   const zoom = useSyncExternalStore(ctx.settings.subscribe, () => ctx.settings.get<number>(ZOOM_SETTING));
   useEffect(() => {
     const editor = createScriptEditor(mount.current!, { toolbar: toolbar.current!, hints: hints.current! });
@@ -113,7 +115,7 @@ function ScriptView({ ctx }: { ctx: AppContext }) {
       </div>
       <FindBar find={find} />
       <div className="script-body">
-        <Navigator store={navigator} open={navOpen} onClose={() => setNavOpen(false)} />
+        <Navigator store={navigator} open={navOpen} onClose={() => setNavOpen(false)} fold={{ memory: foldMemoryFor(ctx), key: scriptPath }} />
         <div className="script-scroll">
           <div className="page script-page" style={frameStyle} ref={mount} />
           {fake && (

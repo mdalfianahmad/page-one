@@ -22,6 +22,11 @@ export function transformMain(code: string): string {
   lines.forEach((line, i) => {
     if (/^import\s.*;\s*$/.test(line)) last = i;
   });
+  // Only one-line imports are recognised; anything import-like after the last one would end up after the
+  // desktop start and change the style order again, so the build stops instead.
+  if (lines.slice(last + 1).some((line) => /^\s*(import\b|\}\s*from\s)/.test(line))) {
+    throw new Error('src/main.tsx imports must each be on one line ending in ";" for the desktop build. Update src-tauri/vite.config.ts.');
+  }
   if (last < 0) throw new Error('src/main.tsx has no imports to place the desktop start after. Update src-tauri/vite.config.ts.');
   lines.splice(last + 1, 0, IMPORT.trimEnd());
   return lines.join('\n');

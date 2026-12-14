@@ -57,3 +57,9 @@ test('US-091-AC5: the desktop build ships the same styles, in the same order, as
   expect(desktop.indexOf('.view{padding:24px}')).toBeLessThan(desktop.indexOf('.view-script{'));
   expect(desktop).toBe(web);
 }, 60_000);
+
+test('US-091-AC5: a multi-line import in main.tsx stops the desktop build instead of reordering styles', () => {
+  const multi = main.replace("import { boot } from './app/boot';", "import {\n  boot,\n} from './app/boot';");
+  expect(multi).not.toBe(main);
+  expect(() => transformMain(multi)).toThrow(/one line/);
+});
