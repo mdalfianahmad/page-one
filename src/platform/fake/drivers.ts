@@ -1,5 +1,7 @@
 import { DriverError } from '../types';
 import type {
+  MenuDriver,
+  NativeMenu,
   DialogDriver,
   ExportExt,
   OsName,
@@ -151,4 +153,27 @@ export function createFakeShell(): FakeShell {
     exit: async (code) => void s.calls.push({ op: 'exit', code }),
   };
   return s;
+}
+
+export interface FakeMenu extends MenuDriver {
+  /** Whether this pretend OS has a system menu bar (macOS). Default false: the in-window menu shows. */
+  systemBar: boolean;
+  /** Makes `installAppMenu` reject with this. */
+  failWith: Error | null;
+  /** The menus last handed over, or null. */
+  installed: NativeMenu[] | null;
+}
+
+export function createFakeMenu(): FakeMenu {
+  const m: FakeMenu = {
+    systemBar: false,
+    failWith: null,
+    installed: null,
+    async installAppMenu(menus) {
+      m.installed = menus;
+      if (m.failWith) throw m.failWith;
+      return m.systemBar;
+    },
+  };
+  return m;
 }

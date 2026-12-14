@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AssistantPanel } from '../features/assistant';
 import { NoticeRegion } from '../ui/notices/NoticeRegion';
 import { MenuBar } from './MenuBar';
 import { buildMenus } from './menus';
+import { systemMenuFor } from './nativeMenu';
 import { commands, views } from './registries';
 import { onShowView } from './showView';
 import type { AppContext } from './types';
@@ -10,6 +11,8 @@ import type { AppContext } from './types';
 export function App({ ctx }: { ctx: AppContext }) {
   const allViews = views();
   const [current, setCurrent] = useState(allViews[0]?.id ?? '');
+  const systemMenu = systemMenuFor(ctx);
+  const onSystemBar = useSyncExternalStore(systemMenu.subscribe, systemMenu.get);
   const View = allViews.find((v) => v.id === current)?.Component;
   // The Start view already shows the Script view once a script is open, so a request for Script keeps it.
   useEffect(() => onShowView((id) => setCurrent((c) => (c === 'start' && id === 'script' ? c : id))), []);
@@ -29,7 +32,8 @@ export function App({ ctx }: { ctx: AppContext }) {
               </button>
             ))}
         </div>
-        <MenuBar menus={buildMenus(commands())} ctx={ctx} />
+        {/* On macOS the menus are in the system menu bar instead (US-099-AC1). */}
+        {!onSystemBar && <MenuBar menus={buildMenus(commands())} ctx={ctx} />}
       </header>
       <main className="workspace">{View && <View ctx={ctx} />}</main>
       <footer className="statusbar" />

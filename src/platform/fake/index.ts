@@ -5,10 +5,12 @@ import { createFakeClock, type FakeClock } from './clock';
 import { createFakeFs, type FakeFs } from './fs';
 import {
   createFakeDialog,
+  createFakeMenu,
   createFakeShell,
   createFakeUpdater,
   createFakeWindow,
   type FakeDialog,
+  type FakeMenu,
   type FakeShell,
   type FakeUpdater,
   type FakeWindow,
@@ -28,6 +30,7 @@ export interface FakePlatform extends Platform {
   shell: FakeShell;
   clock: FakeClock;
   assistant: FakeAssistant;
+  menu: FakeMenu;
 }
 
 /** Every driver in memory. Unit and browser tests use this; the in-app self-test uses the real drivers. */
@@ -47,5 +50,6 @@ export function createFakePlatform(opts: { wall?: number } = {}): FakePlatform {
     shell: createFakeShell(),
     log: createLog({ fs, clock }),
     assistant: createFakeAssistant(),
+    menu: createFakeMenu(),
   };
 }

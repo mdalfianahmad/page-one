@@ -23,6 +23,7 @@ import {
   type WindowDriver,
 } from '../types';
 import { createAssistant } from './assistant';
+import { createMenu } from './menu';
 import { call, syncUnlisten } from './invoke';
 import { createUpdater } from './updater';
 
@@ -128,12 +129,14 @@ function createShell(): ShellDriver {
 export function createTauriPlatform(opts: { fallback?: boolean } = {}): TauriPlatform {
   const fs = createFs();
   const clock = createClock();
+  const window = createWindow();
   return {
     kind: 'tauri',
     fs,
     clock,
     dialog: createDialog(),
-    window: createWindow(),
+    window,
+    menu: createMenu(window.os, () => getCurrentWindow().close()),
     updater: createUpdater(opts.fallback ?? false),
     shell: createShell(),
     log: createLog({ fs, clock }),

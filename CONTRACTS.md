@@ -208,6 +208,16 @@ interface ShellDriver {
 
 interface LogDriver { event(e: LogEvent): Promise<void> }  // never throws; see section 6
 interface Platform { kind: 'tauri' | 'fake'; fs; dialog; window; updater; shell; log; clock }   // M2 adds `assistant: AssistantDriver` (section 11.6)
+
+US-099 adds `menu: MenuDriver` (owner decision 2026-12-14):
+```ts
+interface NativeMenuItem { id: string; label: string; accelerator?: string /* `CmdOrCtrl+Shift+G` */; run(): void }
+interface NativeMenu { label: string; items: NativeMenuItem[] }
+interface MenuDriver {
+  /** macOS: sets the system menu bar (Page One, the given menus, Window; Help last) and resolves true. Elsewhere resolves false. Rejects on failure. */
+  installAppMenu(menus: NativeMenu[]): Promise<boolean>;
+}
+```
 ```
 
 Fakes add test controls: `FakeClock.advance(ms)`, `.setWall(ms)`, `.pendingTimers()`; `FakeFs.putScript(path, text)` (grants), `.outsideWrite(path, text)`, `.outsideRemove(path)`, `.textOf(path)`, `.failNext(op, kind, message?)`, `.appDataNames(area)`, `.recent`; `FakeDialog.answers`, `.exports` (S12: `{scriptPath, ext, defaultPath}` per export dialog); `FakeWindow.osName` (S12, default `'macos'`); `FakeWindow.focus(bool)`, `.drop(path)`, `.requestClose()`, `.args`, `.selfTestResults`, `.closed`; `FakeUpdater.offer`, `.downloadError`, `.version`, `.fallback`, `.requests`, `.downloaded`, `.installed`; `FakeShell.calls`.
