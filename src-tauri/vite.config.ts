@@ -14,7 +14,22 @@ export function transformMain(code: string): string {
   if (count !== 1) {
     throw new Error(`src/main.tsx must call boot() exactly once for the desktop build (found ${count}). Update src-tauri/vite.config.ts.`);
   }
-  return IMPORT + code.replace('boot()', 'startTauri(boot)');
+  // The import goes after main.tsx's own imports, never before them. Modules run in import order, and
+  // start.ts pulls in every view (and its styles) through the registries: placed first, it put the view
+  // styles ahead of app.css, so same-specificity rules flipped and the Script view got padded (US-091-AC5).
+  const lines = code.replace('boot()', 'startTauri(boot)').split('\n');
+  let last = -1;
+  lines.forEach((line, i) => {
+    if (/^import\s.*;\s*$/.test(line)) last = i;
+  });
+  // Only one-line imports are recognised; anything import-like after the last one would end up after the
+  // desktop start and change the style order again, so the build stops instead.
+  if (lines.slice(last + 1).some((line) => /^\s*(import\b|\}\s*from\s)/.test(line))) {
+    throw new Error('src/main.tsx imports must each be on one line ending in ";" for the desktop build. Update src-tauri/vite.config.ts.');
+  }
+  if (last < 0) throw new Error('src/main.tsx has no imports to place the desktop start after. Update src-tauri/vite.config.ts.');
+  lines.splice(last + 1, 0, IMPORT.trimEnd());
+  return lines.join('\n');
 }
 
 export function tauriEntry(): Plugin {

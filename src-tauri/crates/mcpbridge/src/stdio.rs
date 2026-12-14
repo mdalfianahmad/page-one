@@ -82,6 +82,30 @@ pub fn call_result(outcome: &Result<Value, ToolError>) -> Value {
     }
 }
 
+/// The app icon, shown by MCP clients that display server icons (US-102-AC10, MCP 2025-11-25 `Icon`).
+const ICON_PNG: &[u8] = include_bytes!("../../../icons/128x128@2x.png");
+
+fn server_icon() -> Value {
+    json!({"src": format!("data:image/png;base64,{}", base64(ICON_PNG)), "mimeType": "image/png", "sizes": ["256x256"]})
+}
+
+/// Standard base64 with padding (RFC 4648). Kept here so the crate needs no new dependency (US-101-AC3).
+fn base64(bytes: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (u32::from(chunk[0]) << 16) | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8) | u32::from(*chunk.get(2).unwrap_or(&0));
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(ABC[((n >> (18 - 6 * i)) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
 fn initialize(params: Option<&Value>, app_version: &str) -> Value {
     let asked = params.and_then(|p| p.get("protocolVersion")).and_then(|v| v.as_str());
     let version = match asked {
@@ -91,7 +115,7 @@ fn initialize(params: Option<&Value>, app_version: &str) -> Value {
     json!({
         "protocolVersion": version,
         "capabilities": {"tools": {"listChanged": false}},
-        "serverInfo": {"name": "page-one", "version": app_version},
+        "serverInfo": {"name": "page-one", "title": "Page One", "version": app_version, "icons": [server_icon()]},
         "instructions": INSTRUCTIONS
     })
 }

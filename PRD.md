@@ -717,6 +717,9 @@ As a writer, I want a list of scenes beside the script, so that I can move aroun
 - [ ] `US-031-AC2` — Clicking a scene scrolls the script to its heading and places the cursor there.
 - [ ] `US-031-AC3` — The scene containing the cursor is highlighted.
 - [ ] `US-031-AC4` — Below a window width of 1100 the navigator collapses to a button; at 1024×640 it opens over the page and closes on selection.
+- [ ] `US-031-AC5` — Each beat in the navigator can be collapsed and expanded from its title. A collapsed beat hides its scenes and shows how many it holds ("2 scenes", "No scenes").
+- [ ] `US-031-AC6` — Each scene with a summary can be collapsed to its heading line, hiding the summary, and expanded again. Collapsing never moves the cursor.
+- [ ] `US-031-AC7` — "Collapse all" collapses every beat and scene summary; "Expand all" opens them all. A collapsed beat that holds the cursor's scene is highlighted. Folding lasts while the script is open, is never saved in the file, and every script opens fully expanded (decided 2026-12-14 for the owner's request; see NOTES.md).
 
 ## Outline: beats and cards
 
@@ -920,6 +923,7 @@ As a writer, I want the app usable on small and large screens, so that it works 
 - [ ] `US-091-AC2` — At 1024×640, 1440×900, and 2560×1440, every control on Script, Outline, and Title Page is reachable, and no text overlaps or is cut off.
 - [ ] `US-091-AC3` — At 2560×1440 the page stays centred at its true width and does not stretch.
 - [ ] `US-091-AC4` — If the saved window position is on a display that is no longer connected, the window opens on the main display.
+- [ ] `US-091-AC5` — The desktop app's styles are the same as the tested browser build's, rule for rule and in the same order, so the Script view's toolbar sits directly under the top bar with no empty band around it (owner report, 2026-12-14).
 
 ### US-092 · Keyboard access
 As a writer, I want every action reachable by keyboard, so that I can work without a mouse.
@@ -928,6 +932,7 @@ As a writer, I want every action reachable by keyboard, so that I can work witho
 - [ ] `US-092-AC1` — Every button and menu item can be reached and activated with the keyboard.
 - [ ] `US-092-AC2` — Focus is always visible.
 - [ ] `US-092-AC3` — A shortcut list is available from the Help menu and matches the actual shortcuts on each platform.
+- [ ] `US-092-AC4` — An open in-window menu (File, Edit, View, Help) closes when the writer clicks anywhere outside it, moves keyboard focus out of it, or presses Escape; Escape puts focus back on its menu button. Clicking outside does nothing else: it still reaches what was clicked (owner report, 2026-12-14).
 
 ## AI assistants (MCP)
 
@@ -989,6 +994,7 @@ As an AI-assisted writer, I want to add Page One to my assistant with one comman
 - [ ] `US-102-AC7` — A call the app does not answer within 5,000 ms returns `timeout`. The crate test uses an injected timeout, not a real 5-second wait.
 - [ ] `US-102-AC8` — A success returns `structuredContent` equal to the tool's output and the same JSON as one `text` content item. An app error returns `isError: true` with the text `<code>: <message>`.
 - [ ] `US-102-AC9` — In the app build job on the macOS and Windows CI runners, the built executable started with `--mcp` (no app running) answers `initialize` and `tools/list` and returns `app_unavailable` for a `tools/call`, through real pipes, and exits 0 at end of input.
+- [ ] `US-102-AC10` — `initialize`'s `serverInfo` also carries `title` "Page One" and `icons`: one entry, the app icon `src-tauri/icons/128x128@2x.png` (256×256) byte for byte as a `data:image/png;base64,` URI, with `mimeType` `image/png` and `sizes` `["256x256"]` (MCP 2025-11-25). It is sent for every protocol version. Whether a client shows the icon is up to the client (owner request, 2026-12-14).
 
 ### US-103 · The assistant reads the open script
 As an AI-assisted writer, I want the assistant to see the same scenes, beats, and numbers I see, so that its suggestions fit the script.

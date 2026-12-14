@@ -37,3 +37,29 @@ test('US-095-AC1: the desktop build uses this config, keeps the engine targets, 
   expect(tauriConf.build.beforeBuildCommand).toBe('npx vite build --config src-tauri/vite.config.ts && npm run compat');
   expect(tauriConf.build.frontendDist).toBe('../dist');
 });
+
+async function builtCss(configFile: string | false): Promise<string> {
+  const { build } = await import('vite');
+  const out = await build({ configFile, root, logLevel: 'silent', build: { write: false } });
+  const outputs = (Array.isArray(out) ? out : [out]) as { output: { fileName: string; type: string; source?: string | Uint8Array }[] }[];
+  return outputs
+    .flatMap((o) => o.output)
+    .filter((f) => f.type === 'asset' && f.fileName.endsWith('.css'))
+    .map((f) => String(f.source))
+    .join('\n');
+}
+
+test('US-091-AC5: the desktop build ships the same styles, in the same order, as the browser build the tests run on', async () => {
+  const web = await builtCss(resolve(root, 'vite.config.ts'));
+  const desktop = await builtCss(resolve(root, 'src-tauri/vite.config.ts'));
+  expect(web.length).toBeGreaterThan(1000);
+  // Same-specificity rules in different files (`.view` and `.view-script`) depend on order.
+  expect(desktop.indexOf('.view{padding:24px}')).toBeLessThan(desktop.indexOf('.view-script{'));
+  expect(desktop).toBe(web);
+}, 60_000);
+
+test('US-091-AC5: a multi-line import in main.tsx stops the desktop build instead of reordering styles', () => {
+  const multi = main.replace("import { boot } from './app/boot';", "import {\n  boot,\n} from './app/boot';");
+  expect(multi).not.toBe(main);
+  expect(() => transformMain(multi)).toThrow(/one line/);
+});

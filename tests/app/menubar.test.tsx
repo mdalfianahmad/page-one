@@ -35,3 +35,73 @@ test('UI: menus show each shortcut the way the platform writes it (⌘S on macOS
     host.remove();
   }
 });
+
+async function mountMenus() {
+  const ctx = testContext();
+  const host = document.createElement('div');
+  const outside = document.createElement('button');
+  outside.textContent = 'Outside';
+  let outsideClicks = 0;
+  outside.addEventListener('click', () => outsideClicks++);
+  document.body.append(host, outside);
+  const root = createRoot(host);
+  await act(async () => root.render(<MenuBar menus={buildMenus(commands())} ctx={ctx} />));
+  const button = (label: string) => [...host.querySelectorAll<HTMLButtonElement>('.menu-button')].find((b) => b.textContent === label)!;
+  const openList = () => host.querySelector('.menu-list');
+  const done = async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    outside.remove();
+  };
+  return { host, outside, button, openList, clicks: () => outsideClicks, done };
+}
+
+test('US-092-AC4: an open menu closes when the writer clicks outside it, and the click still lands', async () => {
+  const m = await mountMenus();
+  await act(async () => m.button('File').click());
+  expect(m.openList()).not.toBeNull();
+  // A click inside the open list's own padding keeps it open.
+  await act(async () => m.openList()!.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true })));
+  expect(m.openList()).not.toBeNull();
+  await act(async () => {
+    m.outside.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    m.outside.click();
+  });
+  expect(m.openList()).toBeNull();
+  expect(m.clicks()).toBe(1);
+  // Clicking another menu's button switches menus rather than closing both.
+  await act(async () => m.button('File').click());
+  await act(async () => {
+    m.button('Edit').dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    m.button('Edit').click();
+  });
+  expect(m.button('Edit').getAttribute('aria-expanded')).toBe('true');
+  expect(m.button('File').getAttribute('aria-expanded')).toBe('false');
+  await m.done();
+});
+
+test('US-092-AC4: Escape closes the open menu and returns focus to its button; focus leaving the menus closes it', async () => {
+  const m = await mountMenus();
+  await act(async () => m.button('View').click());
+  const first = m.openList()!.querySelector<HTMLButtonElement>('.menu-item')!;
+  first.focus();
+  await act(async () => first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(m.openList()).toBeNull();
+  expect(document.activeElement).toBe(m.button('View'));
+  await act(async () => m.button('View').click());
+  m.button('View').focus();
+  await act(async () => m.outside.focus());
+  expect(m.openList()).toBeNull();
+  await m.done();
+});
+
+test('US-092-AC4: Escape closes a menu opened by mouse even when focus never moved into the menus (WebKit)', async () => {
+  const m = await mountMenus();
+  m.outside.focus();
+  await act(async () => m.button('Edit').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  m.outside.focus(); // WebKit on macOS does not focus a clicked button
+  expect(m.openList()).not.toBeNull();
+  await act(async () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(m.openList()).toBeNull();
+  await m.done();
+});
