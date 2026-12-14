@@ -248,7 +248,7 @@ export function Outline({ store, actions: bound, moves, storylines, acts }: Outl
             </fieldset>
           )}
         </div>
-        {store && <StoryShape rows={snap.rows} names={extras.names} lastNumber={snap.lastSceneNumber} />}
+        {store && <StoryShape rows={snap.rows} names={extras.names} lastNumber={snap.lastSceneNumber} acts={actsShown ? actList : NO_ACTS} />}
         {store && <Storylines names={extras.names} storylines={extras.storylines} />}
         {snap.rows.length > 0 && (
           <div className="outline-columns" role="group" aria-label="Columns">

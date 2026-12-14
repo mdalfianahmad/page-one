@@ -4,6 +4,7 @@
 // that fits the highest scene number, and beats wrap onto further lines like words (US-057-AC5).
 import { formatEighths } from '../../core/derive';
 import type { SceneInfo } from '../../core/model';
+import type { ActInfo } from '../acts';
 import type { OutlineRow } from '../outline/store';
 import { colourClass, NO_STORYLINE } from '../storylines';
 import { blockWidth } from './scale';
@@ -14,6 +15,8 @@ export interface StoryShapeProps {
   names: readonly string[];
   /** The last scene's number, from src/core/derive through the Outline's snapshot. */
   lastNumber: number;
+  /** US-059-AC6: act breaks shown in the Outline (none when act breaks are off). */
+  acts?: readonly ActInfo[];
 }
 
 /** US-057-AC3: scene number, length, and storyline; US-113-AC5: and whether it is fixed in place. */
@@ -73,7 +76,19 @@ function Group({ row, names, lastNumber, band }: { row: OutlineRow; names: reado
   );
 }
 
-export function StoryShape({ rows, names, lastNumber }: StoryShapeProps) {
+/** US-059-AC6: a thin divider with the act title. */
+function ActDivider({ act }: { act: ActInfo }) {
+  return (
+    <div className="shape-act" role="separator" aria-orientation="vertical" aria-label={`Act: ${act.title}`}>
+      <span className="shape-act-line" aria-hidden="true" />
+      <span className="shape-act-title">{act.title}</span>
+    </div>
+  );
+}
+
+export function StoryShape({ rows, names, lastNumber, acts = [] }: StoryShapeProps) {
+  const shown = rows.filter((r) => r.beat || r.scenes.length > 0);
+  const before = (beatId: string | null) => acts.filter((a) => a.beforeBeat === beatId).map((a) => <ActDivider key={a.id} act={a} />);
   const used = rows.some((r) => r.scenes.some((s) => s.storyline === null));
   return (
     <section className="story-shape" aria-label="Story shape">
@@ -82,11 +97,20 @@ export function StoryShape({ rows, names, lastNumber }: StoryShapeProps) {
         <span>Each block is a scene, grouped by beat. Wider means longer. Dashed means a beat with nothing written.</span>
       </div>
       <div className="shape-row">
-        {rows
-          .filter((r) => r.beat || r.scenes.length > 0)
-          .map((r, i) => (
-            <Group key={r.beat?.id ?? 'unassigned'} row={r} names={names} lastNumber={lastNumber} band={i % 2 === 1} />
-          ))}
+        {shown.map((r, i) => {
+          const group = <Group key={r.beat?.id ?? 'unassigned'} row={r} names={names} lastNumber={lastNumber} band={i % 2 === 1} />;
+          const dividers = r.beat ? before(r.beat.id) : [];
+          // A divider and its act's first beat wrap together, so a divider never ends a line alone.
+          return dividers.length ? (
+            <div key={r.beat!.id} className="shape-act-start">
+              {dividers}
+              {group}
+            </div>
+          ) : (
+            group
+          );
+        })}
+        {before(null)}
       </div>
       {/* Colour never carries meaning alone: each colour in the strip is named here. */}
       <ul className="shape-legend" aria-label="Storyline colours">

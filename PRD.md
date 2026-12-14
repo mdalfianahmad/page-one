@@ -832,6 +832,7 @@ As a writer, I want optional act breaks, so that I can group beats if my script 
 - [ ] `US-059-AC3` — Removing an act break keeps every beat and scene.
 - [ ] `US-059-AC4` — A file containing level-1 sections opens with act breaks on.
 - [ ] `US-059-AC5` — Nothing in the app requires a script to have acts or assumes three.
+- [ ] `US-059-AC6` — In the story shape strip, each act break is a thin vertical divider with the act title, just before the first beat of that act; an act with no beat after it is at the end. Dividers wrap with the beats, the title is shown whole, and with no acts the strip shows none. (Owner decision, 2026-12-14: thin divider, not a new line per act.)
 
 ### US-113 · Fixed scenes
 As a writer, I want to mark a scene as fixed, so that I, and anyone I share the script with, remember it must stay where it is. (Owner request, 2026-12-14.)

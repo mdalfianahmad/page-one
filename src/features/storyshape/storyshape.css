@@ -12,5 +12,9 @@
 .shape-scenes { display: flex; flex-wrap: wrap; row-gap: 4px; min-width: 0; }
 .shape-gap { height: 26px; border: 1px dashed var(--muted); border-radius: 4px; }
 .shape-beat-name { white-space: nowrap; font-size: 12px; color: var(--muted); }
+.shape-act-start { display: flex; gap: 4px; flex: 0 1 auto; max-width: 100%; min-width: 0; }
+.shape-act { display: flex; align-items: stretch; gap: 6px; align-self: stretch; max-width: 160px; padding: 6px 0; }
+.shape-act-line { flex: 0 0 2px; border-radius: 1px; background: var(--muted); }
+.shape-act-title { align-self: flex-end; font-size: 12px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
 .shape-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted); }
 .shape-legend li { display: inline-flex; align-items: center; gap: 6px; }
