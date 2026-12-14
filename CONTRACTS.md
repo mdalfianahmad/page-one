@@ -15,7 +15,7 @@ type BlockId = string;                          // unique within a session, neve
 interface ActBlock     { kind: 'act';     id: BlockId; title: string; src?: Source }
 interface BeatBlock    { kind: 'beat';    id: BlockId; title: string; description: string; done: boolean; src?: Source }
 interface ElementBlock { kind: 'element'; id: BlockId; type: ElementType; spans: Span[];
-                         summary?: string; storyline?: string;   // only when type === 'scene_heading'
+                         summary?: string; storyline?: string; fixed?: true;   // only when type === 'scene_heading'
                          src?: Source }
 interface RawBlock     { kind: 'raw';     id: BlockId; text: string; reason: string; src?: Source }
 type Block = ActBlock | BeatBlock | ElementBlock | RawBlock;
@@ -36,7 +36,7 @@ Builders (`src/core/model/builders.ts`), for tests and new content. `SpanInput =
 function doc(...blocks: Block[]): Doc;
 function doc(options: { titlePage?: TitleField[]; paper?: Paper | null; scratchpad?: string; eol?: Eol }, ...blocks: Block[]): Doc;
 function element(type: ElementType, text: SpanInput): ElementBlock;
-function heading(text: SpanInput, extra?: { summary?: string; storyline?: string }): ElementBlock;
+function heading(text: SpanInput, extra?: { summary?: string; storyline?: string; fixed?: boolean }): ElementBlock;
 function action(text: SpanInput): ElementBlock;
 function character(text: SpanInput): ElementBlock;
 function dialog(text: SpanInput): ElementBlock;
@@ -105,7 +105,7 @@ export function sha256Hex(text: string): Promise<string>;                  // UT
 ```ts
 type BeatStatus = 'no_scenes' | 'in_progress' | 'done';
 interface SceneInfo { number: number; id: BlockId; heading: string; beatId: BlockId | null; blockIds: BlockId[];
-                      eighths: number; page: number; summary: string; storyline: string | null }
+                      eighths: number; page: number; summary: string; storyline: string | null; fixed: boolean }
 interface BeatInfo  { id: BlockId; number: number; title: string; description: string; status: BeatStatus;
                       sceneIds: BlockId[]; eighths: number }
 export function scenes(doc: Doc, layout: LayoutResult): SceneInfo[];
@@ -492,7 +492,7 @@ interface ScriptSummary {
   pageCount: number; wordCount: number;
   emptyBeats: string;                 // emptyBeatCount(doc).label
   pendingSuggestions: number;         // pending and stale
-  scenes: { id: string; number: number; heading: string; summary: string; storyline: string | null;
+  scenes: { id: string; number: number; heading: string; summary: string; storyline: string | null; fixed: boolean;
             beatId: string | null; page: number; length: string /* formatEighths */; hash: string }[];
   beats: { id: string; number: number; title: string; description: string;
            status: 'no_scenes' | 'in_progress' | 'done'; length: string; sceneIds: string[] }[];

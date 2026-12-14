@@ -2,6 +2,11 @@
 .scene-card[data-drag-scene] { cursor: grab; -webkit-user-drag: none; }
 .scene-card[data-drag-scene] .card-top, .scene-card[data-drag-scene] .card-length { -webkit-user-select: none; user-select: none; }
 .scene-card[data-dragging] { opacity: 0.5; }
+/* US-113: a fixed card is not grabbed; its Fix toggle shows a lock and reads "Fixed". */
+.scene-card[data-fixed] { cursor: default; }
+.fix-button { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--chrome); color: var(--muted); font-size: 12px; }
+.fix-button[aria-pressed="true"] { background: var(--soft); border-color: var(--soft); color: var(--accent); font-weight: 600; }
+.move-button:disabled { color: var(--muted); opacity: 0.6; cursor: not-allowed; }
 :root[data-scene-drag], :root[data-scene-drag] * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 .scene-card[data-drop-target] { box-shadow: -3px 0 0 0 var(--accent); }
 .outline-row[data-drop-target] .card-grid { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 8px; }

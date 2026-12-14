@@ -88,6 +88,7 @@ export function scenes(doc: Doc, layout: LayoutResult): SceneInfo[] {
       page: pages.get(span.heading.id) ?? 1,
       summary: span.heading.summary ?? '',
       storyline: span.heading.storyline ?? null,
+      fixed: span.heading.fixed === true,
     };
   });
 }

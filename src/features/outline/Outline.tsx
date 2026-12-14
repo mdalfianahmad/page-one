@@ -4,7 +4,7 @@ import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore, type
 import { formatEighths } from '../../core/derive';
 import type { BeatStatus, SceneInfo } from '../../core/model';
 import { ActInsert, ActRow, ActToggle, type ActActions, type ActInfo, type ActsStore } from '../acts';
-import { cardDrag, MoveMenu, rowDrop, type MoveActions } from '../outline-moves';
+import { cardDrag, FixToggle, MoveMenu, rowDrop, type MoveActions } from '../outline-moves';
 import { NO_STORYLINE_ACTIONS, StorylineLabel, storylineNames, Storylines, type StorylineActions } from '../storylines';
 import { StoryShape } from '../storyshape';
 import { TEMPLATES } from '../templates';
@@ -15,7 +15,7 @@ import { EMPTY_OUTLINE, type OutlineRow, type OutlineStore } from './store';
 const STATUS_LABEL: Record<BeatStatus, string> = { no_scenes: 'No scenes', in_progress: 'In progress', done: 'Done' };
 const NO_ACTIONS = outlineActions(() => null);
 const noStore = { subscribe: () => () => {}, snapshot: () => EMPTY_OUTLINE };
-const NO_MOVES: MoveActions = { moveScene: () => {}, step: () => {} };
+const NO_MOVES: MoveActions = { moveScene: () => {}, step: () => {}, fix: () => {} };
 
 export interface OutlineProps {
   store: OutlineStore | null;
@@ -42,7 +42,7 @@ interface CardExtras {
 function SceneCard({ scene, actions, extras }: { scene: SceneInfo; actions: OutlineActions; extras: CardExtras }) {
   const { moves, rows } = extras;
   return (
-    <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`} {...cardDrag(scene.id, moves.moveScene)}>
+    <article className="scene-card" data-scene={scene.id} aria-label={`Scene ${scene.number}`} {...cardDrag(scene.id, moves.moveScene, scene.fixed)}>
       <div className="card-top">
         <span className="card-number">{scene.number}</span>
         <span className="card-heading">{scene.heading}</span>
@@ -58,7 +58,8 @@ function SceneCard({ scene, actions, extras }: { scene: SceneInfo; actions: Outl
       <div className="card-foot">
         <StorylineLabel sceneId={scene.id} number={scene.number} storyline={scene.storyline} names={extras.names} storylines={extras.storylines} />
         <span className="card-length">{`${formatEighths(scene.eighths)} pages`}</span>
-        <MoveMenu sceneId={scene.id} number={scene.number} rows={rows} moves={moves} />
+        <FixToggle sceneId={scene.id} number={scene.number} fixed={scene.fixed} moves={moves} />
+        <MoveMenu sceneId={scene.id} number={scene.number} rows={rows} moves={moves} fixed={scene.fixed} />
       </div>
     </article>
   );

@@ -16,8 +16,9 @@ export interface StoryShapeProps {
   lastNumber: number;
 }
 
-/** US-057-AC3: scene number, length, and storyline. */
-export const blockName = (s: SceneInfo): string => `Scene ${s.number}, ${formatEighths(s.eighths)} pages, ${s.storyline ?? NO_STORYLINE}`;
+/** US-057-AC3: scene number, length, and storyline; US-113-AC5: and whether it is fixed in place. */
+export const blockName = (s: SceneInfo): string =>
+  `Scene ${s.number}, ${formatEighths(s.eighths)} pages, ${s.storyline ?? NO_STORYLINE}${s.fixed ? ', fixed' : ''}`;
 
 /** A fixed-width gap for a beat with no scenes. */
 export const EMPTY_BEAT_GAP = '56px';

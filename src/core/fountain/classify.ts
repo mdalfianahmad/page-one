@@ -40,6 +40,8 @@ export const isSynopsis = (s: string): boolean => s.startsWith('=') && !s.starts
 export const synopsisText = (s: string): string => s.slice(1).trim();
 export const BEAT_DONE = /^\[\[\s*beat\s*:\s*done\s*\]\]$/i;
 export const STORYLINE = /^\[\[\s*storyline\s*:([^\]]*)\]\]$/i;
+/** US-113-AC4: a fixed scene's marker. */
+export const FIXED = /^\[\[\s*fixed\s*\]\]$/i;
 
 function characterName(t: string): boolean {
   const paren = t.indexOf('(');

@@ -49,6 +49,7 @@ Read this table to find a section. Do not read the whole file.
 | US-057 | Story shape | Outline: moves, shape, storylines, acts |
 | US-058 | Storylines | Outline: moves, shape, storylines, acts |
 | US-059 | Act breaks | Outline: moves, shape, storylines, acts |
+| US-113 | Fixed scenes | Outline: moves, shape, storylines, acts |
 | US-060 | Title page | Title page, scratchpad, focus, themes |
 | US-061 | Scratchpad | Title page, scratchpad, focus, themes |
 | US-062 | Enter focus mode | Title page, scratchpad, focus, themes |
@@ -95,7 +96,7 @@ Only things used by more than one section. Exact TypeScript and Rust signatures 
 
 **Document model** (`src/core/model`), the single in-memory form every module uses:
 - `Doc = {titlePage: {key, value}[], blocks: Block[], paper: 'letter' | 'a4' | null, scratchpad: string, eol: '\n' | '\r\n', diagnostics: Diagnostic[]}`
-- `Block` is one of: `{kind: 'act', id, title}`, `{kind: 'beat', id, title, description, done}`, `{kind: 'element', id, type, spans, summary?, storyline?}`, `{kind: 'raw', id, text, reason}`. `summary` and `storyline` exist only when `type` is `scene_heading`.
+- `Block` is one of: `{kind: 'act', id, title}`, `{kind: 'beat', id, title, description, done}`, `{kind: 'element', id, type, spans, summary?, storyline?, fixed?}`, `{kind: 'raw', id, text, reason}`. `summary`, `storyline`, and `fixed` (true or absent) exist only when `type` is `scene_heading`.
 - `type` is one of `scene_heading`, `action`, `character`, `dialog`, `parenthetical`, `transition`, `shot`, `text`.
 - `spans` is `{text, bold?, italic?, underline?}[]`.
 - Every block may carry `src: {text}`, the exact source bytes it was read from, including trailing blank lines. Editing a block removes its `src`.
@@ -263,7 +264,7 @@ The script file is UTF-8 Fountain with the extension `.fountain`. Existing line 
 - Title page keys: `Title`, `Credit` (Byline), `Author`, `Source` (Based on), `Copyright`, `Contact`. Unknown keys are kept and written back.
 - Act break: `# Act title`.
 - Beat: `## Beat name`. The next paragraph may be `= description`. The paragraph after that may be `[[beat: done]]`.
-- Scene: a scene heading with a blank line before and after it, as standard Fountain requires. The next paragraph may be `= summary`. The paragraph after that may be `[[storyline: Name]]`.
+- Scene: a scene heading with a blank line before and after it, as standard Fountain requires. The next paragraph may be `= summary`. The paragraph after that may be `[[storyline: Name]]`. The paragraph after that may be `[[fixed]]`.
 - Paragraphs are separated by one blank line. The description, summary, and marker paragraphs are optional, and always in that order.
 - Shot: an upper-case action line ending with `[[shot]]`. Text: an action line ending with `[[text]]`.
 - Emphasis: `**bold**`, `*italic*`, `_underline_`.
@@ -831,6 +832,17 @@ As a writer, I want optional act breaks, so that I can group beats if my script 
 - [ ] `US-059-AC3` — Removing an act break keeps every beat and scene.
 - [ ] `US-059-AC4` — A file containing level-1 sections opens with act breaks on.
 - [ ] `US-059-AC5` — Nothing in the app requires a script to have acts or assumes three.
+
+### US-113 · Fixed scenes
+As a writer, I want to mark a scene as fixed, so that I, and anyone I share the script with, remember it must stay where it is. (Owner request, 2026-12-14.)
+
+**Acceptance**
+- [ ] `US-113-AC1` — Each scene card has a "Fix" toggle button. Pressing it marks the scene fixed and the card shows a lock and the word "Fixed"; pressing it again unfixes it. Each press is one undo step.
+- [ ] `US-113-AC2` — A fixed scene cannot be dragged, and its Move button is disabled with the reason "Fixed in place". Dropping or moving it by any Outline control changes nothing.
+- [ ] `US-113-AC3` — Other scenes may still be moved above or below a fixed scene; it stays in its beat, and its number may change.
+- [ ] `US-113-AC4` — A fixed scene is saved as `[[fixed]]` on its own paragraph under the heading, after any summary and storyline paragraphs. A file with it opens with the scene fixed, and editing the heading text keeps it fixed.
+- [ ] `US-113-AC5` — The story shape block of a fixed scene says "fixed" in its accessible name.
+- [ ] `US-113-AC6` — `get_script_summary` gives each scene `fixed: true` or `false`, and the format guide for AI tools says what `[[fixed]]` means and that a fixed scene is not to be moved. An AI tool may still suggest text changes inside a fixed scene.
 
 ## Title page, scratchpad, focus, themes
 

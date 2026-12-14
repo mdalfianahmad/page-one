@@ -50,10 +50,11 @@ export function element(type: ElementType, text: SpanInput): ElementBlock {
   return { kind: 'element', id: newId(), type, spans: toSpans(text) };
 }
 
-export function heading(text: SpanInput, extra: { summary?: string; storyline?: string } = {}): ElementBlock {
+export function heading(text: SpanInput, extra: { summary?: string; storyline?: string; fixed?: boolean } = {}): ElementBlock {
   const block = element('scene_heading', text);
   if (extra.summary !== undefined) block.summary = extra.summary;
   if (extra.storyline !== undefined) block.storyline = extra.storyline;
+  if (extra.fixed) block.fixed = true;
   return block;
 }
 

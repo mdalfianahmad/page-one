@@ -334,3 +334,10 @@ Handoff between sessions. Each session appends a section of at most 20 lines: wh
 - Known gap: if the menu cannot be set, Tauri's default macOS menu stays, and its Quit skips the save (as before this change).
 - Red first: native-menu 6 tests (missing module), Tauri driver 2 failed. Review fixes: emphasis in fields, text-type inputs only, Close Window and Full Screen, quit errors logged, test cleanup.
 - Not verified: anything on a real Mac (menu shown, each ⌘ key runs once, Undo in Outline fields, Quit saves). Needs the owner's check on the built app.
+
+## Feature · Beat bands in the story shape, fixed scenes (branch `claude/project-thread-6y87qq`, US-057-AC6, US-113)
+- Owner request (2026-12-14): alternate beat colours in the strip; mark a scene as fixed so it is not moved; asked whether act breaks show in the strip (they do not today; decision card sent).
+- Beat colours (US-057-AC6, decided in session): scene blocks already mean storyline, so every second beat gets a rounded band in `--bg` instead. `--bg` is the only token that keeps every storyline colour at 3:1 and `--muted` at 4.5:1 in both themes; the test checks it from DESIGN.md. The inset edge between blocks takes the band colour (`--shape-surface`).
+- Fixed scenes (US-113): `[[fixed]]` paragraph after the storyline marker; `ElementBlock.fixed`, `SceneInfo.fixed`, editor attr `fixed`. `moveScene` refuses a fixed scene, so drag, Move menu and any later control all obey. Other scenes may move past it (recommended option; owner decision pending on a card). `get_script_summary` adds `fixed`; the format guide explains it. The assistant has no move tool; its text suggestions keep the mark.
+- Decided in session, told to the owner: saved in the file (for collaboration); assistant may still suggest text changes in a fixed scene; cut and paste in the Script view is not blocked.
+- Red first: US-057-AC6 (no band class), US-113 AC1..AC6 (no Fix button, `fixed` undefined), Rust stdio US-113-AC6.

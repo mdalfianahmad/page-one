@@ -12,9 +12,11 @@ export interface MoveMenuProps {
   number: number;
   rows: OutlineRow[];
   moves: MoveActions;
+  /** US-113-AC2: a fixed scene's Move button is disabled. */
+  fixed?: boolean;
 }
 
-export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
+export function MoveMenu({ sceneId, number, rows, moves, fixed = false }: MoveMenuProps) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -69,13 +71,15 @@ export function MoveMenu({ sceneId, number, rows, moves }: MoveMenuProps) {
         className="move-button"
         aria-label={label}
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={open && !fixed}
+        disabled={fixed}
+        title={fixed ? 'Fixed in place' : undefined}
         onMouseDown={keepFocus}
         onClick={() => (open ? close(true) : setOpen(true))}
       >
         Move
       </button>
-      {open && (
+      {open && !fixed && (
         <div
           ref={menu}
           className="move-list"

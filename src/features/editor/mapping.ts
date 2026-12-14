@@ -25,6 +25,7 @@ export function elementNode(block: ElementBlock, keep = true): PMNode {
     block: keep ? block : null,
     summary: block.summary ?? null,
     storyline: block.storyline ?? null,
+    fixed: block.fixed === true,
   };
   return schema.nodes.element.create(attrs, spanNodes(block.spans));
 }
@@ -67,6 +68,7 @@ function nodeBlock(node: PMNode): Block | null {
   if (a.type === 'scene_heading') {
     if (a.summary != null) block.summary = a.summary;
     if (a.storyline != null) block.storyline = a.storyline;
+    if (a.fixed) block.fixed = true;
   }
   return block;
 }

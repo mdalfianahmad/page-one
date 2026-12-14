@@ -77,6 +77,7 @@ function fix(trs: readonly Transaction[], state: EditorState): Transaction | nul
       next.id = newId();
       next.summary = null;
       next.storyline = null;
+      next.fixed = false;
     }
     next.block = null;
     seen.add(next.id!);

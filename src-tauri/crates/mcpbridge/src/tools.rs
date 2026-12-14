@@ -84,6 +84,7 @@ fn status(value: &str) -> Value {
 fn script_summary() -> Value {
     let scene = out(json!({
         "id": string(), "number": integer(), "heading": string(), "summary": string(), "storyline": nullable_string(),
+        "fixed": {"type": "boolean", "description": "The writer fixed this scene in place: do not move it."},
         "beatId": nullable_string(), "page": integer(), "length": string(), "hash": string()
     }));
     let beat = out(json!({
@@ -115,7 +116,7 @@ const ONLY_PROPOSES: &str = "By default this only suggests: it creates a pending
 fn tool(name: &str) -> Value {
     let (desc, input, output): (String, Value, Value) = match name {
         "get_script_summary" => (
-            "Summarise the script open in Page One: its title, page and word counts, every scene (id, number, heading, summary, storyline, beat, page, length, hash) and every beat (id, number, title, description, status, length, scene ids), and how many suggestions are waiting.".into(),
+            "Summarise the script open in Page One: its title, page and word counts, every scene (id, number, heading, summary, storyline, whether it is fixed in place, beat, page, length, hash) and every beat (id, number, title, description, status, length, scene ids), and how many suggestions are waiting.".into(),
             object(json!({}), &[]),
             script_summary(),
         ),
