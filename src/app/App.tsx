@@ -16,17 +16,28 @@ export function App({ ctx }: { ctx: AppContext }) {
   const onSystemBar = useSyncExternalStore(systemMenu.subscribe, systemMenu.get);
   const files = filesFor(ctx);
   const path = useSyncExternalStore(files.subscribe, () => files.state().path);
+  // US-099-AC6: only macOS uses the top bar as the title bar; elsewhere the system title bar drags the window.
+  const [os, setOs] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void ctx.platform.window.os().then((name) => live && setOs(name));
+    return () => {
+      live = false;
+    };
+  }, [ctx]);
+  const drag = os === 'macos' ? { 'data-tauri-drag-region': '' } : {};
   const View = allViews.find((v) => v.id === current)?.Component;
   // The Start view already shows the Script view once a script is open, so a request for Script keeps it.
   useEffect(() => onShowView((id) => setCurrent((c) => (c === 'start' && id === 'script' ? c : id))), []);
   return (
     <div className="app">
       {/* US-099-AC6: on macOS this is the only title bar; it drags the window, and the window buttons sit at its left. */}
-      <header className="topbar" data-tauri-drag-region="">
+      <div className="window-strip" {...drag} />
+      <header className="topbar" {...drag}>
         {/* Tauri drags only from the element carrying the attribute, not its children, so each one has it. */}
-        <div className="brand" data-tauri-drag-region="">
-          <span className="mark" aria-hidden="true" data-tauri-drag-region="">1.</span>
-          <span className="script-name" data-tauri-drag-region="">{scriptTitle(path)}</span>
+        <div className="brand" {...drag}>
+          <span className="mark" aria-hidden="true" {...drag}>1.</span>
+          <span className="script-name" {...drag}>{scriptTitle(path)}</span>
         </div>
         <div className="switcher" role="group" aria-label="View">
           {allViews

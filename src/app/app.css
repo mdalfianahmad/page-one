@@ -74,6 +74,8 @@ button {
 /* macOS: the window buttons sit over the bar's left end (tauri.conf.json trafficLightPosition), so the brand
    starts after them (US-099-AC6). The right side matches, so the switcher stays centred in the window (US-091-AC6). */
 :root[data-os='macos'] .topbar { padding: 0 88px; }
+/* Shown only in focus mode on macOS (focus.css). */
+.window-strip { display: none; background: var(--bg); }
 .brand {
   display: flex;
   align-items: center;

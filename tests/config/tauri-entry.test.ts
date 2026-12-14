@@ -68,7 +68,7 @@ test('US-099-AC6: on macOS the window has no separate title strip; its buttons s
   const win = tauriConf.app.windows[0];
   expect(win.titleBarStyle).toBe('Overlay');
   expect(win.hiddenTitle).toBe(true);
-  expect(win.trafficLightPosition).toEqual({ x: 18, y: 38 }); // y = 52px bar - 14px buttons: the buttons centre in a strip 14 + y tall;
+  expect(win.trafficLightPosition).toEqual({ x: 18, y: 26 }); // tao grows the button strip to 14 + y and keeps the buttons 7px off its bottom: centre at y, the 52px bar's middle;
   expect(win.decorations ?? true).toBe(true); // Windows keeps its normal frame
   const caps = JSON.parse(readFileSync(resolve(root, 'src-tauri/capabilities/default.json'), 'utf8'));
   expect(caps.permissions).toContain('core:window:allow-start-dragging');
