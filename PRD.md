@@ -938,6 +938,7 @@ As a writer, I want the app usable on small and large screens, so that it works 
 - [ ] `US-091-AC3` — At 2560×1440 the page stays centred at its true width and does not stretch.
 - [ ] `US-091-AC4` — If the saved window position is on a display that is no longer connected, the window opens on the main display.
 - [ ] `US-091-AC5` — The desktop app's styles are the same as the tested browser build's, rule for rule and in the same order, so the Script view's toolbar sits directly under the top bar with no empty band around it (owner report, 2026-12-14).
+- [ ] `US-091-AC6` — The view switcher (Script, Outline, Title Page) is centred in the top bar, whether or not the in-window menu is shown (owner report, 2026-12-14).
 
 ### US-092 · Keyboard access
 As a writer, I want every action reachable by keyboard, so that I can work without a mouse.
@@ -959,6 +960,7 @@ Owner decision (2026-12-14, decision card): macOS uses the system menu bar; Wind
 - [ ] `US-099-AC3` — Edit also holds the Mac's own Cut, Copy, Paste, and Select All. Undo and Redo work in whatever has focus: the script's own undo in the script, and the text field's undo in any other text field (for example a beat title in the Outline). Bold, Italic, and Underline do nothing while another text field has focus. Menu items are not greyed out when unavailable; choosing one then does nothing (US-099-AC2).
 - [ ] `US-099-AC4` — "Quit Page One" (⌘Q) in the Page One menu closes the window the same way as the close button, so the open script is saved first. The Page One menu also has About, Hide Page One, Hide Others, and Show All; the Window menu has Minimize, Zoom, Enter Full Screen, and Close Window (⌘W, the same saving path as Quit).
 - [ ] `US-099-AC5` — If the system menu cannot be set up, the in-window menu is shown instead and the failure is logged (no script text).
+- [ ] `US-099-AC6` — On macOS the window has one top bar: the system title strip is hidden (title bar style Overlay, title hidden) and the window buttons sit at the left of the app's top bar, which leaves room for them and drags the window like a title bar. The top bar shows the open script's name next to the logo, or "Page One" when no script is open (owner report, 2026-12-14: two "Page One" headings).
 
 ## AI assistants (MCP)
 

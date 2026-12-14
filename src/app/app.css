@@ -61,20 +61,29 @@ button {
   min-height: 640px;
 }
 .topbar {
-  display: flex;
+  /* Three columns: brand, switcher, menus. The outer two share the rest equally, so the switcher stays
+     centred whether or not the in-window menu is shown (US-091-AC6). */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   padding: 0 16px;
   background: var(--chrome);
   border-bottom: 1px solid var(--line);
 }
+/* macOS: the window buttons sit over the bar's left end (tauri.conf.json trafficLightPosition), so the brand
+   starts after them (US-099-AC6). The right side matches, so the switcher stays centred in the window (US-091-AC6). */
+:root[data-os='macos'] .topbar { padding: 0 88px; }
+/* Shown only in focus mode on macOS (focus.css). */
+.window-strip { display: none; background: var(--bg); }
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
+  min-width: 0;
   font-weight: 600;
 }
+.script-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mark {
   display: inline-grid;
   place-items: center;
@@ -108,8 +117,8 @@ button {
   font-weight: 600;
 }
 .menubar {
+  grid-column: 3;
   display: flex;
-  flex: 1;
   justify-content: flex-end;
   gap: 4px;
 }
