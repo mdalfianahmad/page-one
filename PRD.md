@@ -943,8 +943,8 @@ Owner decision (2026-12-14, decision card): macOS uses the system menu bar; Wind
 **Acceptance**
 - [ ] `US-099-AC1` — On macOS the system menu bar holds "Page One", File, Edit, View, Window, and Help. File, Edit, View, and Help list the same commands, in the same order, as the in-window menus, built from the commands registry, each with its shortcut (Mod as ⌘). The in-window File/Edit/View/Help buttons are not shown on macOS. On Windows nothing changes.
 - [ ] `US-099-AC2` — Choosing a menu item runs its command, the same as the in-window menu. A command that is unavailable at that moment (for example Find with no script open) does nothing.
-- [ ] `US-099-AC3` — Edit also holds the Mac's own Cut, Copy, Paste, and Select All. Undo and Redo work in whatever has focus: the script's own undo in the script, and the text field's undo in any other text field (for example a beat title in the Outline).
-- [ ] `US-099-AC4` — "Quit Page One" (⌘Q) in the Page One menu closes the window the same way as the close button, so the open script is saved first. The Page One menu also has About, Hide Page One, Hide Others, and Show All; the Window menu has Minimize and Zoom.
+- [ ] `US-099-AC3` — Edit also holds the Mac's own Cut, Copy, Paste, and Select All. Undo and Redo work in whatever has focus: the script's own undo in the script, and the text field's undo in any other text field (for example a beat title in the Outline). Bold, Italic, and Underline do nothing while another text field has focus. Menu items are not greyed out when unavailable; choosing one then does nothing (US-099-AC2).
+- [ ] `US-099-AC4` — "Quit Page One" (⌘Q) in the Page One menu closes the window the same way as the close button, so the open script is saved first. The Page One menu also has About, Hide Page One, Hide Others, and Show All; the Window menu has Minimize, Zoom, Enter Full Screen, and Close Window (⌘W, the same saving path as Quit).
 - [ ] `US-099-AC5` — If the system menu cannot be set up, the in-window menu is shown instead and the failure is logged (no script text).
 
 ## AI assistants (MCP)

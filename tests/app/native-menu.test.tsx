@@ -66,17 +66,30 @@ test('US-099-AC3: Undo and Redo act on a focused text field when the script edit
   const ctx = testContext();
   const undo = commands().find((c) => c.id === 'edit.undo')!;
   const redo = commands().find((c) => c.id === 'edit.redo')!;
+  const bold = commands().find((c) => c.id === 'edit.bold')!;
   expect(undo.enabled!(ctx)).toBe(false); // no editor, no field
   const field = document.createElement('input');
-  document.body.append(field);
-  field.focus();
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  document.body.append(field, box);
   const exec = vi.fn(() => true);
-  (document as unknown as { execCommand: typeof exec }).execCommand = exec;
-  expect(undo.enabled!(ctx)).toBe(true);
-  await undo.run(ctx);
-  await redo.run(ctx);
-  expect(exec.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['undo', 'redo']);
-  field.remove();
+  const doc = document as unknown as { execCommand: typeof exec };
+  const original = doc.execCommand;
+  doc.execCommand = exec;
+  try {
+    box.focus();
+    expect(undo.enabled!(ctx)).toBe(false); // a checkbox is not a text field
+    field.focus();
+    expect(undo.enabled!(ctx)).toBe(true);
+    expect(bold.enabled!(ctx)).toBe(false); // ⌘B in a field never touches the script
+    await undo.run(ctx);
+    await redo.run(ctx);
+    expect(exec.mock.calls.map((c) => (c as unknown[])[0])).toEqual(['undo', 'redo']);
+  } finally {
+    doc.execCommand = original;
+    field.remove();
+    box.remove();
+  }
 });
 
 test('US-099-AC5: if the system menu cannot be set up, the in-window menu is shown and the failure is logged', async () => {

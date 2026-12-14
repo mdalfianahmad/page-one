@@ -31,7 +31,17 @@ export function createMenu(os: () => Promise<OsName>, closeWindow: () => Promise
           { id: 'app.quit', text: 'Quit Page One', accelerator: 'CmdOrCtrl+Q', action: () => void closeWindow() },
         ],
       };
-      const windowMenu = { text: 'Window', items: [{ item: 'Minimize' as const }, { item: 'Zoom' as const }] };
+      const windowMenu = {
+        text: 'Window',
+        items: [
+          { item: 'Minimize' as const },
+          { item: 'Zoom' as const },
+          { item: 'Fullscreen' as const },
+          sep,
+          // Closing the only window quits, so ⌘W takes the same saving path as Quit.
+          { id: 'window.close', text: 'Close Window', accelerator: 'CmdOrCtrl+W', action: () => void closeWindow() },
+        ],
+      };
       const help = menus.filter((m) => m.label === 'Help');
       const rest = menus.filter((m) => m.label !== 'Help');
       const menu = await Menu.new({ items: [app, ...rest.map(submenu), windowMenu, ...help.map(submenu)] });

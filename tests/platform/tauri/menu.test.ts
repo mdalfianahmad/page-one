@@ -55,7 +55,11 @@ test('US-099-AC1, AC3, AC4: on macOS the app menu, the given menus, Mac edit ite
   fileMenu[0]!.action!();
   expect(file).toHaveBeenCalledOnce();
   expect(top[2]!.items!.map((i) => i.item ?? i.text)).toEqual(['Undo', 'Separator', 'Cut', 'Copy', 'Paste', 'SelectAll']);
-  expect(top[3]!.items!.map((i) => i.item)).toEqual(['Minimize', 'Zoom']);
+  expect(top[3]!.items!.map((i) => i.item ?? i.text)).toEqual(['Minimize', 'Zoom', 'Fullscreen', 'Separator', 'Close Window']);
+  const closeItem = top[3]!.items![4]!;
+  expect(closeItem.accelerator).toBe('CmdOrCtrl+W');
+  closeItem.action!();
+  expect(close).toHaveBeenCalledTimes(2);
 });
 
 test('US-099-AC1: on Windows no system menu is set and the window keeps its own', async () => {

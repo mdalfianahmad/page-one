@@ -130,16 +130,21 @@ export function createTauriPlatform(opts: { fallback?: boolean } = {}): TauriPla
   const fs = createFs();
   const clock = createClock();
   const window = createWindow();
+  const log = createLog({ fs, clock });
   return {
     kind: 'tauri',
     fs,
     clock,
     dialog: createDialog(),
     window,
-    menu: createMenu(window.os, () => getCurrentWindow().close()),
+    menu: createMenu(window.os, () =>
+      getCurrentWindow()
+        .close()
+        .catch((e: unknown) => log.event({ type: 'error', area: 'app', error: `quit: ${e instanceof Error ? e.message : String(e)}` })),
+    ),
     updater: createUpdater(opts.fallback ?? false),
     shell: createShell(),
-    log: createLog({ fs, clock }),
+    log,
     assistant: createAssistant(),
   };
 }
