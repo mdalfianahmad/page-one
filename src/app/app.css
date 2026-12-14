@@ -61,7 +61,10 @@ button {
   min-height: 640px;
 }
 .topbar {
-  display: flex;
+  /* Three columns: brand, switcher, menus. The outer two share the rest equally, so the switcher stays
+     centred whether or not the in-window menu is shown (US-091-AC6). */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 16px;
   padding: 0 16px;
@@ -72,7 +75,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
+  min-width: 0;
   font-weight: 600;
 }
 .mark {
@@ -108,8 +111,8 @@ button {
   font-weight: 600;
 }
 .menubar {
+  grid-column: 3;
   display: flex;
-  flex: 1;
   justify-content: flex-end;
   gap: 4px;
 }

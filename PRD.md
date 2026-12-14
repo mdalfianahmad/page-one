@@ -925,6 +925,7 @@ As a writer, I want the app usable on small and large screens, so that it works 
 - [ ] `US-091-AC3` — At 2560×1440 the page stays centred at its true width and does not stretch.
 - [ ] `US-091-AC4` — If the saved window position is on a display that is no longer connected, the window opens on the main display.
 - [ ] `US-091-AC5` — The desktop app's styles are the same as the tested browser build's, rule for rule and in the same order, so the Script view's toolbar sits directly under the top bar with no empty band around it (owner report, 2026-12-14).
+- [ ] `US-091-AC6` — The view switcher (Script, Outline, Title Page) is centred in the top bar, whether or not the in-window menu is shown (owner report, 2026-12-14).
 
 ### US-092 · Keyboard access
 As a writer, I want every action reachable by keyboard, so that I can work without a mouse.
