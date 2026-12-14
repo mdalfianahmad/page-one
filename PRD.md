@@ -994,6 +994,7 @@ As an AI-assisted writer, I want to add Page One to my assistant with one comman
 - [ ] `US-102-AC7` — A call the app does not answer within 5,000 ms returns `timeout`. The crate test uses an injected timeout, not a real 5-second wait.
 - [ ] `US-102-AC8` — A success returns `structuredContent` equal to the tool's output and the same JSON as one `text` content item. An app error returns `isError: true` with the text `<code>: <message>`.
 - [ ] `US-102-AC9` — In the app build job on the macOS and Windows CI runners, the built executable started with `--mcp` (no app running) answers `initialize` and `tools/list` and returns `app_unavailable` for a `tools/call`, through real pipes, and exits 0 at end of input.
+- [ ] `US-102-AC10` — `initialize`'s `serverInfo` also carries `title` "Page One" and `icons`: one entry, the app icon `src-tauri/icons/128x128@2x.png` (256×256) byte for byte as a `data:image/png;base64,` URI, with `mimeType` `image/png` and `sizes` `["256x256"]` (MCP 2025-11-25). It is sent for every protocol version. Whether a client shows the icon is up to the client (owner request, 2026-12-14).
 
 ### US-103 · The assistant reads the open script
 As an AI-assisted writer, I want the assistant to see the same scenes, beats, and numbers I see, so that its suggestions fit the script.

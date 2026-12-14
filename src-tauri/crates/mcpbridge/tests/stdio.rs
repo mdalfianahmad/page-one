@@ -83,7 +83,8 @@ fn us_102_ac2_initialize_result_has_capabilities_server_info_and_the_suggestions
     let r = run(&request(1, "initialize", json!({"protocolVersion": "2025-11-25"})), &mut conn);
     let result = &r.reply(json!(1))["result"];
     assert_eq!(result["capabilities"], json!({"tools": {"listChanged": false}}));
-    assert_eq!(result["serverInfo"], json!({"name": "page-one", "version": "9.9.9-test"}));
+    assert_eq!(result["serverInfo"]["name"], "page-one");
+    assert_eq!(result["serverInfo"]["version"], "9.9.9-test");
     assert_eq!(result["instructions"], INSTRUCTIONS);
     let text = result["instructions"].as_str().unwrap();
     assert!(text.contains("Suggestions do not change the script") && text.contains("accepts or rejects"));
@@ -262,4 +263,40 @@ fn us_102_ac5_notifications_get_no_reply_and_ping_returns_empty_object() {
     let r = run(&input, &mut conn);
     assert_eq!(r.messages(), vec![json!({"jsonrpc": "2.0", "id": "p-1", "result": {}})]);
     assert!(conn.calls.is_empty(), "a tools/call sent as a notification is not run");
+}
+
+/// Standard base64 (RFC 4648, with padding) decoder for the test only.
+fn b64_decode(text: &str) -> Vec<u8> {
+    const ABC: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = Vec::new();
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for c in text.bytes().filter(|&c| c != b'=') {
+        let v = ABC.iter().position(|&a| a == c).expect("base64 alphabet") as u32;
+        acc = (acc << 6) | v;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((acc >> bits) as u8);
+        }
+    }
+    out
+}
+
+// @covers US-102-AC10
+#[test]
+fn us_102_ac10_server_info_carries_the_page_one_title_and_app_icon() {
+    let icon = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../icons/128x128@2x.png")).unwrap();
+    for version in ["2025-11-25", "2024-11-05"] {
+        let mut conn = FakeConnector::ok(json!({}));
+        let r = run(&request(1, "initialize", json!({"protocolVersion": version})), &mut conn);
+        let info = &r.reply(json!(1))["result"]["serverInfo"];
+        assert_eq!(info["title"], "Page One");
+        let icons = info["icons"].as_array().expect("icons");
+        assert_eq!(icons.len(), 1);
+        assert_eq!(icons[0]["mimeType"], "image/png");
+        assert_eq!(icons[0]["sizes"], json!(["256x256"]));
+        let src = icons[0]["src"].as_str().unwrap();
+        let data = src.strip_prefix("data:image/png;base64,").expect("PNG data URI");
+        assert_eq!(b64_decode(data), icon);
+    }
 }
